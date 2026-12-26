@@ -30,6 +30,8 @@
 | --- |
 | ![快控小窗设备选择](docs/screenshots/flyout-picker.png) |
 
+> 截图源文件都保存在仓库的 [`docs/screenshots/`](docs/screenshots/) 目录中。Gitee 渲染 README 时会把仓库内图片请求重定向到图片 CDN 域名 `raw.giteeusercontent.com`；如果上图未显示，通常是当前网络无法访问该域名（README 路径本身无误）——克隆仓库后在本地查看 Markdown 即可正常显示，或换用可访问该域名的网络/代理。
+
 ---
 
 ## 功能特性
