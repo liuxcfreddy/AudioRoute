@@ -61,6 +61,12 @@ public sealed class AudioRouteController : IDisposable
     private string? _defaultRenderMultimediaId;
     private string? _defaultRenderCommId;
     private string? _defaultRenderCommName;
+    private double _outputVolume;
+    private bool _outputMuted;
+    private bool _outputVolumeAvailable;
+    private double _inputVolume;
+    private bool _inputMuted;
+    private bool _inputVolumeAvailable;
     private string? _defaultMicId;
     private string? _defaultMicName;
     private string? _defaultCommMicId;
@@ -287,6 +293,17 @@ public sealed class AudioRouteController : IDisposable
         _defaultRenderMultimediaId = defaultRenderMm?.Id;
         _defaultRenderCommId = defaultRenderComm?.Id;
         _defaultRenderCommName = defaultRenderComm?.Name;
+
+        // Master volume of the current default output and the current default microphone.
+        var outputVolume = _core.GetDefaultEndpointVolume(DataFlow.Render, Role.Console);
+        _outputVolume = outputVolume.Volume;
+        _outputMuted = outputVolume.Muted;
+        _outputVolumeAvailable = outputVolume.Available;
+        var inputVolume = _core.GetDefaultEndpointVolume(DataFlow.Capture, Role.Console);
+        _inputVolume = inputVolume.Volume;
+        _inputMuted = inputVolume.Muted;
+        _inputVolumeAvailable = inputVolume.Available;
+
         _defaultMicId = newDefaultMicId;
         _defaultMicName = defaultMic?.Name;
         _defaultCommMicId = newDefaultCommId;
@@ -571,6 +588,12 @@ public sealed class AudioRouteController : IDisposable
             DefaultPlaybackMultimediaId = _defaultRenderMultimediaId,
             DefaultPlaybackCommId = _defaultRenderCommId,
             DefaultPlaybackCommName = _defaultRenderCommName,
+            OutputVolume = _outputVolume,
+            OutputMuted = _outputMuted,
+            OutputVolumeAvailable = _outputVolumeAvailable,
+            InputVolume = _inputVolume,
+            InputMuted = _inputMuted,
+            InputVolumeAvailable = _inputVolumeAvailable,
             DefaultMicId = _defaultMicId,
             DefaultMicName = _defaultMicName,
             DefaultCommMicId = _defaultCommMicId,
@@ -967,6 +990,88 @@ public sealed class AudioRouteController : IDisposable
 
         RaiseStateChanged();
         return result;
+    }
+
+    // ---------------------------------------------------------------- endpoint master volume / mute
+
+    public OperationResult SetOutputVolume(double volume)
+    {
+        var value = Math.Clamp(volume, 0.0, 1.0);
+        lock (_gate)
+        {
+            if (!_core.TrySetDefaultEndpointVolume(DataFlow.Render, Role.Console, value, out var error))
+            {
+                _log.Warn("audio.output", "设置系统输出音量失败：" + error);
+                return OperationResult.Fail("设置系统输出音量失败：" + error);
+            }
+
+            _outputVolume = value;
+            _outputVolumeAvailable = true;
+            UpdateSnapshotLocked();
+        }
+
+        RaiseStateChanged();
+        return OperationResult.Ok();
+    }
+
+    public OperationResult SetOutputMute(bool muted)
+    {
+        lock (_gate)
+        {
+            if (!_core.TrySetDefaultEndpointMute(DataFlow.Render, Role.Console, muted, out var error))
+            {
+                _log.Warn("audio.output", "设置系统输出静音失败：" + error);
+                return OperationResult.Fail("设置系统输出静音失败：" + error);
+            }
+
+            _outputMuted = muted;
+            _outputVolumeAvailable = true;
+            UpdateSnapshotLocked();
+        }
+
+        Record("INFO", "audio.output", muted ? "系统输出已静音" : "系统输出已取消静音");
+        RaiseStateChanged();
+        return OperationResult.Ok();
+    }
+
+    public OperationResult SetInputVolume(double volume)
+    {
+        var value = Math.Clamp(volume, 0.0, 1.0);
+        lock (_gate)
+        {
+            if (!_core.TrySetDefaultEndpointVolume(DataFlow.Capture, Role.Console, value, out var error))
+            {
+                _log.Warn("audio.input", "设置系统默认麦克风音量失败：" + error);
+                return OperationResult.Fail("设置系统默认麦克风音量失败：" + error);
+            }
+
+            _inputVolume = value;
+            _inputVolumeAvailable = true;
+            UpdateSnapshotLocked();
+        }
+
+        RaiseStateChanged();
+        return OperationResult.Ok();
+    }
+
+    public OperationResult SetInputMute(bool muted)
+    {
+        lock (_gate)
+        {
+            if (!_core.TrySetDefaultEndpointMute(DataFlow.Capture, Role.Console, muted, out var error))
+            {
+                _log.Warn("audio.input", "设置系统默认麦克风静音失败：" + error);
+                return OperationResult.Fail("设置系统默认麦克风静音失败：" + error);
+            }
+
+            _inputMuted = muted;
+            _inputVolumeAvailable = true;
+            UpdateSnapshotLocked();
+        }
+
+        Record("INFO", "audio.input", muted ? "系统默认麦克风已静音" : "系统默认麦克风已取消静音");
+        RaiseStateChanged();
+        return OperationResult.Ok();
     }
 
     public OperationResult SetDeviceHidden(AudioDeviceKind kind, string endpointId, bool hidden)

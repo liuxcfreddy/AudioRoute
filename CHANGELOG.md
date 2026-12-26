@@ -1,5 +1,29 @@
 # Changelog
 
+## 0.3.0 — 2026-12-26
+
+### 新增：总体输出音量与默认麦克风输入音量控制
+
+- **总体输出音量（系统默认输出设备主音量）**：
+  - 主窗口「播放路由」页顶部「系统默认输出」卡片新增一行：静音按钮 + 0–100 滑杆 + 百分比；
+  - 快控小窗「播放」页签顶部默认输出卡片内新增同样的滑杆 + 静音按钮 + 百分比（卡片上半仍为切换默认输出的入口）；
+  - 通过 `MMDevice.AudioEndpointVolume`（`IAudioEndpointVolume`）读写当前 Windows 默认输出（`eRender/eConsole`）的 `MasterVolumeLevelScalar` 与 `Mute`，等同于系统音量合成器里的输出设备主音量。
+- **默认麦克风输入音量**：
+  - 主窗口「麦克风」页新增「默认麦克风输入音量」卡片（右侧大号百分比 + 静音按钮 + 滑杆 + 当前设备名）；
+  - 快控小窗「麦克风」页签顶部新增「系统默认麦克风输入音量」卡片（静音按钮 + 滑杆 + 百分比）；
+  - 控制当前默认麦克风（`eCapture/eConsole`）的端点音量与静音；切换默认麦克风后自动显示新默认麦克风的值。
+- 外部改变同步：程序每秒对账时重读端点音量/静音（隐藏托盘时 2 秒）；用键盘音量键、Windows 音量合成器或系统设置修改后，界面在 1–2 秒内同步；拖动滑杆期间快照刷新不会把滑块拉回（`IsMouseCaptureWithin`）也不会触发递归写入。
+- 不支持的设备（部分由驱动独占音量的蓝牙免提/专用采集设备）或接口失败：滑杆/静音按钮禁用并显示「不可用」，主窗口警示横幅/麦克风提示条或快控小窗底部提示给出原因，不崩溃。
+- 底层：`CoreAudioService` 新增 `EndpointVolumeInfo`、`GetDefaultEndpointVolume`、`TrySetDefaultEndpointVolume`、`TrySetDefaultEndpointMute`；`AudioRouteController` 新增 `SetOutputVolume`、`SetOutputMute`、`SetInputVolume`、`SetInputMute` 与快照字段 `OutputVolume/OutputMuted/OutputVolumeAvailable`、`InputVolume/InputMuted/InputVolumeAvailable`；静音切换记日志 `[audio.output]` / `[audio.input]`。
+- 诊断：`diagnostics.json` 增加 `endpointVolume.output/input`（available/volume/muted）；`PolicyProbe` 新增 `endpoint-volume [--output] [--input] [--set 0..1] [--mute true|false]` 用于读写验证。
+- 版本号 0.3.0；自测清单新增第 31–32 项，截图与文档同步更新（主窗口播放/麦克风、快控小窗播放/麦克风）。
+
+### 实测
+
+- 输出音量：主窗口滑杆 34% → 50%，探针回读 0.50；静音/取消静音读回 `muted=True/False`；快控小窗播放页签设 45% 回读 0.45 并静音/取消静音通过；外部通过探针设为 0.42/恢复 0.34 后主窗口滑杆同步为 42/34。
+- 输入音量：主窗口滑杆 100% → 80%，探针回读 0.80；静音/取消静音读回 `muted=True/False`；快控小窗麦克风页签设 70% 回读 0.70 并静音/取消静音通过。
+- 测试结束后已恢复初始值：输出 34% 未静音、输入 100% 未静音。`dotnet build` 0 警告 0 错误；`dotnet test` 37/37 通过。
+
 ## 0.2.1 — 2026-12-26
 
 ### 修复：应用缺少「系统默认」输出选项

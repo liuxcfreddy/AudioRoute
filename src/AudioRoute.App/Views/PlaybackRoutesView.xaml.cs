@@ -56,6 +56,7 @@ public partial class PlaybackRoutesView : UserControl, IAudioRoutePage
     private AppSnapshot _snapshot = AppSnapshot.Empty;
     private string _signature = string.Empty;
     private string _outputPillsSignature = string.Empty;
+    private bool _updatingOutputVolume;
     private string? _transientError;
 
     public PlaybackRoutesView(AudioRouteController controller)
@@ -82,6 +83,7 @@ public partial class PlaybackRoutesView : UserControl, IAudioRoutePage
         _snapshot = snap;
         UpdateBanners(snap);
         RefreshDefaultOutput(snap);
+        RefreshOutputVolume(snap);
 
         var devices = snap.PlaybackDevices
             .Where(d => !d.IsHidden && d.IsOnline)
@@ -145,6 +147,62 @@ public partial class PlaybackRoutesView : UserControl, IAudioRoutePage
         return string.Join("|", devices.Select(d => d.Id + (d.IsDefault ? "*" : string.Empty))) + "@" + ((int)Math.Round(deviceWidth))
                + "##" + string.Join("|", apps.Select(a => a.Key + ":" + a.IsRunning))
                + "##" + (defaultPlaybackName ?? string.Empty);
+    }
+
+    private void RefreshOutputVolume(AppSnapshot snap)
+    {
+        _updatingOutputVolume = true;
+        try
+        {
+            var available = snap.OutputVolumeAvailable;
+            OutputVolumeSlider.IsEnabled = available;
+            OutputMuteButton.IsEnabled = available;
+            if (available)
+            {
+                if (!OutputVolumeSlider.IsMouseCaptureWithin && Math.Abs(OutputVolumeSlider.Value - snap.OutputVolume * 100.0) > 0.5)
+                {
+                    OutputVolumeSlider.Value = Math.Round(snap.OutputVolume * 100.0);
+                }
+
+                var current = OutputVolumeSlider.IsMouseCaptureWithin ? OutputVolumeSlider.Value / 100.0 : snap.OutputVolume;
+                OutputVolumeText.Text = $"{Math.Round(current * 100):0}%";
+                OutputMuteButton.Content = snap.OutputMuted ? "\uE74F" : "\uE767";
+                OutputMuteButton.Foreground = snap.OutputMuted ? Res("AR.Danger") : Res("AR.Text.Secondary");
+                OutputMuteButton.ToolTip = snap.OutputMuted ? "取消静音系统输出" : "静音系统输出";
+                System.Windows.Automation.AutomationProperties.SetName(OutputMuteButton, snap.OutputMuted ? "取消静音系统输出" : "静音系统输出");
+                var deviceName = string.IsNullOrWhiteSpace(snap.DefaultPlaybackName) ? "当前默认输出" : snap.DefaultPlaybackName;
+                OutputVolumeSlider.ToolTip = $"{deviceName} 的总体输出音量（等同于 Windows 音量合成器的输出设备主音量）";
+            }
+            else
+            {
+                OutputVolumeText.Text = "不可用";
+                OutputMuteButton.Content = "\uE767";
+                OutputMuteButton.Foreground = Res("AR.Text.Tertiary");
+                OutputMuteButton.ToolTip = "当前输出设备不支持静音控制";
+                OutputVolumeSlider.ToolTip = "当前输出设备不支持音量控制";
+            }
+        }
+        finally
+        {
+            _updatingOutputVolume = false;
+        }
+    }
+
+    private void OutputVolumeSlider_ValueChanged(object sender, RoutedPropertyChangedEventArgs<double> e)
+    {
+        if (_updatingOutputVolume) return;
+        OutputVolumeText.Text = $"{Math.Round(e.NewValue):0}%";
+        var result = _controller.SetOutputVolume(Math.Clamp(e.NewValue / 100.0, 0.0, 1.0));
+        _transientError = result.Success ? null : result.Message;
+        if (!result.Success) UpdateBanners(_controller.Snapshot);
+    }
+
+    private void OutputMuteButton_Click(object sender, RoutedEventArgs e)
+    {
+        var snap = _controller.Snapshot;
+        var result = _controller.SetOutputMute(!snap.OutputMuted);
+        _transientError = result.Success ? null : result.Message;
+        RefreshFromController();
     }
 
     private void RefreshDefaultOutput(AppSnapshot snap)

@@ -20,7 +20,7 @@ public static class DiagnosticsExporter
             zipPath = Path.Combine(targetDir, $"audioroute-diagnostics-{stamp}-{suffix++}.zip");
         }
 
-        var version = typeof(DiagnosticsExporter).Assembly.GetName().Version?.ToString() ?? "0.2.1";
+        var version = typeof(DiagnosticsExporter).Assembly.GetName().Version?.ToString() ?? "0.3.0";
         var safe = new Func<string?, string?>(s => s is null ? null : log.Sanitize(s));
 
         var manifest = new
@@ -50,6 +50,11 @@ public static class DiagnosticsExporter
                 communicationsPlayback = new { id = snapshot.DefaultPlaybackCommId, name = safe(snapshot.DefaultPlaybackCommName) },
                 microphone = new { id = snapshot.DefaultMicId, name = safe(snapshot.DefaultMicName) },
                 communicationsMicrophone = new { id = snapshot.DefaultCommMicId, name = safe(snapshot.DefaultCommMicName) }
+            },
+            endpointVolume = new
+            {
+                output = new { available = snapshot.OutputVolumeAvailable, volume = snapshot.OutputVolume, muted = snapshot.OutputMuted },
+                input = new { available = snapshot.InputVolumeAvailable, volume = snapshot.InputVolume, muted = snapshot.InputMuted }
             },
             playbackDevices = snapshot.PlaybackDevices.Select(d => new
             {

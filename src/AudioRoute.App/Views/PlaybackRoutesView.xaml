@@ -158,6 +158,7 @@
                     <Grid.RowDefinitions>
                         <RowDefinition Height="Auto" />
                         <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
                     </Grid.RowDefinitions>
                     <Grid Grid.Row="0">
                         <Grid.ColumnDefinitions>
@@ -176,6 +177,25 @@
                                    TextTrimming="CharacterEllipsis" ToolTip="点击下方设备即可全局切换 Windows 默认输出（同时设置默认输出、默认多媒体输出与默认通信输出）；跟随系统默认输出的应用立即生效，已单独指定路由的应用不受影响。" />
                     </Grid>
                     <WrapPanel x:Name="DefaultOutputPanel" Grid.Row="1" Margin="0,8,0,-6" />
+
+                    <!-- Master volume of the current system default output -->
+                    <Grid Grid.Row="2" Margin="0,10,0,0">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="48" />
+                        </Grid.ColumnDefinitions>
+                        <Button x:Name="OutputMuteButton" Grid.Column="0" Style="{StaticResource AR.Button.Icon}" Width="30" Height="30"
+                                Click="OutputMuteButton_Click" ToolTip="静音系统输出" AutomationProperties.Name="静音系统输出" />
+                        <TextBlock Grid.Column="1" Text="总体输出音量" FontSize="12" Foreground="{DynamicResource AR.Text.Secondary}"
+                                   VerticalAlignment="Center" Margin="4,0,10,0" />
+                        <Slider x:Name="OutputVolumeSlider" Grid.Column="2" Style="{StaticResource AR.Slider}" Minimum="0" Maximum="100"
+                                SmallChange="1" LargeChange="10" VerticalAlignment="Center"
+                                ValueChanged="OutputVolumeSlider_ValueChanged" AutomationProperties.Name="系统输出音量" />
+                        <TextBlock x:Name="OutputVolumeText" Grid.Column="3" Text="—" FontSize="12" TextAlignment="Right"
+                                   Foreground="{DynamicResource AR.Text.Secondary}" VerticalAlignment="Center" />
+                    </Grid>
                 </Grid>
             </Border>
 

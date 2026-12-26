@@ -1,6 +1,6 @@
 # AudioRoute（个人自用版）
 
-> 状态：**v0.2.1**（2026-12-26）。P0 已实现并完成本机自测；v0.2.0 新增**全局默认输出切换**；v0.2.1 修复「应用缺少**系统默认**输出选项」——现在每个应用都可以显式选择「系统默认」重新跟随 Windows 默认输出。不发行、不登录、不联网、无遥测、无驱动、无虚拟声卡。
+> 状态：**v0.3.0**（2026-12-26）。P0 已实现并完成本机自测；v0.2.0 新增**全局默认输出切换**；v0.2.1 修复「应用缺少**系统默认**输出选项」；**v0.3.0 新增总体输出音量与默认麦克风输入音量滑杆（含静音）**——主窗口与快控小窗都可直接调节系统总输出大小和麦克风输入大小。不发行、不登录、不联网、无遥测、无驱动、无虚拟声卡。
 
 AudioRoute 是一个常驻托盘的 Windows 音频控制台：把「Windows 当前默认输出」「每个应用从哪个设备播放」和「系统当前用哪支麦克风」收进一个窗口和一个右下角快控小窗里。
 
@@ -35,6 +35,17 @@ AudioRoute 是一个常驻托盘的 Windows 音频控制台：把「Windows 当�
 - 主窗口侧栏显示「系统默认输出」摘要；托盘悬停提示包含当前输出与麦克风。
 - 监听 Windows 默认设备变化，界面与勾选自动同步。Windows 11 设置通常只改默认输出与默认多媒体输出，默认通信输出可能仍留在旧设备；诊断页会如实显示「部分角色与其他输出设备不同」，在 AudioRoute 里点任一设备即把三者统一。
 - 退出不还原（属于 Windows 系统设置）；「还原所有系统修改」也不改默认输出。
+
+### 总体输出音量与默认麦克风输入音量（v0.3.0 新增）
+
+- **总体输出音量**（系统默认输出设备主音量，等同于系统音量合成器里的输出设备主音量）：
+  - 主窗口「播放路由」页顶部「系统默认输出」卡片新增：静音按钮 + 0–100 滑杆 + 百分比；
+  - 快控小窗「播放」页签顶部默认输出卡片新增同样的滑杆 + 静音按钮 + 百分比（卡片上半仍是切换默认输出的入口）。
+- **默认麦克风输入音量**（当前系统默认麦克风的输入音量/静音）：
+  - 主窗口「麦克风」页新增「默认麦克风输入音量」卡片（大号百分比 + 静音按钮 + 滑杆 + 当前设备名）；
+  - 快控小窗「麦克风」页签顶部新增输入音量卡片（静音按钮 + 滑杆 + 百分比）。
+- 写入通过 Windows Core Audio 的 `IAudioEndpointVolume`（`MasterVolumeLevelScalar` / `Mute`）。用键盘音量键、Windows 音量合成器或系统设置从外部改变音量后，界面在 1–2 秒内自动同步；切换默认输出/默认麦克风后滑杆自动对应新设备。
+- 不支持的设备（部分由驱动独占音量的蓝牙免提/专用采集设备）会禁用控件并显示「不可用」，不会崩溃。
 
 ### 每应用「系统默认」输出选项（v0.2.1 修复）
 
@@ -87,6 +98,7 @@ dist\AudioRoute\AudioRoute.exe
 - 双击运行：进入配置主窗口（首次会显示引导卡片，可勾选开机自启）。
 - 切默认输出：快控小窗顶部「系统默认输出」卡片 → 选设备；或主窗口播放页顶部设备条直接点；或设备管理页「设为默认」；或托盘右键「系统默认输出」。
 - 让某个应用重新跟随系统默认：主窗口播放页矩阵「系统默认」列点「设为系统默认」，或在快控小窗点该应用的输出按钮 → 选覆盖层顶部的「系统默认」。
+- 调总音量 / 麦克风音量：主窗口播放页顶部卡片「总体输出音量」滑杆、麦克风页「默认麦克风输入音量」滑杆；或在快控小窗播放/麦克风页签顶部卡片里直接拖滑杆或点静音。
 - 托盘图标左键：右下角快控小窗；右键：打开控制台 / 系统默认输出 / 开机自启 / 退出。
 - 日常使用：把 `dist\AudioRoute\` 整个文件夹复制到自己喜欢的位置（如 `D:\Apps\AudioRoute\`）后运行 `AudioRoute.exe`；如果移动了目录，在「设置」里重新开关一次开机自启。
 - 退出后**不会撤销**已保存的按应用播放策略，也不还原默认输出/默认麦克风（Windows 仍按这些设置工作）；要彻底恢复按应用输出：**诊断 → 还原所有系统修改**（会清除 AudioRoute 的播放规则和 Windows 中按应用保存的输出覆盖；不改默认输出与默认麦克风）。
@@ -116,6 +128,7 @@ dist\AudioRoute\AudioRoute.exe
 | 音频会话 / 电平 / 设备 | NAudio 3.4.0（`MMDeviceEnumerator`、`AudioSessionManager`、`SimpleAudioVolume`、`AudioMeterInformation`、通知客户端） |
 | 按应用播放端点 | 自写 C# 薄 COM 互操作：`Windows.Media.Internal.AudioPolicyConfig` / `IAudioPolicyConfigFactory`（x64 vtable 槽位 25/26/27；设备 ID 按 `\\?\SWD#MMDEVAPI#<id>#{e6327cad-...}` 打包） |
 | 默认输出 / 麦克风切换 | 自写 C# COM 互操作：`IPolicyConfig::SetDefaultEndpoint`（每次调用现场创建/释放 COM 客户端，避免跨 STA/MTA 复用 RCW）；`GetDefaultAudioEndpoint` 回读。输出写 eRender × 3 role，麦克风写 eCapture × 2 role |
+| 总体输出 / 麦克风输入音量 | NAudio 封装的 `IAudioEndpointVolume`（`MMDevice.AudioEndpointVolume`）：读/写 `MasterVolumeLevelScalar` 与 `Mute`，分别作用于当前默认输出设备（eRender/eConsole）与当前默认麦克风（eCapture/eConsole） |
 | 数据 | `%LOCALAPPDATA%\AudioRoute\` 下 JSON（`routes.json` / `ui.json`）+ 原子写 + 备份；可用 `AUDIOROUTE_DATA_DIR` 覆盖（测试用） |
 
 ---
@@ -130,6 +143,12 @@ dist\AudioRoute\AudioRoute.exe
   - 快控小窗默认输出卡片 → 覆盖层（当前默认带 ✓ 排最前）→ 选择 XIBERIA K03S → 三 role 均切到 XIBERIA K03S，底部提示「已将系统默认输出切换为 …」，卡片按钮更新；覆盖层打开期间不误收回。
   - 设备管理页点击 Q27G2SD「设为默认」→ 三 role 切到 Q27；再点 XIBERIA K03S「设为默认」→ 切回 XIBERIA；当前默认行显示「系统默认输出」徽标且不再显示「设为默认」。
   - 实际使用中还观察到 Windows 11 设置只改默认输出+默认多媒体输出（JBL PS3300）而默认通信输出仍为 XIBERIA K03S；诊断页正确提示「部分角色与其他输出设备不同」。
+- **总体输出音量 / 默认麦克风输入音量（v0.3.0）**：发布版 0.3.0 + 隔离数据目录实测（`PolicyProbe endpoint-volume` 独立回读）：
+  - 初始：输出 34% 未静音、默认麦克风输入 100% 未静音（均 `available=True`）。
+  - 主窗口「系统输出音量」滑杆设 50% → 读回 0.50；点「静音系统输出」/「取消静音系统输出」→ `muted=True/False`，日志 `[audio.output]`。
+  - 主窗口「默认麦克风输入音量」滑杆设 80% → 读回 0.80；静音/取消静音 → `muted=True/False`，日志 `[audio.input]`。
+  - 快控小窗播放页签输出滑杆设 45% → 读回 0.45 并静音/取消静音通过；快控小窗麦克风页签输入滑杆设 70% → 读回 0.70 并静音/取消静音通过。
+  - 外部通过探针把输出改为 0.42 / 恢复 0.34，主窗口滑杆在 1 秒内自动同步为 42 / 34。测试后输出恢复 34%、输入恢复 100%、两者未静音。
 - **每应用「系统默认」选项（v0.2.1）**：发布版 + 隔离数据目录 + 低音量 LoopbackTone 实测：
   - 主窗口矩阵新增「系统默认」列；LoopbackTone 初始显示高亮的「LoopbackTone 当前为系统默认输出」。点 Q27G2SD 设为主输出后，`PolicyProbe app-output --pid` 回读 console/multimedia 均为目标；点「设为系统默认」后回读 `console=(跟随系统默认) multimedia=(跟随系统默认)`，`routes.json.playback` 清空，日志记录「已让 LoopbackTone 跟随系统默认输出（清除专用路由）」。
   - 快控小窗应用设备选择覆盖层顶部出现「系统默认」选项：已路由时选它 → 覆盖层关闭、行内按钮变为「当前系统默认」、底部提示「已让 LoopbackTone 跟随系统默认输出」；再次打开时该项带 `（当前）` 并高亮；仍可从列表选 Q27G2SD 重新固定到设备，再选「系统默认」恢复跟随。
@@ -172,11 +191,11 @@ dist\AudioRoute\AudioRoute.exe
 
 | 文档 | 内容 |
 | --- | --- |
-| [01 · 产品与交互设计](docs/01-product-and-ux.md) | 功能范围、全局默认输出切换、每应用「系统默认」选项、启动/托盘行为、快控小窗、主窗口、验收标准（25 + 4 + 1 条） |
+| [01 · 产品与交互设计](docs/01-product-and-ux.md) | 功能范围、全局默认输出切换、每应用「系统默认」选项、总体输出/麦克风输入音量、启动/托盘行为、快控小窗、主窗口、验收标准（25 + 4 + 1 + 2 条） |
 | [02 · 技术架构](docs/02-architecture.md) | 单进程 .NET 10 架构、默认输出与麦克风切换原理、播放路由、数据与可靠性 |
 | [03 · 工程结构与文件管理](docs/03-project-layout.md) | 实际仓库结构、命名规范、运行时文件、脚本与测试 |
 | [04 · 路线图、风险与本机环境](docs/04-roadmap-and-risks.md) | 里程碑完成情况、风险闭环、本机环境与后续建议 |
-| [自测清单](docs/testing/manual-checklist.md) | 25 条原验收项 + v0.2.0 默认输出 4 项 + v0.2.1 系统默认选项 1 项（#30），逐项结果与证据 |
+| [自测清单](docs/testing/manual-checklist.md) | 25 条原验收项 + v0.2.0 默认输出 4 项 + v0.2.1 系统默认选项 1 项（#30）+ v0.3.0 音量滑杆 2 项（#31–32），逐项结果与证据 |
 
 ---
 
@@ -185,7 +204,7 @@ dist\AudioRoute\AudioRoute.exe
 ```text
 src/AudioRoute.App/       正式应用（WPF，单进程）
   Core/                   AudioRouteController（路由状态机、默认输出/麦克风切换、对账、持久化）
-  Audio/                  CoreAudioService（设备/会话/电平/通知）
+  Audio/                  CoreAudioService（设备/会话/电平/通知/端点音量与静音）
   Models/                 ConfigModels、RuntimeModels、DisplayFormatting（短名称 + 默认输出切换排序）
   Routing/                PolicyAdapter、DefaultDeviceAdapter（默认输出 ×3 role / 麦克风 ×2 role）
   Interop/                AudioPolicyConfig、PolicyConfigClient、HString、图标、进程
@@ -196,9 +215,9 @@ src/AudioRoute.App/       正式应用（WPF，单进程）
   Themes/                 Theme.xaml（颜色/字体/渐变）、Controls.xaml（Fluent 风格样式）
   Diagnostics/            AppLog、EventRing、DiagnosticsExporter
 tests/AudioRoute.Tests/   xUnit 单元测试（37）
-tools/PolicyProbe/        M0 接口探针（含 default-output 默认输出切换）+ 回环 RMS 测量 + 会话音量/静音控制
+tools/PolicyProbe/        M0 接口探针（含 default-output 默认输出切换、endpoint-volume 端点音量/静音）+ 回环 RMS 测量 + 会话音量控制
 tools/LoopbackTone/       测试音发生器（可指定设备，多实例）
 tools/scripts/            bootstrap/build/test/run/publish/clean/make-icon
 docs/                     方案、验收清单、截图
-dist/AudioRoute/          自包含发布产物（0.2.1 绿色版，133 MB）
+dist/AudioRoute/          自包含发布产物（0.3.0 绿色版，133 MB）
 ```

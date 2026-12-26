@@ -135,6 +135,14 @@ public sealed class AppSnapshot
     public string? DefaultPlaybackMultimediaId { get; init; }
     public string? DefaultPlaybackCommId { get; init; }
     public string? DefaultPlaybackCommName { get; init; }
+
+    // Master volume of the current default output / current default microphone (endpoint volume).
+    public double OutputVolume { get; init; }
+    public bool OutputMuted { get; init; }
+    public bool OutputVolumeAvailable { get; init; }
+    public double InputVolume { get; init; }
+    public bool InputMuted { get; init; }
+    public bool InputVolumeAvailable { get; init; }
     public string? DefaultMicId { get; init; }
     public string? DefaultMicName { get; init; }
     public string? DefaultCommMicId { get; init; }

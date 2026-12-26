@@ -22,6 +22,9 @@ public sealed record EndpointRecord(
     AudioEndpointState State,
     bool IsBluetooth);
 
+/// <summary>Master volume / mute of a default endpoint (playback master volume or capture input level).</summary>
+public sealed record EndpointVolumeInfo(double Volume, bool Muted, bool Available);
+
 public sealed class SessionHandle : IDisposable
 {
     public required string SessionKey { get; init; }
@@ -128,6 +131,68 @@ public sealed class CoreAudioService : IDisposable
         catch
         {
             return null;
+        }
+        finally
+        {
+            try { device?.Dispose(); } catch { }
+        }
+    }
+
+    /// <summary>Reads master volume and mute of the current default endpoint (window's "master output" or "input level").</summary>
+    public EndpointVolumeInfo GetDefaultEndpointVolume(DataFlow flow, Role role)
+    {
+        MMDevice? device = null;
+        try
+        {
+            device = _enumerator.GetDefaultAudioEndpoint(flow, role);
+            var volume = device.AudioEndpointVolume;
+            return new EndpointVolumeInfo(Math.Clamp(volume.MasterVolumeLevelScalar, 0f, 1f), volume.Mute, true);
+        }
+        catch
+        {
+            return new EndpointVolumeInfo(0, false, false);
+        }
+        finally
+        {
+            try { device?.Dispose(); } catch { }
+        }
+    }
+
+    public bool TrySetDefaultEndpointVolume(DataFlow flow, Role role, double scalar, out string error)
+    {
+        MMDevice? device = null;
+        try
+        {
+            device = _enumerator.GetDefaultAudioEndpoint(flow, role);
+            device.AudioEndpointVolume.MasterVolumeLevelScalar = (float)Math.Clamp(scalar, 0.0, 1.0);
+            error = string.Empty;
+            return true;
+        }
+        catch (Exception ex)
+        {
+            error = ex.Message;
+            return false;
+        }
+        finally
+        {
+            try { device?.Dispose(); } catch { }
+        }
+    }
+
+    public bool TrySetDefaultEndpointMute(DataFlow flow, Role role, bool muted, out string error)
+    {
+        MMDevice? device = null;
+        try
+        {
+            device = _enumerator.GetDefaultAudioEndpoint(flow, role);
+            device.AudioEndpointVolume.Mute = muted;
+            error = string.Empty;
+            return true;
+        }
+        catch (Exception ex)
+        {
+            error = ex.Message;
+            return false;
         }
         finally
         {

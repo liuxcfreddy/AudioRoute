@@ -42,6 +42,8 @@ internal static class Program
                     return DefaultMic(args, core, defaults);
                 case "default-output":
                     return DefaultOutput(args, core, defaults);
+                case "endpoint-volume":
+                    return EndpointVolume(core, args);
                 case "snapshot":
                     return Snapshot(args);
                 case "capture":
@@ -82,6 +84,9 @@ internal static class Program
               default-output
               default-output --set-name <substring> | --set <endpointId>
                   读取或设置 Windows 默认输出、默认多媒体输出与默认通信输出（eRender，eConsole/eMultimedia/eCommunications）。
+
+              endpoint-volume [--output] [--input] [--set 0..1] [--mute true|false]
+                  读取/设置当前默认输出（总体输出音量）与当前默认麦克风（输入音量/静音）的端点音量（IAudioEndpointVolume）。
 
               snapshot [--seconds 3]
                   用临时数据目录运行 AudioRouteController 并打印设备/应用/路由快照。
@@ -126,6 +131,50 @@ internal static class Program
         Console.WriteLine($"  默认输出:         {render?.Name ?? "(无)"}  id={render?.Id ?? "-"}");
         Console.WriteLine($"  默认多媒体输出:   {renderMm?.Name ?? "(无)"}  id={renderMm?.Id ?? "-"}");
         Console.WriteLine($"  默认通信输出:     {renderComm?.Name ?? "(无)"}  id={renderComm?.Id ?? "-"}");
+    }
+
+    private static int EndpointVolume(CoreAudioService core, string[] args)
+    {
+        var output = HasFlag(args, "--output");
+        var input = HasFlag(args, "--input");
+        if (!output && !input) output = input = true;
+        var setValue = GetArg(args, "--set");
+        var muteValue = GetArg(args, "--mute");
+        if (output) ApplyEndpointVolume(core, DataFlow.Render, Role.Console, "系统输出", setValue, muteValue);
+        if (input) ApplyEndpointVolume(core, DataFlow.Capture, Role.Console, "默认麦克风输入", setValue, muteValue);
+        return 0;
+    }
+
+    private static void ApplyEndpointVolume(CoreAudioService core, DataFlow flow, Role role, string label, string? setValue, string? muteValue)
+    {
+        if (setValue is not null)
+        {
+            if (!double.TryParse(setValue, NumberStyles.Float, CultureInfo.InvariantCulture, out var volume))
+            {
+                Console.Error.WriteLine($"--set 需要 0..1 的数字：{setValue}");
+            }
+            else
+            {
+                var ok = core.TrySetDefaultEndpointVolume(flow, role, volume, out var error);
+                Console.WriteLine($"set {label} volume={volume:0.###} => {(ok ? "ok" : "failed: " + error)}");
+            }
+        }
+
+        if (muteValue is not null)
+        {
+            if (!bool.TryParse(muteValue, out var mute))
+            {
+                Console.Error.WriteLine($"--mute 需要 true/false：{muteValue}");
+            }
+            else
+            {
+                var ok = core.TrySetDefaultEndpointMute(flow, role, mute, out var error);
+                Console.WriteLine($"set {label} mute={mute} => {(ok ? "ok" : "failed: " + error)}");
+            }
+        }
+
+        var info = core.GetDefaultEndpointVolume(flow, role);
+        Console.WriteLine($"{label}: available={info.Available} volume={info.Volume:0.###} ({info.Volume * 100:0}%) muted={info.Muted}");
     }
 
     private static int DefaultOutput(string[] args, CoreAudioService core, DefaultDeviceAdapter defaults)

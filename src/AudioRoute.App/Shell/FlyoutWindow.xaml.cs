@@ -31,6 +31,8 @@ public partial class FlyoutWindow : Window
     private bool _footerOverrideWarning;
     private DateTime _footerOverrideUntilUtc;
     private bool _overlayOpen;
+    private bool _updatingOutputVolume;
+    private bool _updatingInputVolume;
 
     public FlyoutWindow(AudioRouteController controller)
     {
@@ -139,6 +141,7 @@ public partial class FlyoutWindow : Window
     {
         _snapshot = _controller.Snapshot;
         RefreshDefaultOutput();
+        RefreshEndpointVolumes();
         RefreshPlaybackRows();
         RefreshMicrophoneRows();
         RefreshFooter();
@@ -160,6 +163,111 @@ public partial class FlyoutWindow : Window
             : $"当前系统默认输出：{name}\n点击切换默认输出设备（对所有跟随系统默认输出的应用立即生效）";
         System.Windows.Automation.AutomationProperties.SetName(DefaultOutputButton,
             "切换系统默认输出：当前 " + (string.IsNullOrWhiteSpace(name) ? "无" : DeviceDisplay.ShortName(name)));
+    }
+
+    private void RefreshEndpointVolumes()
+    {
+        var snap = _snapshot;
+
+        _updatingOutputVolume = true;
+        try
+        {
+            var available = snap.OutputVolumeAvailable;
+            OutputVolumeSlider.IsEnabled = available;
+            OutputMuteButton.IsEnabled = available;
+            if (available)
+            {
+                if (!OutputVolumeSlider.IsMouseCaptureWithin && Math.Abs(OutputVolumeSlider.Value - snap.OutputVolume * 100.0) > 0.5)
+                {
+                    OutputVolumeSlider.Value = Math.Round(snap.OutputVolume * 100.0);
+                }
+
+                var current = OutputVolumeSlider.IsMouseCaptureWithin ? OutputVolumeSlider.Value / 100.0 : snap.OutputVolume;
+                OutputVolumeText.Text = $"{Math.Round(current * 100):0}%";
+                OutputMuteButton.Content = snap.OutputMuted ? "\uE74F" : "\uE767";
+                OutputMuteButton.Foreground = snap.OutputMuted ? (Brush)FindResource("AR.Danger") : (Brush)FindResource("AR.Text.Secondary");
+                OutputMuteButton.ToolTip = snap.OutputMuted ? "取消静音系统输出" : "静音系统输出";
+                System.Windows.Automation.AutomationProperties.SetName(OutputMuteButton, snap.OutputMuted ? "取消静音系统输出" : "静音系统输出");
+                OutputVolumeSlider.ToolTip = $"{(string.IsNullOrWhiteSpace(snap.DefaultPlaybackName) ? "当前默认输出" : snap.DefaultPlaybackName)} 的总体输出音量";
+            }
+            else
+            {
+                OutputVolumeText.Text = "不可用";
+                OutputMuteButton.Content = "\uE767";
+                OutputMuteButton.Foreground = (Brush)FindResource("AR.Text.Tertiary");
+                OutputMuteButton.ToolTip = "当前输出设备不支持静音控制";
+                OutputVolumeSlider.ToolTip = "当前输出设备不支持音量控制";
+            }
+        }
+        finally
+        {
+            _updatingOutputVolume = false;
+        }
+
+        _updatingInputVolume = true;
+        try
+        {
+            var available = snap.InputVolumeAvailable;
+            InputVolumeSlider.IsEnabled = available;
+            InputMuteButton.IsEnabled = available;
+            if (available)
+            {
+                if (!InputVolumeSlider.IsMouseCaptureWithin && Math.Abs(InputVolumeSlider.Value - snap.InputVolume * 100.0) > 0.5)
+                {
+                    InputVolumeSlider.Value = Math.Round(snap.InputVolume * 100.0);
+                }
+
+                var current = InputVolumeSlider.IsMouseCaptureWithin ? InputVolumeSlider.Value / 100.0 : snap.InputVolume;
+                InputVolumeText.Text = $"{Math.Round(current * 100):0}%";
+                InputMuteButton.Content = snap.InputMuted ? "\uE74F" : "\uE720";
+                InputMuteButton.Foreground = snap.InputMuted ? (Brush)FindResource("AR.Danger") : (Brush)FindResource("AR.Text.Secondary");
+                InputMuteButton.ToolTip = snap.InputMuted ? "取消静音默认麦克风" : "静音默认麦克风";
+                System.Windows.Automation.AutomationProperties.SetName(InputMuteButton, snap.InputMuted ? "取消静音默认麦克风" : "静音默认麦克风");
+                InputVolumeSlider.ToolTip = $"{(string.IsNullOrWhiteSpace(snap.DefaultMicName) ? "当前默认麦克风" : snap.DefaultMicName)} 的输入音量";
+            }
+            else
+            {
+                InputVolumeText.Text = "不可用";
+                InputMuteButton.Content = "\uE720";
+                InputMuteButton.Foreground = (Brush)FindResource("AR.Text.Tertiary");
+                InputMuteButton.ToolTip = "当前默认麦克风不支持静音控制";
+                InputVolumeSlider.ToolTip = "当前默认麦克风不支持输入音量控制";
+            }
+        }
+        finally
+        {
+            _updatingInputVolume = false;
+        }
+    }
+
+    private void OutputVolumeSlider_ValueChanged(object sender, RoutedPropertyChangedEventArgs<double> e)
+    {
+        if (_updatingOutputVolume) return;
+        OutputVolumeText.Text = $"{Math.Round(e.NewValue):0}%";
+        var result = _controller.SetOutputVolume(Math.Clamp(e.NewValue / 100.0, 0.0, 1.0));
+        if (!result.Success) ShowFooterMessage(result.Message, true, 4.0);
+    }
+
+    private void OutputMuteButton_Click(object sender, RoutedEventArgs e)
+    {
+        var result = _controller.SetOutputMute(!_controller.Snapshot.OutputMuted);
+        if (!result.Success) ShowFooterMessage(result.Message, true, 4.0);
+        RefreshFromController();
+    }
+
+    private void InputVolumeSlider_ValueChanged(object sender, RoutedPropertyChangedEventArgs<double> e)
+    {
+        if (_updatingInputVolume) return;
+        InputVolumeText.Text = $"{Math.Round(e.NewValue):0}%";
+        var result = _controller.SetInputVolume(Math.Clamp(e.NewValue / 100.0, 0.0, 1.0));
+        if (!result.Success) ShowFooterMessage(result.Message, true, 4.0);
+    }
+
+    private void InputMuteButton_Click(object sender, RoutedEventArgs e)
+    {
+        var result = _controller.SetInputMute(!_controller.Snapshot.InputMuted);
+        if (!result.Success) ShowFooterMessage(result.Message, true, 4.0);
+        RefreshFromController();
     }
 
     private void RefreshPlaybackRows()

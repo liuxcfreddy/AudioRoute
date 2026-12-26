@@ -5,6 +5,7 @@ using System.Windows.Controls;
 using System.Windows.Media;
 using System.Windows.Threading;
 using AudioRoute.App.Core;
+using AudioRoute.App.Models;
 using AudioRoute.App.Shell;
 using AudioRoute.App.ViewModels;
 
@@ -16,6 +17,7 @@ public partial class MicrophoneView : UserControl, IAudioRoutePage
     private readonly ObservableCollection<MicRowVm> _items = new();
     private readonly DispatcherTimer _feedbackTimer;
     private DateTime _feedbackUntilUtc;
+    private bool _updatingInputVolume;
 
     public MicrophoneView(AudioRouteController controller)
     {
@@ -55,6 +57,8 @@ public partial class MicrophoneView : UserControl, IAudioRoutePage
         DefaultInputStatus.Foreground = inputDevice?.IsOnline == true ? (Brush)FindResource("AR.Text.Secondary") : (Brush)FindResource("AR.Warning");
         DefaultCommStatus.Foreground = commDevice?.IsOnline == true ? (Brush)FindResource("AR.Text.Secondary") : (Brush)FindResource("AR.Warning");
 
+        RefreshInputVolume(snap);
+
         _items.Clear();
         var devices = snap.CaptureDevices
             .Where(d => !d.IsHidden || d.IsDefaultAny)
@@ -87,6 +91,63 @@ public partial class MicrophoneView : UserControl, IAudioRoutePage
         MicCountText.Text = $"{devices.Count} 个麦克风";
         EmptyMicPanel.Visibility = devices.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
         MicItemsControl.Visibility = devices.Count == 0 ? Visibility.Collapsed : Visibility.Visible;
+    }
+
+    private void RefreshInputVolume(AppSnapshot snap)
+    {
+        _updatingInputVolume = true;
+        try
+        {
+            var available = snap.InputVolumeAvailable;
+            InputVolumeSlider.IsEnabled = available;
+            InputMuteButton.IsEnabled = available;
+            if (available)
+            {
+                if (!InputVolumeSlider.IsMouseCaptureWithin && Math.Abs(InputVolumeSlider.Value - snap.InputVolume * 100.0) > 0.5)
+                {
+                    InputVolumeSlider.Value = Math.Round(snap.InputVolume * 100.0);
+                }
+
+                var current = InputVolumeSlider.IsMouseCaptureWithin ? InputVolumeSlider.Value / 100.0 : snap.InputVolume;
+                InputVolumePercent.Text = $"{Math.Round(current * 100):0}%";
+                InputMuteButton.Content = snap.InputMuted ? "\uE74F" : "\uE720";
+                InputMuteButton.Foreground = snap.InputMuted ? (Brush)FindResource("AR.Danger") : (Brush)FindResource("AR.Text.Secondary");
+                InputMuteButton.ToolTip = snap.InputMuted ? "取消静音默认麦克风" : "静音默认麦克风";
+                System.Windows.Automation.AutomationProperties.SetName(InputMuteButton, snap.InputMuted ? "取消静音默认麦克风" : "静音默认麦克风");
+                InputVolumeSubText.Text = "控制当前系统默认麦克风的输入音量，等同于 Windows 声音设置中的麦克风音量。"
+                                          + (string.IsNullOrWhiteSpace(snap.DefaultMicName) ? string.Empty : $" 当前设备：{snap.DefaultMicName}");
+                InputVolumeSlider.ToolTip = $"{(string.IsNullOrWhiteSpace(snap.DefaultMicName) ? "当前默认麦克风" : snap.DefaultMicName)} 的输入音量";
+            }
+            else
+            {
+                InputVolumePercent.Text = "不可用";
+                InputMuteButton.Content = "\uE720";
+                InputMuteButton.Foreground = (Brush)FindResource("AR.Text.Tertiary");
+                InputMuteButton.ToolTip = "当前默认麦克风不支持静音控制";
+                InputVolumeSlider.ToolTip = "当前默认麦克风不支持输入音量控制";
+                InputVolumeSubText.Text = "当前默认麦克风不支持输入音量控制（部分蓝牙免提或专用采集设备由驱动自行管理音量）。";
+            }
+        }
+        finally
+        {
+            _updatingInputVolume = false;
+        }
+    }
+
+    private void InputVolumeSlider_ValueChanged(object sender, RoutedPropertyChangedEventArgs<double> e)
+    {
+        if (_updatingInputVolume) return;
+        InputVolumePercent.Text = $"{Math.Round(e.NewValue):0}%";
+        var result = _controller.SetInputVolume(Math.Clamp(e.NewValue / 100.0, 0.0, 1.0));
+        if (!result.Success) ShowFeedback(result.Message + "。", warning: true);
+    }
+
+    private void InputMuteButton_Click(object sender, RoutedEventArgs e)
+    {
+        var snap = _controller.Snapshot;
+        var result = _controller.SetInputMute(!snap.InputMuted);
+        if (!result.Success) ShowFeedback(result.Message + "。", warning: true);
+        RefreshFromController();
     }
 
     private static string StatusLine(bool online, bool bluetooth, string relation)

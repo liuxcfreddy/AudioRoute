@@ -47,21 +47,19 @@
                 </Setter.Value>
             </Setter>
         </Style>
-        <Style x:Key="FlyoutDefaultOutputButtonStyle" TargetType="{x:Type Button}">
+        <Style x:Key="FlyoutCardHeaderButtonStyle" TargetType="{x:Type Button}">
             <Setter Property="Cursor" Value="Hand" />
             <Setter Property="FocusVisualStyle" Value="{x:Null}" />
             <Setter Property="HorizontalContentAlignment" Value="Stretch" />
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="{x:Type Button}">
-                        <Border x:Name="Root" CornerRadius="10" Padding="11,8" Background="#0AFFFFFF"
-                                BorderBrush="{DynamicResource AR.Divider}" BorderThickness="1">
+                        <Border x:Name="Root" CornerRadius="6" Background="Transparent" Padding="2,1">
                             <ContentPresenter VerticalAlignment="Center" />
                         </Border>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="Root" Property="Background" Value="{DynamicResource AR.AccentSoft}" />
-                                <Setter TargetName="Root" Property="BorderBrush" Value="{DynamicResource AR.Accent}" />
+                                <Setter TargetName="Root" Property="Background" Value="{DynamicResource AR.SurfaceHover}" />
                             </Trigger>
                             <Trigger Property="IsPressed" Value="True">
                                 <Setter TargetName="Root" Property="Opacity" Value="0.8" />
@@ -137,30 +135,48 @@
                                 <RowDefinition Height="*" />
                             </Grid.RowDefinitions>
 
-                            <!-- Global default output switcher -->
-                            <Button x:Name="DefaultOutputButton" Grid.Row="0" Style="{StaticResource FlyoutDefaultOutputButtonStyle}"
-                                    Click="DefaultOutputButton_Click" Margin="0,0,0,8"
-                                    AutomationProperties.Name="切换系统默认输出">
-                                <Grid>
-                                    <Grid.ColumnDefinitions>
-                                        <ColumnDefinition Width="28" />
-                                        <ColumnDefinition Width="*" />
-                                        <ColumnDefinition Width="Auto" />
-                                    </Grid.ColumnDefinitions>
-                                    <TextBlock x:Name="DefaultOutputGlyph" Grid.Column="0" Text="&#xE767;"
-                                               FontFamily="{StaticResource AR.Font.Icon}" FontSize="15"
-                                               Foreground="{DynamicResource AR.Accent}" VerticalAlignment="Center" />
-                                    <StackPanel Grid.Column="1" VerticalAlignment="Center">
-                                        <TextBlock Text="系统默认输出" FontSize="10.5" Foreground="{DynamicResource AR.Text.Tertiary}" />
-                                        <TextBlock x:Name="DefaultOutputName" Text="—" FontSize="13.5" FontWeight="SemiBold"
-                                                   Foreground="{DynamicResource AR.Text.Primary}" TextTrimming="CharacterEllipsis" Margin="0,1,0,0" />
-                                    </StackPanel>
-                                    <Border Grid.Column="2" CornerRadius="8" Padding="9,4" Background="{DynamicResource AR.AccentSoft}"
-                                            VerticalAlignment="Center" Margin="8,0,0,0">
-                                        <TextBlock Text="切换" FontSize="11.5" FontWeight="SemiBold" Foreground="{DynamicResource AR.Accent}" />
-                                    </Border>
-                                </Grid>
-                            </Button>
+                            <!-- Global default output switcher + master volume -->
+                            <Border x:Name="DefaultOutputCard" Grid.Row="0" CornerRadius="10" Padding="11,8"
+                                    Background="#0AFFFFFF" BorderBrush="{DynamicResource AR.Divider}" BorderThickness="1" Margin="0,0,0,8">
+                                <StackPanel>
+                                    <Button x:Name="DefaultOutputButton" Style="{StaticResource FlyoutCardHeaderButtonStyle}"
+                                            Click="DefaultOutputButton_Click" AutomationProperties.Name="切换系统默认输出">
+                                        <Grid>
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="28" />
+                                                <ColumnDefinition Width="*" />
+                                                <ColumnDefinition Width="Auto" />
+                                            </Grid.ColumnDefinitions>
+                                            <TextBlock x:Name="DefaultOutputGlyph" Grid.Column="0" Text="&#xE767;"
+                                                       FontFamily="{StaticResource AR.Font.Icon}" FontSize="15"
+                                                       Foreground="{DynamicResource AR.Accent}" VerticalAlignment="Center" />
+                                            <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                                <TextBlock Text="系统默认输出" FontSize="10.5" Foreground="{DynamicResource AR.Text.Tertiary}" />
+                                                <TextBlock x:Name="DefaultOutputName" Text="—" FontSize="13.5" FontWeight="SemiBold"
+                                                           Foreground="{DynamicResource AR.Text.Primary}" TextTrimming="CharacterEllipsis" Margin="0,1,0,0" />
+                                            </StackPanel>
+                                            <Border Grid.Column="2" CornerRadius="8" Padding="9,4" Background="{DynamicResource AR.AccentSoft}"
+                                                    VerticalAlignment="Center" Margin="8,0,0,0">
+                                                <TextBlock Text="切换" FontSize="11.5" FontWeight="SemiBold" Foreground="{DynamicResource AR.Accent}" />
+                                            </Border>
+                                        </Grid>
+                                    </Button>
+                                    <Grid Margin="0,7,0,0">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="28" />
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="40" />
+                                        </Grid.ColumnDefinitions>
+                                        <Button x:Name="OutputMuteButton" Grid.Column="0" Style="{StaticResource AR.Button.Icon}" Width="26" Height="26"
+                                                HorizontalAlignment="Left" Click="OutputMuteButton_Click" ToolTip="静音系统输出" AutomationProperties.Name="静音系统输出" />
+                                        <Slider x:Name="OutputVolumeSlider" Grid.Column="1" Style="{StaticResource AR.Slider}" Minimum="0" Maximum="100"
+                                                SmallChange="1" LargeChange="10" VerticalAlignment="Center"
+                                                ValueChanged="OutputVolumeSlider_ValueChanged" AutomationProperties.Name="系统输出音量" />
+                                        <TextBlock x:Name="OutputVolumeText" Grid.Column="2" Text="—" FontSize="11" TextAlignment="Right"
+                                                   Foreground="{DynamicResource AR.Text.Secondary}" VerticalAlignment="Center" />
+                                    </Grid>
+                                </StackPanel>
+                            </Border>
 
                             <Grid Grid.Row="1">
                                 <ScrollViewer x:Name="PlaybackScroll" MaxHeight="420" VerticalScrollBarVisibility="Auto"
@@ -182,6 +198,26 @@
                         <ScrollViewer x:Name="MicrophoneScroll" MaxHeight="470" VerticalScrollBarVisibility="Auto"
                                       HorizontalScrollBarVisibility="Disabled" Visibility="Collapsed" Focusable="False">
                             <StackPanel>
+                                <!-- Input volume of the current default microphone -->
+                                <Border CornerRadius="10" Padding="11,8" Background="#0AFFFFFF" BorderBrush="{DynamicResource AR.Divider}" BorderThickness="1" Margin="0,0,0,10">
+                                    <StackPanel>
+                                        <TextBlock Text="系统默认麦克风输入音量" FontSize="10.5" Foreground="{DynamicResource AR.Text.Tertiary}" Margin="2,0,0,0" />
+                                        <Grid Margin="0,6,0,0">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="28" />
+                                                <ColumnDefinition Width="*" />
+                                                <ColumnDefinition Width="40" />
+                                            </Grid.ColumnDefinitions>
+                                            <Button x:Name="InputMuteButton" Grid.Column="0" Style="{StaticResource AR.Button.Icon}" Width="26" Height="26"
+                                                    HorizontalAlignment="Left" Click="InputMuteButton_Click" ToolTip="静音默认麦克风" AutomationProperties.Name="静音默认麦克风" />
+                                            <Slider x:Name="InputVolumeSlider" Grid.Column="1" Style="{StaticResource AR.Slider}" Minimum="0" Maximum="100"
+                                                    SmallChange="1" LargeChange="10" VerticalAlignment="Center"
+                                                    ValueChanged="InputVolumeSlider_ValueChanged" AutomationProperties.Name="默认麦克风输入音量" />
+                                            <TextBlock x:Name="InputVolumeText" Grid.Column="2" Text="—" FontSize="11" TextAlignment="Right"
+                                                       Foreground="{DynamicResource AR.Text.Secondary}" VerticalAlignment="Center" />
+                                        </Grid>
+                                    </StackPanel>
+                                </Border>
                                 <TextBlock Text="系统默认麦克风" FontSize="12" Foreground="{DynamicResource AR.Text.Secondary}" Margin="4,0,0,8" />
                                 <StackPanel x:Name="MicItemsPanel" />
                                 <TextBlock Text="同时设置 Windows 的默认输入与默认通信输入，等同于在系统声音设置里切换。只影响跟随系统默认输入的应用。"

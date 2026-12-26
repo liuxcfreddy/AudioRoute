@@ -26,6 +26,7 @@
 | D5 | **音频相关只依赖 NAudio 3.4.x** | 端点/会话/音量/电平用它的 Core Audio 封装；P1 进程回环用它的现代 WASAPI；默认设备切换自写薄 COM 互操作 |
 | D6 | **退出不撤销按应用播放策略，也不还原默认输出/默认麦克风** | 这些都是 Windows 持久化的系统设置：退出后保持，下次启动重新对账；需要彻底恢复按应用策略时在诊断页执行「还原所有系统修改」（清空规则并调用 `ClearAllPersistedApplicationDefaultEndpoints`，不改默认输出与默认麦克风）——实现后确认这样更可靠，不会出现程序不在时应用被留在静音虚拟汇点的情况 |
 | D7 | **全局默认输出切换一次设置三个渲染角色** | `SetDefaultPlayback` 同时写 `eConsole`、`eMultimedia`、`eCommunications` 并逐个回读校验；避免媒体、游戏或通信应用仍留在旧设备。Windows 11 设置界面通常只改默认输出与默认多媒体输出，二者语义差异见 §4.0 |
+| D8 | **总体输出音量 / 默认麦克风输入音量走端点音量（v0.3.0）** | 用 NAudio 封装的 `MMDevice.AudioEndpointVolume`（`IAudioEndpointVolume`）读写当前默认输出设备（`eRender/eConsole`）与当前默认麦克风（`eCapture/eConsole`）的 `MasterVolumeLevelScalar` / `Mute`；不模拟按键、不修改应用会话音量，Windows 自己持久化，界面每 1 秒对账并允许外部（键盘/系统合成器）改变后同步 |
 | D7 | **配置驱动 + 启动对账 + 异常后可恢复** | 播放规则持久化；异常退出残留的按应用策略可被启动对账或「还原所有系统修改」清理 |
 
 ### 1.3 两个未公开接口
@@ -84,7 +85,7 @@
 | UI | `PlaybackRoutesView`、`MicrophoneView`、`DevicesView`、`SettingsView`、`DiagnosticsView`、`FlyoutAppRow`、`MeterBar`、`Themes` | 播放矩阵、麦克风列表、设备页、设置、引导、诊断、电平可视化 | 不写业务规则，不持久化路由（通过控制器命令） |
 | Core/Storage | `AudioRouteController`、`RouteStore`、`UiSettingsStore`、`AtomicJsonFile`、`AppPaths`、`AppSnapshot`/`AudioAppItem`、`EventRing` | 命令入口、状态权威副本、对账、持久化、事件环 | 不直接调用 WASAPI（经 `CoreAudioService`） |
 | Routing | `PolicyAdapter`、`DefaultDeviceAdapter` | 播放主输出策略（打包/解包端点 ID、清除/全部清除）、默认输出切换（三个渲染 role 设置 + 回读）与默认麦克风切换（两个采集 role 设置 + 回读） | 不处理音频帧 |
-| Audio | `CoreAudioService`（`SessionHandle`） | 端点枚举、默认设备读取、会话枚举与实时句柄、通知、50–60 ms 电平读取 | 不决定路由，不读写配置 |
+| Audio | `CoreAudioService`（`SessionHandle`、`EndpointVolumeInfo`） | 端点枚举、默认设备读取、端点主音量/静音读写（`GetDefaultEndpointVolume`、`TrySetDefaultEndpointVolume`、`TrySetDefaultEndpointMute`，默认输出与默认麦克风共用）、会话枚举与实时句柄、通知、50–60 ms 电平读取 | 不决定路由，不读写配置 |
 | Interop | `AudioPolicyConfig`、`PolicyConfigClient`、`HString`、`ProcessResolver`、`IconExtractor`、`NativeMethods` | COM/WinRT 薄封装、HSTRING、进程路径与图标、Win32 互操作 | 不包含业务规则 |
 | Diagnostics | `AppLog`、`DiagnosticsExporter` | 脱敏日志、事件环形缓冲、诊断包 ZIP | 不上传 |
 
@@ -286,8 +287,18 @@ AppIdentity
       → RefreshLocked 重新读取默认设备并刷新 AppSnapshot 的默认麦克风字段
       → 记事件（audio.mic）并发 StateChanged；不写 routes.json（Windows 已持久化）
 
-音量 / 静音：
+单应用音量 / 静音：
   UI 滑杆/按钮 → AudioRouteController → ISimpleAudioVolume（全部会话）→ 回推 StateChanged
+
+总体输出音量 / 默认麦克风输入音量（v0.3.0）：
+  主窗口播放页顶部卡片 / 快控小窗默认输出卡片 / 主窗口麦克风页 / 快控小窗麦克风页签 的滑杆与静音按钮
+    → AudioRouteController.SetOutputVolume / SetOutputMute / SetInputVolume / SetInputMute
+      → CoreAudioService.GetDefaultAudioEndpoint(Render 或 Capture, Console).AudioEndpointVolume
+      → 写 MasterVolumeLevelScalar 或 Mute（当前线程同步调用，失败返回 OperationResult.Fail 并写日志）
+      → 更新控制器字段与 AppSnapshot（OutputVolume/OutputMuted/OutputVolumeAvailable、InputVolume/InputMuted/InputVolumeAvailable）
+      → RaiseStateChanged；不写 routes.json（Windows 已持久化）
+  外部改变（键盘音量键 / Windows 音量合成器 / 系统设置）：
+    周期 RefreshLocked 每 1 s（隐藏托盘时 2 s）重读端点音量 → 快照更新 → 滑杆/图标/百分比同步
 
 电平：
   UI 30 Hz 定时读 MeterState（后台从 IAudioMeterInformation 轮询并平滑）
@@ -323,6 +334,7 @@ AppIdentity
 | 按应用播放端点定向 | `Windows.Media.Internal.AudioPolicyConfig` / `IAudioPolicyConfigFactory`（未公开） | 主输出；集中在 `PolicyAdapter`；M0 验证 |
 | 全局默认输出切换 | `IPolicyConfig::SetDefaultEndpoint` + `GetDefaultAudioEndpoint` 回读（未公开） | 设置默认输出、默认多媒体输出、默认通信输出；集中在 `DefaultDeviceAdapter.SetDefaultPlayback`；已实测 |
 | 全局默认麦克风切换 | `IPolicyConfig::SetDefaultEndpoint` + `GetDefaultAudioEndpoint` 回读（未公开） | 设置默认输入与默认通信输入；集中在 `DefaultDeviceAdapter.SetDefaultMicrophone`；已实测 |
+| 总体输出音量 / 麦克风输入音量 | `IAudioEndpointVolume`（NAudio `MMDevice.AudioEndpointVolume`，公开 Core Audio API） | `MasterVolumeLevelScalar` 0..1 与 `Mute`；默认输出与默认麦克风分别读/写；`CoreAudioService.GetDefaultEndpointVolume` / `TrySetDefaultEndpointVolume` / `TrySetDefaultEndpointMute`；已实测 JBL PS3300（输出）与 XIBERIA K03S（输入）可读写 |
 | 物理输出渲染 / 进程回环（P1） | NAudio 3.4.x 现代 WASAPI：`WasapiRecorderBuilder.WithProcessLoopback`、`WasapiPlayer` | 追加发送；P0 不创建音频流 |
 | 应用身份与图标 | `QueryFullProcessImageName`、包身份 API、`SHGetFileInfo` / `ExtractIconEx` | 应用列表与规则持久化 |
 | 麦克风权限状态 | 系统隐私设置 / 系统错误码（只读） | 多用于提示不能改的原因；本程序不打开麦克风 |
@@ -335,7 +347,8 @@ AppIdentity
 
 ### 7.1 内存状态
 
-- `AppSnapshot`（不可变快照）：播放/采集设备列表、应用列表、播放规则状态、当前默认输出（默认输出/默认多媒体输出/默认通信输出 + 在线状态）、当前默认麦克风（默认输入/默认通信输入 + 在线状态）、能力标记（PolicyAvailable / DefaultDeviceAvailable）、运行状态与最近错误。
+- `AppSnapshot`（不可变快照）：播放/采集设备列表、应用列表、播放规则状态、当前默认输出（默认输出/默认多媒体输出/默认通信输出 + 在线状态）、当前默认麦克风（默认输入/默认通信输入 + 在线状态）、端点音量（`OutputVolume`/`OutputMuted`/`OutputVolumeAvailable`、`InputVolume`/`InputMuted`/`InputVolumeAvailable`，v0.3.0）、能力标记（PolicyAvailable / DefaultDeviceAvailable）、运行状态与最近错误。
+- 端点音量 UI 保护：四个滑杆在程序内写值前设置 `_updatingOutputVolume` / `_updatingInputVolume`（或 `_updating`）标志避免事件回调递归；拖动中用 `IsMouseCaptureWithin` 防止周期刷新把滑块拉回旧值；后端写入失败时主窗口显示警示横幅/提示条，快控小窗在底部覆盖提示 4 秒。`diagnostics.json` 增加 `endpointVolume.output/input`（available/volume/muted）。
 - `PlaybackRoutesView`：播放页顶部设备药丸条与矩阵列头由快照重建（签名包含设备默认标记，默认输出变化时重建列头）；药丸点击调用 `SetDefaultPlayback`，成功清除临时错误，失败在页顶警示条显示原因。
 - `PlaybackRuntime`：每个规则对应的会话集合、策略结果（Ok / Manual / Failed / Fallback）、回退标记。
 - `MeterState`：原子浮点槽位，UI 30 Hz 读取。
@@ -414,6 +427,7 @@ AppIdentity
   1. 按应用的默认播放端点（退出保留；清除单条规则或「还原所有系统修改」时清除）；
   2. Windows 默认输入/默认通信输入设备（用户主动切换，退出保持）。
 - 第三方组件许可：NAudio 3.4、CommunityToolkit.Mvvm、Microsoft.Extensions.DependencyInjection、.NET 10/WPF（MIT），测试用 xUnit（Apache-2.0），汇总在 `THIRD_PARTY_NOTICES.txt`。
+- 端点音量（总体输出/输入音量、静音）是 Windows 的系统设置：程序只在用户拖动滑杆或点静音时写入，不保存到 `routes.json`/`ui.json`，退出不还原；外部通过键盘或系统设置改变后界面同步显示。
 
 ---
 
@@ -451,6 +465,7 @@ AppIdentity
 | 验证项 | 结果 | 证据 / 备注 |
 | --- | --- | --- |
 | 按应用播放端点 | **通过** | 打包 SWD 端点 ID 后 `Set/Get/Clear` 成功；Edge 音频流立即从 JBL 迁移到 Q27G2SD，回环 RMS -27.4 dBFS；LoopbackTone 重开后同样迁移 |
+| 总体输出音量 / 默认麦克风输入音量（v0.3.0） | **通过** | `PolicyProbe endpoint-volume` 初始读到输出 0.34（34%，未静音）、默认麦克风输入 1.0（100%，未静音），两者 `available=True`。主窗口播放页把「系统输出音量」滑杆设到 50 → 探针回读输出 `volume=0.5`；点静音/取消静音 → `muted=True/False` 且按钮自动化名称与日志 `[audio.output] 系统输出已静音/已取消静音` 对应。主窗口麦克风页把「默认麦克风输入音量」滑杆设到 80 → 探针回读输入 `volume=0.8`；静音/取消静音 → `muted=True/False` 与 `[audio.input]` 日志。快控小窗播放页签输出滑杆（45 → 0.45，静音/取消静音）与麦克风页签输入滑杆（70 → 0.7，静音/取消静音）同样实测通过。外部改变（探针设 0.42 / 恢复 0.34）后主窗口滑杆自动同步为 42 / 34。测试后输出恢复 0.34、输入恢复 1.0、两者未静音。 |
 | 每应用「系统默认」选项（v0.2.1） | **通过** | 主窗口矩阵 LoopbackTone：先点 Q27G2SD「设为主输出」→ 按应用策略写入（`app-output --pid` 回读 console/multimedia 均为目标），行内出现「＋ 设为系统默认」；点击后 `app-output` 回读 `console=(跟随系统默认) multimedia=(跟随系统默认)`、`routes.json.playback` 清空、日志记录 `已让 LoopbackTone 跟随系统默认输出（清除专用路由）`。快控小窗覆盖层顶部出现「系统默认」（跟随默认时高亮 + ✓）；点选后行内按钮变为「当前系统默认」、底部提示「已让 LoopbackTone 跟随系统默认输出」；再次打开覆盖层并从设备列表选 Q27G2SD 可重新固定到设备，随后再选「系统默认」恢复跟随。 |
 | 全局默认输出切换（v0.2.0） | **通过** | `PolicyProbe default-output --set-name` 在 Q27G2SD、JBL PS3300、XIBERIA K03S 间切换，三个 role（Console/Multimedia/Communications）全部回读 true；主窗口设备药丸、快控小窗默认输出卡片+覆盖层、设备管理「设为默认」按钮均实测切换成功并写 `audio.output` 日志；托盘右键菜单项未自动化点击（见自测清单） |
 | 默认麦克风切换 | **通过** | `PolicyProbe default-mic --set` 双 role 回读成功；不存在/已拔出端点安全失败；出现第二支在线麦克风（XIBERIA K03S）后，实际使用中在机身麦克风与 XIBERIA K03S 间切换成功并记录 `audio.mic` 日志；默认输入/通信输入随系统设置变化被监听到 |
