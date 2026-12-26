@@ -10,3 +10,9 @@ TestResults/
 debug.log
 docs/testing/probe-*.json
 docs/testing/probe-*.txt
+# OS / editor junk
+Thumbs.db
+Desktop.ini
+.DS_Store
+*.swp
+*.tmp

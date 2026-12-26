@@ -10,7 +10,7 @@
     <ApplicationIcon>Assets\app.ico</ApplicationIcon>
     <AssemblyTitle>AudioRoute</AssemblyTitle>
     <Product>AudioRoute</Product>
-    <Description>个人自用 Windows 音频控制台</Description>
+    <Description>开源的 Windows 11 音频路由与默认设备控制台</Description>
   </PropertyGroup>
 
   <ItemGroup>

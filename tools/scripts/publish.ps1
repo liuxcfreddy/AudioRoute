@@ -23,6 +23,7 @@ if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
 Copy-Item (Join-Path $root 'THIRD_PARTY_NOTICES.txt') (Join-Path $outDir 'THIRD_PARTY_NOTICES.txt') -Force
 if (Test-Path (Join-Path $root 'README.md')) { Copy-Item (Join-Path $root 'README.md') (Join-Path $outDir 'README.md') -Force }
+if (Test-Path (Join-Path $root 'LICENSE')) { Copy-Item (Join-Path $root 'LICENSE') (Join-Path $outDir 'LICENSE') -Force }
 
 $exe = Join-Path $outDir 'AudioRoute.exe'
 if (-not (Test-Path $exe)) { Write-Error 'Publish finished but AudioRoute.exe is missing.'; exit 1 }

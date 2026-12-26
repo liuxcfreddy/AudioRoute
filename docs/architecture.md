@@ -1,4 +1,4 @@
-# 02 · 技术架构（个人自用版）
+# 技术架构
 
 ## 1. 约束与结论
 
@@ -6,10 +6,10 @@
 
 | 项目 | 结论 |
 | --- | --- |
-| 使用者 | 仅本人；单机、单用户、单会话 |
-| 本机系统 | Windows 11 26H2（build 26300.10251），x64 |
+| 目标用户 | Windows 11 桌面用户；单机、单用户会话、x64 |
+| 验证环境 | Windows 11 26H2（build 26300.10251），x64 |
 | 代码最低要求 | Windows 11 24H2（build 26100） |
-| 分发 | 不发布、不签名、不写安装器、不做自动更新 |
+| 分发方式 | 自包含绿色目录（`tools\scripts\publish.ps1`）；不提供安装器、暂不签名、无自动更新 |
 | 账号 / 网络 | 无登录、无账号、无云同步、无遥测；运行时不访问网络 |
 | 界面语言 | 简体中文 |
 | 程序形态 | 单进程 WPF 桌面应用，常驻托盘 |
@@ -19,15 +19,15 @@
 
 | # | 决策 | 理由 |
 | --- | --- | --- |
-| D1 | **全部用 C# / .NET 10，UI 与逻辑同一个进程** | 自用规模下不需要多进程、IPC、共享内存协议；一套工具链、一个 exe |
+| D1 | **全部用 C# / .NET 10，UI 与逻辑同一个进程** | 轻量桌面工具不需要多进程、IPC、共享内存协议；一套工具链、一个可执行文件 |
 | D2 | **播放路由：按应用设置默认播放端点** | 与 Windows 11「音量合成器」同源；单输出零额外延迟，程序退出仍可发声 |
-| D3 | **麦克风：只做全局默认输入切换** | 用户明确不需要按应用分配麦克风；等价于调用 Windows 声音设置的「选择默认麦克风」，因此不需要虚拟声卡，也不处理麦克风音频流 |
+| D3 | **麦克风：只做全局默认输入切换** | 项目范围不包含按应用分配麦克风；等价于调用 Windows 声音设置的「选择默认麦克风」，因此不需要虚拟声卡，也不处理麦克风音频流 |
 | D4 | **不写内核/用户态驱动，不装虚拟声卡** | 功能与驱动完全解耦；无管理员、无重启、无蓝屏风险、无签名问题 |
 | D5 | **音频相关只依赖 NAudio 3.4.x** | 端点/会话/音量/电平用它的 Core Audio 封装；P1 进程回环用它的现代 WASAPI；默认设备切换自写薄 COM 互操作 |
-| D6 | **退出不撤销按应用播放策略，也不还原默认输出/默认麦克风** | 这些都是 Windows 持久化的系统设置：退出后保持，下次启动重新对账；需要彻底恢复按应用策略时在诊断页执行「还原所有系统修改」（清空规则并调用 `ClearAllPersistedApplicationDefaultEndpoints`，不改默认输出与默认麦克风）——实现后确认这样更可靠，不会出现程序不在时应用被留在静音虚拟汇点的情况 |
+| D6 | **退出不撤销按应用播放策略，也不还原默认输出/默认麦克风/系统音量** | 这些都是 Windows 持久化的系统设置：退出后保持，下次启动重新对账；需要彻底恢复按应用策略时在诊断页执行「还原所有系统修改」（清空规则并调用 `ClearAllPersistedApplicationDefaultEndpoints`，不改默认输出与默认麦克风）——实现后确认这样更可靠，不会出现程序不在时应用被留在静音虚拟汇点的情况 |
 | D7 | **全局默认输出切换一次设置三个渲染角色** | `SetDefaultPlayback` 同时写 `eConsole`、`eMultimedia`、`eCommunications` 并逐个回读校验；避免媒体、游戏或通信应用仍留在旧设备。Windows 11 设置界面通常只改默认输出与默认多媒体输出，二者语义差异见 §4.0 |
 | D8 | **总体输出音量 / 默认麦克风输入音量走端点音量（v0.3.0）** | 用 NAudio 封装的 `MMDevice.AudioEndpointVolume`（`IAudioEndpointVolume`）读写当前默认输出设备（`eRender/eConsole`）与当前默认麦克风（`eCapture/eConsole`）的 `MasterVolumeLevelScalar` / `Mute`；不模拟按键、不修改应用会话音量，Windows 自己持久化，界面每 1 秒对账并允许外部（键盘/系统合成器）改变后同步 |
-| D7 | **配置驱动 + 启动对账 + 异常后可恢复** | 播放规则持久化；异常退出残留的按应用策略可被启动对账或「还原所有系统修改」清理 |
+| D9 | **配置驱动 + 启动对账 + 异常后可恢复** | 播放规则持久化；异常退出残留的按应用策略可被启动对账或「还原所有系统修改」清理 |
 
 ### 1.3 两个未公开接口
 
@@ -331,7 +331,7 @@ AppIdentity
 | --- | --- | --- |
 | 端点枚举、热插拔、默认设备事件 | `IMMDeviceEnumerator`、`IMMNotificationClient`（NAudio 或薄互操作） | 播放/采集设备列表、状态、`OnDefaultDeviceChanged` 同步 |
 | 会话发现、音量、静音、电平 | `IAudioSessionManager2`、`IAudioSessionControl2`、`ISimpleAudioVolume`、`IAudioMeterInformation`、会话事件 | 应用音源、推子、静音、电平 |
-| 按应用播放端点定向 | `Windows.Media.Internal.AudioPolicyConfig` / `IAudioPolicyConfigFactory`（未公开） | 主输出；集中在 `PolicyAdapter`；M0 验证 |
+| 按应用播放端点定向 | `Windows.Media.Internal.AudioPolicyConfig` / `IAudioPolicyConfigFactory`（未公开） | 主输出；集中在 `PolicyAdapter`；已实测 |
 | 全局默认输出切换 | `IPolicyConfig::SetDefaultEndpoint` + `GetDefaultAudioEndpoint` 回读（未公开） | 设置默认输出、默认多媒体输出、默认通信输出；集中在 `DefaultDeviceAdapter.SetDefaultPlayback`；已实测 |
 | 全局默认麦克风切换 | `IPolicyConfig::SetDefaultEndpoint` + `GetDefaultAudioEndpoint` 回读（未公开） | 设置默认输入与默认通信输入；集中在 `DefaultDeviceAdapter.SetDefaultMicrophone`；已实测 |
 | 总体输出音量 / 麦克风输入音量 | `IAudioEndpointVolume`（NAudio `MMDevice.AudioEndpointVolume`，公开 Core Audio API） | `MasterVolumeLevelScalar` 0..1 与 `Mute`；默认输出与默认麦克风分别读/写；`CoreAudioService.GetDefaultEndpointVolume` / `TrySetDefaultEndpointVolume` / `TrySetDefaultEndpointMute`；已实测 JBL PS3300（输出）与 XIBERIA K03S（输入）可读写 |
@@ -451,12 +451,12 @@ AppIdentity
 | 方案 | 为什么不用 |
 | --- | --- |
 | 按应用分配麦克风 + 虚拟麦克风（VB-CABLE/自研驱动） | 需求已改为全局选择默认麦克风；无需虚拟声卡、无需管理员/重启，复杂度大幅降低 |
-| 自研 C++ 内核驱动 + EV 证书 + Microsoft 签名 | 自用无发行需求，且现在完全不需要驱动 |
+| 自研 C++ 内核驱动 + EV 证书 + Microsoft 签名 | 项目不需要驱动，也没有驱动签名与维护成本 |
 | C++ 独立音频引擎 + 命名管道 IPC | 多进程/多构建链；P0 根本没有音频流，P1 的追加发送用 NAudio 3 足够 |
 | Electron / Tauri 界面 | 常驻成本高，托盘/小窗透明与失焦控制更麻烦；WPF 更直接 |
 | Hook/注入应用音频 API | 不稳定、可能被杀软/反作弊拦截，永不采用 |
-| 直接集成 Voicemeeter 或其它混音器 | 功能大、界面复杂，不符合“自用、轻量、只做需要的事” |
-| 设备级安装器 / MSIX / 自动更新 | 自用不需要；绿色文件夹 + Run 键即可 |
+| 直接集成 Voicemeeter 或其它混音器 | 功能大、界面复杂，不符合“轻量、只做需要的事”的定位 |
+| 设备级安装器 / MSIX / 自动更新 | 当前不提供；绿色目录 + Run 键即可运行与自启 |
 
 ---
 

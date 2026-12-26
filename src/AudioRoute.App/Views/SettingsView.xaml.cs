@@ -42,7 +42,7 @@ public partial class SettingsView : UserControl, IAudioRoutePage
             DataDirTextBox.ToolTip = _controller.Paths.Root;
 
             var version = Assembly.GetExecutingAssembly().GetName().Version;
-            VersionText.Text = $"AudioRoute {(version is null ? "0.3.0" : $"{version.Major}.{version.Minor}.{version.Build}")}";
+            VersionText.Text = $"AudioRoute {(version is null ? "0.4.0" : $"{version.Major}.{version.Minor}.{version.Build}")}";
 
             UpdateLogButtons(ui.LogLevel);
         }

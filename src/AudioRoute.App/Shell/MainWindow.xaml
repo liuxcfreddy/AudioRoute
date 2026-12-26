@@ -74,7 +74,7 @@
                     <Image x:Name="BrandImage" Width="20" Height="20" RenderOptions.BitmapScalingMode="HighQuality" />
                     <TextBlock Text="AudioRoute" FontSize="13" FontWeight="SemiBold" Margin="8,0,0,0" VerticalAlignment="Center" />
                     <Border Style="{StaticResource AR.Pill}" Padding="7,2" Margin="10,0,0,0" Background="#144CC2FF" BorderBrush="#334CC2FF">
-                        <TextBlock Text="自用版" FontSize="10" Foreground="{DynamicResource AR.Accent}" />
+                        <TextBlock Text="开源版" FontSize="10" Foreground="{DynamicResource AR.Accent}" />
                     </Border>
                 </StackPanel>
                 <StackPanel Grid.Column="2" Orientation="Horizontal">
@@ -127,7 +127,7 @@
                                     <TextBlock x:Name="SidebarMicText" Text="—" FontSize="12" Foreground="{DynamicResource AR.Text.Secondary}" Margin="0,5,0,0" TextTrimming="CharacterEllipsis" />
                                 </StackPanel>
                             </Button>
-                            <TextBlock x:Name="SidebarVersionText" Text="v0.3.0 · 本机自用" FontSize="10" Foreground="{DynamicResource AR.Text.Tertiary}" Margin="10,8,0,0" />
+                            <TextBlock x:Name="SidebarVersionText" Text="v0.4.0 · MIT" FontSize="10" Foreground="{DynamicResource AR.Text.Tertiary}" Margin="10,8,0,0" />
                         </StackPanel>
                     </Grid>
                 </Border>

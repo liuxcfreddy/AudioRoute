@@ -1,5 +1,27 @@
 # Changelog
 
+本项目遵循 [Semantic Versioning](https://semver.org/lang/zh-CN/)；所有重要改动记录在此文件。
+
+## 0.4.0 — 2026-12-26
+
+### 开源发布准备
+
+- **开源许可**：新增 [MIT License](LICENSE)；`THIRD_PARTY_NOTICES.txt` 更新为 MIT 开源声明；发布目录同时包含 `LICENSE`。
+- **贡献指南**：新增 [CONTRIBUTING.md](CONTRIBUTING.md)（开发环境、脚本、代码约定、测试与 PR 流程、Issue 报告要求）。
+- **界面文案**：主窗口标题栏标识由「自用版」改为「开源版」；侧栏版本标识改为 `v0.4.0 · MIT`；设置页关于文案改为「MIT 开源 · 本地运行 · 无登录 · 无遥测 · 无自动更新」；程序集描述改为「开源的 Windows 11 音频路由与默认设备控制台」。
+- **项目元数据**：`Directory.Build.props` 增加 `RepositoryUrl`、`PackageLicenseExpression`、`Copyright`。
+- **文档重构**：
+  - 重写根 `README.md` 为开源项目主页（功能特性、运行与构建、工作原理、验证、限制、贡献、许可、English 简介）；
+  - `docs/01-product-and-ux.md` → [docs/product.md](docs/product.md)
+  - `docs/02-architecture.md` → [docs/architecture.md](docs/architecture.md)
+  - `docs/03-project-layout.md` → [docs/development.md](docs/development.md)（按实际实现重写：配置格式、匹配规则、日志/诊断、脚本与构建）
+  - `docs/04-roadmap-and-risks.md` → [docs/roadmap.md](docs/roadmap.md)
+  - `docs/testing/manual-checklist.md` → [docs/testing.md](docs/testing.md)
+  - 新增 [docs/README.md](docs/README.md) 文档索引；
+  - 全部文档去除「个人自用」定位，统一为开源项目表述，并修正与实现不一致的说明。
+- **发布脚本**：`tools\scripts\publish.ps1` 复制 `LICENSE` 到发布目录。
+- **截图**：重拍主窗口各页截图（展示「开源版」标识与 `v0.4.0 · MIT`），快控小窗截图沿用 v0.3.0。
+
 ## 0.3.0 — 2026-12-26
 
 ### 新增：总体输出音量与默认麦克风输入音量控制
@@ -67,7 +89,7 @@
 
 ## 0.1.0 — 2026-12-26
 
-首个个人自用版本（P0）。
+首个公开版本（P0）。
 
 ### 新增
 
@@ -94,4 +116,4 @@
 
 ### 已知限制
 
-- 见 README「已知限制 / 尚未在本机覆盖的验证」与 `docs/testing/manual-checklist.md`。
+- 见 README「已知限制」与 [测试与验收](docs/testing.md)。

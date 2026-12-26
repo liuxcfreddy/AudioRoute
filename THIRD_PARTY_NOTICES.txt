@@ -1,8 +1,8 @@
 AudioRoute - Third-Party Notices
 ================================
 
-AudioRoute is a personal, non-distributed application. Its own source code is not licensed for redistribution.
-The build uses the following third-party components:
+AudioRoute is open-source software licensed under the MIT License (see the LICENSE file in the
+repository root). The build uses the following third-party components:
 
 1. NAudio 3.4.0 (NAudio, NAudio.Core, NAudio.Wasapi, NAudio.Midi, NAudio.WinMM)
    Copyright (c) Mark Heath & Contributors
