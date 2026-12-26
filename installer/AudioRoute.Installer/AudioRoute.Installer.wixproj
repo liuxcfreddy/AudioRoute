@@ -1,0 +1,18 @@
+<Project Sdk="WixToolset.Sdk/6.0.2">
+  <PropertyGroup>
+    <OutputName>AudioRoute-$(Version)-x64</OutputName>
+    <OutputType>Package</OutputType>
+    <Platforms>x64</Platforms>
+    <Platform Condition=" '$(Platform)' == '' ">x64</Platform>
+    <InstallerPlatform Condition=" '$(InstallerPlatform)' == '' ">x64</InstallerPlatform>
+    <OutputPath>..\..\dist\installer\</OutputPath>
+    <IntermediateOutputPath>obj\$(Configuration)\</IntermediateOutputPath>
+    <DefineConstants>PublishDir=$(MSBuildProjectDirectory)\..\..\dist\AudioRoute;InstallerDir=$(MSBuildProjectDirectory);ProductVersion=$(Version)</DefineConstants>
+    <SuppressPdbOutput>true</SuppressPdbOutput>
+    <Cultures>zh-CN</Cultures>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="WixToolset.UI.wixext" />
+    <PackageReference Include="WixToolset.Util.wixext" />
+  </ItemGroup>
+</Project>

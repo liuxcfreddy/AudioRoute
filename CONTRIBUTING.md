@@ -44,7 +44,12 @@ powershell -NoProfile -ExecutionPolicy Bypass -File tools\scripts\run.ps1
 
 # 自包含发布到 dist\AudioRoute\
 powershell -NoProfile -ExecutionPolicy Bypass -File tools\scripts\publish.ps1
+
+# 生成双版本发行资产（便携 ZIP + 安装版 MSI + 发行说明 + SHA256SUMS）到 dist\release\
+powershell -NoProfile -ExecutionPolicy Bypass -File tools\scripts\package.ps1
 ```
+
+**安装版（MSI）** 位于 `installer\AudioRoute.Installer\`，使用 WiX Toolset v6（首次构建 `package.ps1` 时由 NuGet 自动还原，无需单独安装 WiX）。修改安装结构、快捷方式、ARP 元数据或升级逻辑时请同步更新 `docs/development.md` §8.5，并在 Windows 11 上实际完成一次「安装 → 从开始菜单启动 → 卸载」验证。
 
 也可以直接使用 `dotnet`：
 
@@ -72,6 +77,13 @@ $env:AUDIOROUTE_DATA_DIR = "$env:TEMP\audioroute-dev"
 - UI 文案统一简体中文；控件补齐 `AutomationProperties.Name`，便于 UI Automation 测试。
 - 新增或修改纯逻辑（状态机、排序、格式化、配置迁移、脱敏等）请附带 xUnit 测试，放在 `tests/AudioRoute.Tests`。
 - 涉及系统接口（按应用端点、默认设备切换、端点音量、回环采集）改动时，请用 `tools/PolicyProbe` 与 `tools/LoopbackTone` 给出实测结果。
+
+## 打包与发布（维护者）
+
+- 版本号唯一来源是 `Directory.Build.props` 的 `<Version>`；发布前在 `CHANGELOG.md` 与 `docs\releases\v<version>.md` 写好发行说明。
+- 运行 `tools\scripts\package.ps1` 生成 `dist\release\` 下的资产（MSI、便携 ZIP、发行说明、`SHA256SUMS.txt`），并用真实 Windows 账户验证 MSI 的安装、开始菜单启动与卸载。
+- 发布到 Gitee 需要一个有仓库发行版权限的 [Gitee 私人令牌](https://gitee.com/profile/personal_access_tokens)，通过环境变量 `GITEE_TOKEN` 提供给 `tools\scripts\release-gitee.ps1`（脚本会创建 Release 并上传附件）；令牌不要写入仓库或提交到 Git。没有令牌时也可以在 Gitee 网页「发行版 → 新建发行版」手动上传 `dist\release\` 中的文件。
+- 发布标签约定为 `v<version>`（例如 `v0.4.0`）。
 
 ## 提交 Pull Request
 

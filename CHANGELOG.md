@@ -22,6 +22,20 @@
 - **发布脚本**：`tools\scripts\publish.ps1` 复制 `LICENSE` 到发布目录。
 - **截图**：重拍主窗口各页截图（展示「开源版」标识与 `v0.4.0 · MIT`），快控小窗截图沿用 v0.3.0。
 
+### 新增：安装版（MSI）与双版本发行
+
+- **安装版**：新增 `installer/AudioRoute.Installer`（WiX Toolset v6.0.2，`WixToolset.Sdk` + UI/Util 扩展，通过 NuGet 自动还原，无额外全局工具依赖）：
+  - Windows Installer（MSI）x64 per-machine 包；默认安装到 `C:\Program Files\AudioRoute\`（`ProgramFiles6432Folder`），向导允许更改目录；
+  - 中文标准安装向导（`WixUI_InstallDir`，`<Cultures>zh-CN</Cultures>`）：欢迎 → 许可协议（MIT，`License.rtf`）→ 安装目录 → 确认安装 → 进度 → 完成，完成页可选「立即启动 AudioRoute」；
+  - 开始菜单（所有用户）创建 `AudioRoute\AudioRoute.lnk` 广告快捷方式，卸载时清理该文件夹；
+  - 在「设置 → 应用 → 已安装的应用」（ARP）注册：ProductName/Publisher/Version、`ARPPRODUCTICON`、`ARPCOMMENTS`、帮助/关于/更新链接、`ARPINSTALLLOCATION`（写入 InstallLocation）、`ARPNOMODIFY`；
+  - 固定 `UpgradeCode` + `MajorUpgrade`（新版本 MSI 自动替换旧版本）；`perMachine` 需要 UAC 提权；卸载不会删除 `%LOCALAPPDATA%\AudioRoute` 用户数据；
+  - 安装包暂未做代码签名，可能触发 Windows「未知发布者」/SmartScreen 提示。
+- **便携版**：`dist\AudioRoute\` 自包含绿色目录继续提供；新增 `AudioRoute-<ver>-win-x64-portable.zip`（顶层 `AudioRoute/` 目录、正斜杠 ZIP 条目、包含 `LICENSE`/`README.md`/`THIRD_PARTY_NOTICES.txt`）。
+- **打包脚本**：新增 `tools\scripts\package.ps1`（测试 → publish → WiX MSI → 便携 ZIP → 发行说明复制 → `SHA256SUMS.txt`，产物输出到 `dist\release\`）；`tools\scripts\release-gitee.ps1` 可通过 Gitee API（`GITEE_TOKEN`）创建 Release 并上传资产。
+- **发行说明**：新增 `docs\releases\v0.4.0.md`；README、CONTRIBUTING、开发指南与测试文档补充两个版本的下载、安装、卸载、自启路径与验证说明。
+- **验证**：MSI 构建 0 警告 0 错误；UAC 提权静默安装/卸载均返回 0；安装后 `C:\Program Files\AudioRoute\AudioRoute.exe`（0.4.0.0）可从开始菜单快捷方式启动；ARP 表单与 `InstallLocation` 正确写入；卸载后程序目录、开始菜单文件夹与 ARP 项全部清除；便携 ZIP 解压后可独立运行。
+
 ## 0.3.0 — 2026-12-26
 
 ### 新增：总体输出音量与默认麦克风输入音量控制

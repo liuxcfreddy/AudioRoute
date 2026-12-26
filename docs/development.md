@@ -29,7 +29,13 @@ Audio-Routing/
 │  ├─ development.md                    # 本文档
 │  ├─ roadmap.md                        # 路线图、风险与执行复盘
 │  ├─ testing.md                        # 测试与验收记录
+│  ├─ releases/v0.4.0.md                # 发行说明（Gitee Release 正文）
 │  └─ screenshots/                      # 主窗口各页与快控小窗截图
+│
+├─ installer/AudioRoute.Installer/      # 安装版（Windows Installer，WiX Toolset v6）
+│  ├─ AudioRoute.Installer.wixproj      # WixToolset.Sdk/6.0.2；引用 UI/Util 扩展；输出 MSI 到 dist\installer
+│  ├─ Package.wxs                       # perMachine + x64；Program Files\AudioRoute；开始菜单/ARP/升级/启动
+│  └─ License.rtf                       # 安装向导许可协议页显示的 MIT 许可文本
 │
 ├─ src/AudioRoute.App/                  # 正式应用（WPF，net10.0-windows，单进程）
 │  ├─ AudioRoute.App.csproj · app.manifest（PerMonitorV2 DPI）· App.xaml(.cs) · GlobalUsings.cs
@@ -69,7 +75,7 @@ Audio-Routing/
 ├─ tools/
 │  ├─ PolicyProbe/                      # list / app-output / default-output / default-mic / endpoint-volume / snapshot / capture / session-volume
 │  ├─ LoopbackTone/                     # 指定设备播放正弦测试音，用于端到端回环验证
-│  └─ scripts/                          # _common · bootstrap · build · test · run · publish · clean · make-icon（PowerShell 5.1）
+│  └─ scripts/                          # _common · bootstrap · build · test · run · publish · package · release-gitee · clean · make-icon（PowerShell 5.1）
 │
 ├─ dist/AudioRoute/                     # 发布产物（.gitignore 忽略；自包含绿色目录约 133 MB）
 └─ artifacts/                           # 测试/探针产物（忽略）
@@ -301,6 +307,8 @@ Audio-Routing/
 | `tools\scripts\test.ps1` | `dotnet test AudioRoute.sln -c Debug`（37 个测试）；可 `-NoBuild` | 控制台报告 |
 | `tools\scripts\run.ps1` | 开发运行；`-Autostart` 静默自启、`-Page microphone` 指定页、`-ShowFlyout`、`-ExitOnly` | 启动调试版 |
 | `tools\scripts\publish.ps1` | `dotnet publish src\AudioRoute.App -c Release -r win-x64 --self-contained true -p:DebugType=None -o dist\AudioRoute`，复制 `THIRD_PARTY_NOTICES.txt`、`README.md`、`LICENSE`；`-FrameworkDependent` 可选 | `dist\AudioRoute\`（约 133 MB） |
+| `tools\scripts\package.ps1` | 一键打包：跑测试 → `publish.ps1` → 构建 WiX MSI → 生成便携版 ZIP（正斜杠条目）→ 复制发行说明 → 生成 `SHA256SUMS.txt`；可 `-SkipTests` / `-SkipInstaller` | `dist\release\`：`AudioRoute-<ver>-x64.msi`、`AudioRoute-<ver>-win-x64-portable.zip`、`RELEASE_NOTES-v<ver>.md`、`SHA256SUMS.txt` |
+| `tools\scripts\release-gitee.ps1` | 用 Gitee API 创建 Release（标签默认 `v<version>`）并上传 `dist\release\` 中的 ZIP/MSI/说明/SHA256；需要 `GITEE_TOKEN`（或 `-Token`，Gitee 私人令牌需勾选 projects 权限） | 在 Gitee 仓库生成 Release 与附件 |
 | `tools\scripts\clean.ps1` | 删除 `dist/`、`artifacts/`（不动 `%LOCALAPPDATA%\AudioRoute`） | — |
 | `tools\scripts\make-icon.ps1` | 生成多尺寸 `Assets\app.ico` | 图标文件 |
 
@@ -321,9 +329,24 @@ Audio-Routing/
 
 ### 8.4 版本与 CHANGELOG
 
-- SemVer：当前 `0.4.0`；版本号来源 `Directory.Build.props` 的 `<Version>`（主窗口侧栏、设置页、诊断包与程序集版本均读取它）。
-- `CHANGELOG.md` 记录每个版本的改动（0.1.0 – 0.4.0 已记录），新改动请补充对应条目。
-- 无安装包、无签名、无 CI 发布流水线；`dist/` 不入库。
+- SemVer：当前 `0.4.0`；版本号来源 `Directory.Build.props` 的 `<Version>`（主窗口侧栏、设置页、诊断包、程序集与 MSI/发行文件名均读取它）。
+- `CHANGELOG.md` 记录每个版本的改动（0.1.0 – 0.4.0 已记录），新改动请补充对应条目；每个正式版本的发行说明写在 `docs\releases\v<version>.md`。
+- 不提供安装器之外的自动更新、无代码签名、无 CI 发布流水线；`dist/` 不入库。
+
+### 8.5 安装版（MSI）与发行流程
+
+安装版工程位于 `installer\AudioRoute.Installer\`，使用 **WiX Toolset v6.0.2**（`WixToolset.Sdk` 通过 NuGet 还原，扩展 `WixToolset.UI.wixext` / `WixToolset.Util.wixext` 版本集中在 `Directory.Packages.props`）：
+
+- **包属性**：`perMachine`、`x64`、`Language=2052`、`UpgradeCode=0183a136-1ad9-4cb7-aebc-3685377d07a6`（跨版本固定，默认 `MajorUpgrade` 在安装新版本时移除旧版本）、`ProductCode` 每次构建自动生成。
+- **安装目录**：`ProgramFiles6432Folder\AudioRoute`（x64 下即 `C:\Program Files\AudioRoute`）；允许用户在向导中更改。
+- **文件**：`<Files Include="$(var.PublishDir)\**" Directory="INSTALLFOLDER">` 自动收集 `dist\AudioRoute\` 下全部文件并逐文件生成组件；`AudioRoute.exe` 单独成组件以挂载开始菜单快捷方式。
+- **快捷方式**：`ApplicationProgramsFolder`（`ProgramMenuFolder\AudioRoute`）下的广告快捷方式 `AudioRoute.lnk`（目标 `AudioRoute.exe`，图标随 exe），卸载时通过 `RemoveFolder` 清理文件夹。
+- **ARP（设置 → 应用）**：`DisplayName=AudioRoute`、`Publisher=AudioRoute`、`ProductVersion=0.4.0`、`ARPPRODUCTICON`、`ARPCOMMENTS`、`ARPHELPLINK`/`ARPURLINFOABOUT`/`ARPURLUPDATEINFO`、`ARPNOMODIFY=1`；`SetARPINSTALLLOCATION` 自定义动作把 `InstallLocation` 写为 `[INSTALLFOLDER]`。
+- **向导**：`WixUI_InstallDir`（中文，`<Cultures>zh-CN</Cultures>`）：欢迎 → 许可协议（`License.rtf`）→ 安装目录 → 确认安装 → 进度 → 完成；完成页提供「立即启动 AudioRoute」复选框（`WixShellExec` 自定义动作，`Wix4UtilCA_X64`）。
+- **升级/卸载**：`MajorUpgrade` + 固定 UpgradeCode；卸载移除安装目录中的 MSI 组件、开始菜单文件夹与 ARP 项；`%LOCALAPPDATA%\AudioRoute` 用户数据不删除。运行 `msiexec /i <msi>` 需要管理员权限（UAC）。
+- **签名**：当前无代码签名证书，安装包未签名（Windows 可能显示未知发布者）；校验完整性请使用 `SHA256SUMS.txt`。
+- **打包**：`tools\scripts\package.ps1` 依次：测试（可 `-SkipTests`）→ `publish.ps1` → `dotnet build installer\...\wixproj -c Release` → 复制 MSI 到 `dist\release\` → 用 `ZipArchive` 手动生成条目名为正斜杠的 `AudioRoute-<ver>-win-x64-portable.zip`（顶层目录 `AudioRoute/`）→ 复制 `RELEASE_NOTES-v<ver>.md` → 生成 `SHA256SUMS.txt`。
+- **发布到 Gitee**：`release-gitee.ps1` 读取 `GITEE_TOKEN`（或 `-Token`），调用 `POST /api/v5/repos/{owner}/{repo}/releases` 创建发行版（正文来自 `docs\releases\v<ver>.md`），再对 ZIP/MSI/说明/SHA256 逐个调用 `POST .../releases/{id}/attach_files` 上传。Token 需要账号的 projects / 发行版权限，不要写入仓库。手工方式：在 Gitee 仓库「发行版 → 新建发行版」填写 `v0.4.0` 并上传 `dist\release\` 下的文件。
 
 ---
 
@@ -341,6 +364,8 @@ Audio-Routing/
 | --- | --- |
 | `README.md`、`LICENSE`、`CONTRIBUTING.md`、`docs/*`、`docs/screenshots/` | 已按 v0.4.0 实现更新 |
 | `src/`、`tests/`、`tools/`、`THIRD_PARTY_NOTICES.txt`、`CHANGELOG.md` | `dotnet build` 0 警告 0 错误，37 个单元测试通过 |
-| `dist/AudioRoute/` | 由 `publish.ps1` 生成的自包含绿色版（0.4.0，约 133 MB） |
+| `dist/AudioRoute/` | 由 `publish.ps1` 生成的自包含便携目录（0.4.0，约 133 MB） |
+| `dist/installer/` · `dist/release/` | WiX 构建的 `AudioRoute-0.4.0-x64.msi`；`package.ps1` 汇总的 MSI、便携 ZIP、发行说明与 `SHA256SUMS.txt` |
+| `installer/AudioRoute.Installer/` | WiX v6 安装版工程（已实测安装/启动/卸载，见 [测试与验收](testing.md)） |
 | Git 仓库 | 已提交源码（`dist/`、`artifacts/`、`bin/`、`obj/` 已被 `.gitignore` 忽略） |
 | VB-CABLE / 虚拟声卡 / 驱动 | **不需要** |

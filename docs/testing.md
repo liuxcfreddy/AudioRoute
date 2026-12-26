@@ -99,11 +99,26 @@
 
 ---
 
-## 6. 已知未覆盖与说明
+## 6. 安装版与发行资产（v0.4.0 新增）
+
+| 项目 | 状态 | 结果与证据 |
+| --- | --- | --- |
+| 安装版工程（WiX v6）构建 | 通过 | `installer\AudioRoute.Installer\AudioRoute.Installer.wixproj`（`WixToolset.Sdk/6.0.2` + `WixToolset.UI.wixext` / `WixToolset.Util.wixext` 6.0.2，由 NuGet 自动还原）`dotnet build -c Release`：**0 警告 / 0 错误**，产出 `AudioRoute-0.4.0-x64.msi`（47.9 MB）。用 WindowsInstaller COM 检查 MSI：Template `x64;2052`、ProductName `AudioRoute`、ProductVersion `0.4.0`、Manufacturer `AudioRoute`、ProductLanguage `2052`、258 个文件行；Shortcut 表含 `StartMenuShortcut`（`ApplicationProgramsFolder` → `AudioRoute`，Feature `MainFeature`）；UI 控件文本为简体中文（WixUI_InstallDir + `<Cultures>zh-CN</Cultures>`）；ARP 属性（`ARPPRODUCTICON`、`ARPCOMMENTS`、`ARPHELPLINK`、`ARPURLINFOABOUT`、`ARPURLUPDATEINFO`）与 Upgrade 表（固定 UpgradeCode `0183A136-1AD9-4CB7-AEBC-3685377D07A6`）存在。 |
+| MSI 安装（UAC 提权） | 通过 | 用 `Start-Process msiexec -Verb RunAs`（UAC 确认）静默执行 `msiexec /i AudioRoute-0.4.0-x64.msi /qn /norestart /l*v ...`，退出码 0。安装后：`C:\Program Files\AudioRoute\AudioRoute.exe`（文件版本 0.4.0.0）及 255 个伴随文件存在，`AudioRoute.dll` 的 SHA-256 与 `dist\AudioRoute\AudioRoute.dll` 一致；`C:\ProgramData\Microsoft\Windows\Start Menu\Programs\AudioRoute\AudioRoute.lnk` 存在；`HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\{ProductCode}` 中 `DisplayName=AudioRoute`、`DisplayVersion=0.4.0`、`Publisher=AudioRoute`、`InstallLocation=C:\Program Files\AudioRoute\`、`UninstallString=MsiExec.exe /X{ProductCode}`、`WindowsInstaller=1`、`NoModify=1`，帮助/关于链接与注释正确。 |
+| 开始菜单快捷方式启动 | 通过 | 通过开始菜单快捷方式 `AudioRoute.lnk` 启动，进程可执行文件路径为 `C:\Program Files\AudioRoute\AudioRoute.exe`；隔离数据目录日志显示 `AudioRoute 0.4.0.0 starting`、`Tray icon registered`、`Started. autostart=False showFlyout=False`；`AudioRoute.exe --exit` 干净退出，无残留进程。 |
+| MSI 卸载 | 通过 | 提权执行 `msiexec /x {ProductCode} /qn /norestart`，退出码 0；`C:\Program Files\AudioRoute`、开始菜单 `AudioRoute` 文件夹、Uninstall 注册表项全部移除；无残留进程；`%LOCALAPPDATA%\AudioRoute` 用户配置未受影响（设计如此）。重复安装→卸载完整流程在最终产物上再次验证通过。 |
+| 便携版 ZIP | 通过 | `dist\release\AudioRoute-0.4.0-win-x64-portable.zip`（57.8 MB）含 256 个条目，ZIP 条目均使用正斜杠并位于顶层 `AudioRoute/` 下（含 `AudioRoute.exe`、`LICENSE`、`README.md`、`THIRD_PARTY_NOTICES.txt`、`Assets/app.ico`）；解压到临时目录后运行 `AudioRoute.exe --autostart`（隔离数据目录）正常启动并干净退出。 |
+| 校验文件 | 通过 | `dist\release\SHA256SUMS.txt` 由 `package.ps1` 生成，包含 MSI、便携 ZIP 与发行说明的 SHA-256（小写十六进制，`hash  filename` 格式），可用 `Get-FileHash` 复核。 |
+| 代码签名 | 未做 | 当前无代码签名证书；安装包与可执行文件未签名，Windows 可能显示「未知发布者」/SmartScreen。发布说明已注明。 |
+
+> 安装版验证需要管理员权限；测试在 Windows 11 26H2 上通过 UAC 提权静默执行，安装/卸载均无需重启。安装与卸载测试后系统恢复到测试前状态（无 AudioRoute 安装项残留）。
+
+## 7. 已知未覆盖与说明
 
 - **托盘原生右键菜单**：左键、注册、提示文本已验证；「系统默认输出」分组项与其它入口共用已实测的 `SetDefaultPlayback`，但原生右键菜单的弹出与点击未自动化验证（会阻塞自动化脚本），建议首次使用时手动确认一次。
 - **多显示器 / 其他 DPI / 8 小时以上长稳 / 物理热插拔**：见上表「部分验证」「待补测」项。
 - **端点音量不可用分支**：测试机两台在线麦克风与三台在线播放设备均支持端点音量，不支持的设备分支（禁用控件、显示「不可用」）为代码审查。
 - **接口不可用降级**：测试机两个系统接口可用，降级路径为代码审查 + 离线端点失败用例部分验证。
 - **已打开音频流不迁移的应用**：如 LoopbackTone 需要重开声音，界面显示「重开生效」并在下次打开音频流时应用；不是缺陷，已在文档与界面说明。
-- **测试隔离与恢复**：自动化验证使用隔离数据目录与临时文件，结束后已删除；端点音量在测试后恢复初始值（输出 34%、输入 100%、均未静音）；未保留测试用 Run 键、测试诊断包或测试用音频策略。
+- **测试隔离与恢复**：自动化验证使用隔离数据目录与临时文件，结束后已删除；端点音量在测试后恢复初始值（输出 34%、输入 100%、均未静音）；未保留测试用 Run 键、测试诊断包或测试用音频策略；MSI 安装/卸载测试后程序目录、快捷方式与 ARP 项均无残留。
+- **安装向导界面视觉**：MSI 的对话框表文本、尺寸与流程来自 WiX 官方 `WixUI_InstallDir`（中文本地化），并通过表数据检查确认；未逐屏人工点击走完整个向导（静默安装/卸载路径已完整实测）。

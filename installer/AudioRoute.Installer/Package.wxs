@@ -1,0 +1,87 @@
+<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs"
+     xmlns:ui="http://wixtoolset.org/schemas/v4/wxs/ui"
+     xmlns:util="http://wixtoolset.org/schemas/v4/wxs/util">
+  <!--
+    AudioRoute MSI installer (Windows Installer, per-machine, x64).
+    Standard layout:
+      Program Files\AudioRoute\            application files (self-contained .NET 10 WPF app)
+      Start Menu\Programs\AudioRoute\      AudioRoute shortcut
+      Settings > Apps (ARP)                AudioRoute, publisher AudioRoute, version $(var.ProductVersion)
+    Per-user settings stay in %LOCALAPPDATA%\AudioRoute and are intentionally kept on uninstall.
+  -->
+  <Package Name="AudioRoute"
+           Manufacturer="AudioRoute"
+           Version="$(var.ProductVersion)"
+           UpgradeCode="0183a136-1ad9-4cb7-aebc-3685377d07a6"
+           Language="2052"
+           Codepage="65001"
+           Scope="perMachine"
+           InstallerVersion="500">
+    <SummaryInformation Description="AudioRoute - Windows 11 音频路由与默认设备控制台"
+                         Manufacturer="AudioRoute" />
+
+    <MajorUpgrade DowngradeErrorMessage="已安装更新版本的 AudioRoute，请先在“应用和功能”中卸载后再安装此版本。"
+                  Schedule="afterInstallValidate" />
+    <MediaTemplate EmbedCab="yes" CompressionLevel="high" />
+
+    <Launch Condition="Installed OR VersionNT64" Message="AudioRoute 仅支持 64 位 Windows。" />
+
+    <!-- Add/Remove Programs (Settings > Apps > Installed apps) metadata -->
+    <Icon Id="AudioRoute.ico" SourceFile="$(var.PublishDir)\Assets\app.ico" />
+    <Property Id="ARPPRODUCTICON" Value="AudioRoute.ico" />
+    <Property Id="ARPCOMMENTS" Value="Windows 11 音频路由与默认设备控制台：按应用播放路由、默认输出与麦克风切换、总体输出音量与麦克风输入音量控制" />
+    <Property Id="ARPHELPLINK" Value="https://gitee.com/liuxcfreddy/audio-route" />
+    <Property Id="ARPURLINFOABOUT" Value="https://gitee.com/liuxcfreddy/audio-route" />
+    <Property Id="ARPURLUPDATEINFO" Value="https://gitee.com/liuxcfreddy/audio-route/releases" />
+
+    <!-- UI: Welcome -> License -> Install directory -> Ready -> Progress -> Finish -->
+    <WixVariable Id="WixUILicenseRtf" Value="$(var.InstallerDir)\License.rtf" />
+    <Property Id="WIXUI_EXITDIALOGOPTIONALCHECKBOXTEXT" Value="立即启动 AudioRoute" />
+    <Property Id="WIXUI_EXITDIALOGOPTIONALCHECKBOX" Value="1" />
+    <Property Id="WixShellExecTarget" Value="[#AudioRouteExe]" />
+
+    <StandardDirectory Id="ProgramFiles6432Folder">
+      <Directory Id="INSTALLFOLDER" Name="AudioRoute" />
+    </StandardDirectory>
+    <StandardDirectory Id="ProgramMenuFolder">
+      <Directory Id="ApplicationProgramsFolder" Name="AudioRoute" />
+    </StandardDirectory>
+
+    <Feature Id="MainFeature" Title="AudioRoute" Level="1">
+      <Files Include="$(var.PublishDir)\**" Directory="INSTALLFOLDER">
+        <Exclude Files="$(var.PublishDir)\AudioRoute.exe" />
+      </Files>
+      <ComponentGroupRef Id="MainExecutableComponents" />
+    </Feature>
+
+    <ui:WixUI Id="WixUI_InstallDir" InstallDirectory="INSTALLFOLDER" />
+    <UI>
+      <Publish Dialog="ExitDialog" Control="Finish" Event="DoAction" Value="LaunchApplication"
+               Condition="WIXUI_EXITDIALOGOPTIONALCHECKBOX = 1 and NOT Installed" />
+    </UI>
+
+    <CustomAction Id="LaunchApplication" BinaryRef="Wix4UtilCA_X64" DllEntry="WixShellExec" Impersonate="yes" />
+
+    <!-- Populate the "Location" field in Settings > Apps (ARPINSTALLLOCATION) -->
+    <CustomAction Id="SetARPINSTALLLOCATION" Property="ARPINSTALLLOCATION" Value="[INSTALLFOLDER]" />
+    <InstallExecuteSequence>
+      <Custom Action="SetARPINSTALLLOCATION" After="InstallValidate" />
+    </InstallExecuteSequence>
+  </Package>
+
+  <Fragment>
+    <DirectoryRef Id="INSTALLFOLDER">
+      <Component Id="MainExecutable" Guid="*">
+        <File Id="AudioRouteExe" Source="$(var.PublishDir)\AudioRoute.exe" KeyPath="yes">
+          <Shortcut Id="StartMenuShortcut" Directory="ApplicationProgramsFolder" Name="AudioRoute"
+                    Description="AudioRoute - Windows 11 音频路由与默认设备控制台"
+                    WorkingDirectory="INSTALLFOLDER" Advertise="yes" />
+        </File>
+        <RemoveFolder Id="RemoveApplicationProgramsFolder" Directory="ApplicationProgramsFolder" On="uninstall" />
+      </Component>
+    </DirectoryRef>
+    <ComponentGroup Id="MainExecutableComponents">
+      <ComponentRef Id="MainExecutable" />
+    </ComponentGroup>
+  </Fragment>
+</Wix>
