@@ -1,0 +1,155 @@
+<UserControl x:Class="AudioRoute.App.Views.PlaybackRoutesView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             FontFamily="{StaticResource AR.Font}"
+             Foreground="{DynamicResource AR.Text.Primary}">
+    <UserControl.Resources>
+        <Style x:Key="RouteCellButtonStyle" TargetType="{x:Type Button}">
+            <Setter Property="Height" Value="36" />
+            <Setter Property="MinWidth" Value="116" />
+            <Setter Property="Padding" Value="12,0" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="FontFamily" Value="{StaticResource AR.Font}" />
+            <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="{x:Type Button}">
+                        <Border x:Name="Root" CornerRadius="9" Background="{TemplateBinding Background}"
+                                BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}"
+                                Padding="{TemplateBinding Padding}">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"
+                                              TextElement.Foreground="{TemplateBinding Foreground}" />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Root" Property="Background" Value="{DynamicResource AR.AccentSoft}" />
+                                <Setter TargetName="Root" Property="BorderBrush" Value="{DynamicResource AR.Accent}" />
+                            </Trigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter TargetName="Root" Property="Opacity" Value="0.75" />
+                            </Trigger>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter TargetName="Root" Property="Opacity" Value="0.4" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+        <Style x:Key="ActiveRouteCellStyle" TargetType="{x:Type Button}">
+            <Setter Property="Height" Value="36" />
+            <Setter Property="MinWidth" Value="116" />
+            <Setter Property="Padding" Value="12,0" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="FontFamily" Value="{StaticResource AR.Font}" />
+            <Setter Property="Foreground" Value="{DynamicResource AR.Text.OnAccent}" />
+            <Setter Property="Background" Value="{DynamicResource AR.AccentGradient}" />
+            <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="{x:Type Button}">
+                        <Border x:Name="Root" CornerRadius="9" Background="{TemplateBinding Background}" Padding="{TemplateBinding Padding}">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"
+                                              TextElement.Foreground="{TemplateBinding Foreground}" />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Root" Property="Opacity" Value="0.9" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+        <Style x:Key="MiniLinkButtonStyle" TargetType="{x:Type Button}">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="Foreground" Value="{DynamicResource AR.Text.Tertiary}" />
+            <Setter Property="FontSize" Value="11" />
+            <Setter Property="Padding" Value="4,1" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="{x:Type Button}">
+                        <Border x:Name="Root" CornerRadius="5" Background="{TemplateBinding Background}" Padding="{TemplateBinding Padding}">
+                            <ContentPresenter TextElement.Foreground="{TemplateBinding Foreground}" />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Root" Property="Background" Value="{DynamicResource AR.SurfaceHover}" />
+                                <Setter Property="Foreground" Value="{DynamicResource AR.Text.Primary}" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+    </UserControl.Resources>
+
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+
+        <StackPanel Grid.Row="0">
+            <Border x:Name="PolicyWarningBanner" Visibility="Collapsed" CornerRadius="10" Padding="14,10" Margin="0,0,0,10"
+                    Background="{DynamicResource AR.WarningSoft}" BorderBrush="#44FBBF24" BorderThickness="1">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock Text="&#xE7BA;" Style="{StaticResource AR.IconText}" Foreground="{DynamicResource AR.Warning}" Margin="0,0,10,0" />
+                        <TextBlock x:Name="PolicyWarningText" FontSize="12.5" Foreground="{DynamicResource AR.Warning}" VerticalAlignment="Center" TextWrapping="Wrap" />
+                    </StackPanel>
+                    <Button Grid.Column="1" Style="{StaticResource AR.Button.Secondary}" Content="打开系统音量合成器" Click="OpenVolumeMixer_Click" Margin="12,0,0,0" Padding="12,6" />
+                </Grid>
+            </Border>
+            <Border x:Name="ConfigWarningBanner" Visibility="Collapsed" CornerRadius="10" Padding="14,10" Margin="0,0,0,10"
+                    Background="{DynamicResource AR.WarningSoft}" BorderBrush="#44FBBF24" BorderThickness="1">
+                <TextBlock x:Name="ConfigWarningText" FontSize="12.5" Foreground="{DynamicResource AR.Warning}" TextWrapping="Wrap" />
+            </Border>
+
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <Grid Grid.Column="0" Width="250">
+                    <TextBox x:Name="SearchBox" Height="36" Padding="11,8,11,8" TextChanged="SearchBox_TextChanged" />
+                    <TextBlock x:Name="SearchPlaceholder" Text="搜索应用…" FontSize="13" Foreground="{DynamicResource AR.Text.Tertiary}"
+                               Margin="13,0,0,0" VerticalAlignment="Center" IsHitTestVisible="False" />
+                </Grid>
+                <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center" Margin="14,0,0,0">
+                    <CheckBox x:Name="OnlyRoutedCheck" Style="{StaticResource AR.ToggleSwitch}" Content="只看已路由" Click="Filter_Changed" />
+                </StackPanel>
+                <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
+                    <TextBlock x:Name="SummaryText" FontSize="12" Foreground="{DynamicResource AR.Text.Tertiary}" VerticalAlignment="Center" Margin="0,0,8,0" />
+                </StackPanel>
+            </Grid>
+        </StackPanel>
+
+        <Border Grid.Row="1" Style="{StaticResource AR.Card}" Padding="0" Margin="0,12,0,0" ClipToBounds="True">
+            <Grid>
+                <ScrollViewer x:Name="MatrixScroll" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto"
+                              Padding="0" Focusable="False">
+                    <Grid x:Name="MatrixGrid" />
+                </ScrollViewer>
+                <StackPanel x:Name="EmptyStatePanel" Visibility="Collapsed" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="20">
+                    <TextBlock x:Name="EmptyGlyph" Text="&#xE8D6;" FontFamily="{StaticResource AR.Font.Icon}" FontSize="30"
+                               Foreground="{DynamicResource AR.Text.Tertiary}" HorizontalAlignment="Center" />
+                    <TextBlock x:Name="EmptyTitle" Text="当前没有可显示的应用" FontSize="15" FontWeight="SemiBold" Margin="0,10,0,0" HorizontalAlignment="Center" />
+                    <TextBlock x:Name="EmptySubText" Text="播放点声音试试，应用开始发声后会自动出现在这里。" FontSize="12.5"
+                               Foreground="{DynamicResource AR.Text.Secondary}" Margin="0,5,0,0" HorizontalAlignment="Center" />
+                </StackPanel>
+            </Grid>
+        </Border>
+    </Grid>
+</UserControl>

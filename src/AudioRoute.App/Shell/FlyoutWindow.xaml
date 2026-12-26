@@ -1,0 +1,183 @@
+<Window x:Class="AudioRoute.App.Shell.FlyoutWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="AudioRoute 快控"
+        Width="428"
+        MinWidth="428"
+        MaxWidth="428"
+        SizeToContent="Height"
+        MinHeight="240"
+        MaxHeight="690"
+        WindowStyle="None"
+        ResizeMode="NoResize"
+        ShowInTaskbar="False"
+        Topmost="True"
+        AllowsTransparency="True"
+        Background="Transparent"
+        WindowStartupLocation="Manual"
+        UseLayoutRounding="True"
+        SnapsToDevicePixels="True"
+        FontFamily="{StaticResource AR.Font}"
+        Foreground="{DynamicResource AR.Text.Primary}">
+    <Window.Resources>
+        <Style x:Key="FlyoutTabStyle" TargetType="{x:Type ToggleButton}">
+            <Setter Property="Foreground" Value="{DynamicResource AR.Text.Secondary}" />
+            <Setter Property="FontSize" Value="13" />
+            <Setter Property="FontWeight" Value="Medium" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="{x:Type ToggleButton}">
+                        <Border x:Name="Root" CornerRadius="7" Padding="14,7" Background="Transparent">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"
+                                              TextElement.Foreground="{TemplateBinding Foreground}" />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Root" Property="Background" Value="{DynamicResource AR.Surface}" />
+                            </Trigger>
+                            <Trigger Property="IsChecked" Value="True">
+                                <Setter TargetName="Root" Property="Background" Value="{DynamicResource AR.AccentSoft}" />
+                                <Setter Property="Foreground" Value="{DynamicResource AR.Accent}" />
+                                <Setter Property="FontWeight" Value="SemiBold" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+    </Window.Resources>
+
+    <Grid x:Name="OuterGrid" Margin="14">
+        <Border x:Name="RootCard" CornerRadius="12"
+                Background="{DynamicResource AR.FlyoutBackdrop}"
+                BorderBrush="{DynamicResource AR.BorderStrong}" BorderThickness="1"
+                Effect="{StaticResource AR.Shadow.Card}"
+                RenderTransformOrigin="0.5,0.5">
+            <Border.RenderTransform>
+                <TranslateTransform x:Name="SlideTransform" Y="0" />
+            </Border.RenderTransform>
+            <Grid>
+                <Grid x:Name="MainContent" Margin="14,12,14,10">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="10" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="10" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                    </Grid.RowDefinitions>
+
+                    <!-- Header -->
+                    <Grid Grid.Row="0">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <Border Width="28" Height="28" CornerRadius="8" Background="{DynamicResource AR.AccentGradient}" VerticalAlignment="Center">
+                            <TextBlock Text="&#xE767;" FontFamily="{StaticResource AR.Font.Icon}" FontSize="14"
+                                       Foreground="{DynamicResource AR.Text.OnAccent}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        </Border>
+                        <StackPanel Grid.Column="1" Margin="9,0,0,0" VerticalAlignment="Center">
+                            <TextBlock Text="AudioRoute" FontSize="15" FontWeight="SemiBold" />
+                            <TextBlock x:Name="HeaderSubText" Text="快控面板" FontSize="11" Foreground="{DynamicResource AR.Text.Tertiary}" Margin="0,1,0,0" />
+                        </StackPanel>
+                        <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
+                            <Button x:Name="SettingsButton" Style="{StaticResource AR.Button.Icon}" Content="&#xE713;"
+                                    ToolTip="设置" Click="SettingsButton_Click" />
+                            <Button x:Name="OpenConsoleButton" Style="{StaticResource AR.Button.Icon}" Content="&#xE8A7;"
+                                    ToolTip="打开完整控制台" Click="OpenConsoleButton_Click" Margin="2,0,0,0" />
+                        </StackPanel>
+                    </Grid>
+
+                    <!-- Tabs -->
+                    <Border Grid.Row="2" Background="#0AFFFFFF" CornerRadius="9" Padding="3" HorizontalAlignment="Stretch">
+                        <UniformGrid Columns="2">
+                            <ToggleButton x:Name="PlaybackTabButton" Style="{StaticResource FlyoutTabStyle}" Content="播放"
+                                          Click="PlaybackTab_Click" />
+                            <ToggleButton x:Name="MicrophoneTabButton" Style="{StaticResource FlyoutTabStyle}" Content="麦克风"
+                                          Click="MicrophoneTab_Click" />
+                        </UniformGrid>
+                    </Border>
+
+                    <!-- Content -->
+                    <Grid Grid.Row="4">
+                        <ScrollViewer x:Name="PlaybackScroll" MaxHeight="470" VerticalScrollBarVisibility="Auto"
+                                      HorizontalScrollBarVisibility="Disabled" Focusable="False">
+                            <StackPanel x:Name="PlaybackItemsPanel" />
+                        </ScrollViewer>
+
+                        <StackPanel x:Name="PlaybackEmptyPanel" Visibility="Collapsed" Margin="6,18,6,14" HorizontalAlignment="Center">
+                            <TextBlock Text="&#xE8D6;" FontFamily="{StaticResource AR.Font.Icon}" FontSize="28"
+                                       Foreground="{DynamicResource AR.Text.Tertiary}" HorizontalAlignment="Center" />
+                            <TextBlock Text="当前没有应用在播放声音" FontSize="14" FontWeight="SemiBold" Margin="0,10,0,0" HorizontalAlignment="Center" />
+                            <TextBlock Text="应用开始发声后会自动出现在这里。" FontSize="12" Foreground="{DynamicResource AR.Text.Secondary}"
+                                       Margin="0,5,0,12" HorizontalAlignment="Center" />
+                            <Button Style="{StaticResource AR.Button.Secondary}" Content="打开完整控制台" Click="OpenConsoleButton_Click" HorizontalAlignment="Center" />
+                        </StackPanel>
+
+                        <ScrollViewer x:Name="MicrophoneScroll" MaxHeight="470" VerticalScrollBarVisibility="Auto"
+                                      HorizontalScrollBarVisibility="Disabled" Visibility="Collapsed" Focusable="False">
+                            <StackPanel>
+                                <TextBlock Text="系统默认麦克风" FontSize="12" Foreground="{DynamicResource AR.Text.Secondary}" Margin="4,0,0,8" />
+                                <StackPanel x:Name="MicItemsPanel" />
+                                <TextBlock Text="同时设置 Windows 的默认输入与默认通信输入，等同于在系统声音设置里切换。只影响跟随系统默认输入的应用。"
+                                           FontSize="11" Foreground="{DynamicResource AR.Text.Tertiary}" TextWrapping="Wrap" Margin="4,8,4,2" LineHeight="17" />
+                            </StackPanel>
+                        </ScrollViewer>
+                    </Grid>
+
+                    <!-- Footer -->
+                    <Grid Grid.Row="5" Margin="3,10,3,0">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <Ellipse x:Name="FooterDot" Grid.Column="0" Width="7" Height="7" Fill="{DynamicResource AR.Success}"
+                                 VerticalAlignment="Center" Margin="0,0,7,0" />
+                        <TextBlock x:Name="FooterText" Grid.Column="1" FontSize="11" Foreground="{DynamicResource AR.Text.Secondary}"
+                                   TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+                        <TextBlock x:Name="FooterRightText" Grid.Column="2" FontSize="11" Foreground="{DynamicResource AR.Text.Tertiary}"
+                                   VerticalAlignment="Center" Margin="8,0,0,0" />
+                    </Grid>
+                </Grid>
+
+                <!-- In-window overlay for device picking -->
+                <Grid x:Name="OverlayLayer" Visibility="Collapsed" Background="#A6060910" MouseLeftButtonDown="OverlayLayer_MouseLeftButtonDown">
+                    <Border VerticalAlignment="Center" Margin="12" CornerRadius="11" Padding="12"
+                            Background="#FC1A202B" BorderBrush="{DynamicResource AR.BorderStrong}" BorderThickness="1"
+                            MouseLeftButtonDown="OverlayCard_MouseLeftButtonDown">
+                        <Grid>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="*" />
+                                <RowDefinition Height="Auto" />
+                            </Grid.RowDefinitions>
+                            <Grid Grid.Row="0">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <StackPanel>
+                                    <TextBlock x:Name="PickerTitle" Text="选择输出设备" FontSize="15" FontWeight="SemiBold" />
+                                    <TextBlock x:Name="PickerSubtitle" FontSize="11" Foreground="{DynamicResource AR.Text.Secondary}" Margin="0,2,0,0" TextTrimming="CharacterEllipsis" />
+                                </StackPanel>
+                                <Button Grid.Column="1" Style="{StaticResource AR.Button.Ghost}" Content="返回" Click="CloseOverlay_Click" VerticalAlignment="Top" />
+                            </Grid>
+                            <Border Grid.Row="1" Height="1" Background="{DynamicResource AR.Divider}" Margin="0,10,0,6" />
+                            <ScrollViewer Grid.Row="2" MaxHeight="360" VerticalScrollBarVisibility="Auto" Focusable="False">
+                                <StackPanel x:Name="PickerItemsPanel" />
+                            </ScrollViewer>
+                            <TextBlock Grid.Row="3" Text="显示的是在「设备管理」中未隐藏的播放设备。" FontSize="11"
+                                       Foreground="{DynamicResource AR.Text.Tertiary}" Margin="2,8,0,0" />
+                        </Grid>
+                    </Border>
+                </Grid>
+            </Grid>
+        </Border>
+    </Grid>
+</Window>

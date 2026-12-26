@@ -1,0 +1,12 @@
+bin/
+obj/
+dist/
+artifacts/
+.vs/
+*.user
+*.suo
+*.userprefs
+TestResults/
+debug.log
+docs/testing/probe-*.json
+docs/testing/probe-*.txt

@@ -1,0 +1,129 @@
+<UserControl x:Class="AudioRoute.App.Views.DevicesView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             FontFamily="{StaticResource AR.Font}"
+             Foreground="{DynamicResource AR.Text.Primary}">
+    <UserControl.Resources>
+        <DataTemplate x:Key="DeviceRowTemplate">
+            <Border x:Name="Row" CornerRadius="10" Padding="12,9" Margin="0,2,0,2" Background="#0AFFFFFF"
+                    BorderBrush="{DynamicResource AR.Divider}" BorderThickness="1">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="26" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <TextBlock Grid.Column="0" Text="{Binding Glyph}" Style="{StaticResource AR.IconText}" FontSize="15"
+                               Foreground="{DynamicResource AR.Text.Secondary}" HorizontalAlignment="Left" />
+                    <TextBlock x:Name="DeviceName" Grid.Column="1" Text="{Binding Name}" FontSize="13.5" FontWeight="Medium"
+                               TextTrimming="CharacterEllipsis" VerticalAlignment="Center" Margin="0,0,10,0" ToolTip="{Binding Name}" />
+                    <Border x:Name="BadgeBorder" Grid.Column="2" CornerRadius="9" Padding="8,3" Background="#264CC2FF" Margin="0,0,8,0"
+                            VerticalAlignment="Center">
+                        <TextBlock Text="{Binding BadgeText}" FontSize="10.5" FontWeight="SemiBold" Foreground="{DynamicResource AR.Accent}" />
+                    </Border>
+                    <Border Grid.Column="3" CornerRadius="9" Padding="8,3" Background="#14FFFFFF" Margin="0,0,8,0"
+                            VerticalAlignment="Center">
+                        <Border.Style>
+                            <Style TargetType="Border">
+                                <Setter Property="Visibility" Value="Collapsed" />
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding ShowHiddenBadge}" Value="True">
+                                        <Setter Property="Visibility" Value="Visible" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </Border.Style>
+                        <TextBlock Text="已隐藏" FontSize="10.5" Foreground="{DynamicResource AR.Text.Tertiary}" />
+                    </Border>
+                    <TextBlock x:Name="StateText" Grid.Column="4" Text="{Binding StateText}" FontSize="11" Margin="0,0,12,0"
+                               Foreground="{DynamicResource AR.Text.Tertiary}" VerticalAlignment="Center" />
+                    <Button Grid.Column="5" Style="{StaticResource AR.Button.Secondary}" Content="{Binding ToggleText}"
+                            Tag="{Binding Id}" Click="ToggleHidden_Click" Padding="11,5" FontSize="12" VerticalAlignment="Center"
+                            ToolTip="{Binding ToolTip}" AutomationProperties.Name="{Binding ToggleAutomationName}" />
+                </Grid>
+            </Border>
+            <DataTemplate.Triggers>
+                <DataTrigger Binding="{Binding ShowBadge}" Value="False">
+                    <Setter TargetName="BadgeBorder" Property="Visibility" Value="Collapsed" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding IsHidden}" Value="True">
+                    <Setter TargetName="Row" Property="Background" Value="Transparent" />
+                    <Setter TargetName="DeviceName" Property="Foreground" Value="{DynamicResource AR.Text.Tertiary}" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding IsOnline}" Value="False">
+                    <Setter TargetName="StateText" Property="Foreground" Value="{DynamicResource AR.Warning}" />
+                </DataTrigger>
+            </DataTemplate.Triggers>
+        </DataTemplate>
+    </UserControl.Resources>
+
+    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False">
+        <StackPanel MaxWidth="980">
+            <Border Style="{StaticResource AR.Card}" Padding="18,14">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock Text="&#xE946;" Style="{StaticResource AR.IconText}" FontSize="15" Foreground="{DynamicResource AR.Text.Tertiary}" VerticalAlignment="Top" Margin="0,1,10,0" />
+                        <TextBlock FontSize="12.5" Foreground="{DynamicResource AR.Text.Secondary}" TextWrapping="Wrap" LineHeight="19" MaxWidth="640">
+                            这里只决定 AudioRoute 中显示哪些设备，不会禁用或修改系统设备本身。隐藏的播放设备不再出现在播放矩阵和快控小窗中；当前默认麦克风始终保留在麦克风页。
+                        </TextBlock>
+                    </StackPanel>
+                    <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Top">
+                        <Button Style="{StaticResource AR.Button.Ghost}" Content="刷新设备" Click="RefreshButton_Click" Margin="0,0,4,0" />
+                        <Button Style="{StaticResource AR.Button.Secondary}" Content="打开 Windows 声音设置" Click="OpenSoundSettings_Click" />
+                    </StackPanel>
+                </Grid>
+            </Border>
+
+            <Border x:Name="FeedbackBanner" Visibility="Collapsed" CornerRadius="10" Padding="14,10" Margin="0,12,0,0">
+                <TextBlock x:Name="FeedbackText" FontSize="12.5" TextWrapping="Wrap" />
+            </Border>
+
+            <!-- Playback devices -->
+            <Border Style="{StaticResource AR.Card}" Padding="14,12" Margin="0,12,0,0">
+                <StackPanel>
+                    <Grid Margin="6,2,6,8">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Text="&#xE767;" Style="{StaticResource AR.IconText}" FontSize="15" Foreground="{DynamicResource AR.Accent}" Margin="0,0,8,0" />
+                            <TextBlock Text="播放设备" Style="{StaticResource AR.TextStyle.Section}" />
+                        </StackPanel>
+                        <TextBlock x:Name="PlaybackCountText" Grid.Column="1" FontSize="12" Foreground="{DynamicResource AR.Text.Tertiary}" VerticalAlignment="Center" />
+                    </Grid>
+                    <Border Height="1" Background="{DynamicResource AR.Divider}" Margin="0,0,0,6" />
+                    <ItemsControl x:Name="PlaybackItemsControl" ItemTemplate="{StaticResource DeviceRowTemplate}" />
+                    <TextBlock x:Name="NoPlaybackText" Visibility="Collapsed" Text="没有检测到播放设备。" FontSize="12.5" Foreground="{DynamicResource AR.Text.Secondary}" Margin="8,12,0,12" />
+                </StackPanel>
+            </Border>
+
+            <!-- Capture devices -->
+            <Border Style="{StaticResource AR.Card}" Padding="14,12" Margin="0,12,0,0">
+                <StackPanel>
+                    <Grid Margin="6,2,6,8">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Text="&#xE720;" Style="{StaticResource AR.IconText}" FontSize="15" Foreground="{DynamicResource AR.Accent}" Margin="0,0,8,0" />
+                            <TextBlock Text="麦克风" Style="{StaticResource AR.TextStyle.Section}" />
+                        </StackPanel>
+                        <TextBlock x:Name="CaptureCountText" Grid.Column="1" FontSize="12" Foreground="{DynamicResource AR.Text.Tertiary}" VerticalAlignment="Center" />
+                    </Grid>
+                    <Border Height="1" Background="{DynamicResource AR.Divider}" Margin="0,0,0,6" />
+                    <ItemsControl x:Name="CaptureItemsControl" ItemTemplate="{StaticResource DeviceRowTemplate}" />
+                    <TextBlock x:Name="NoCaptureText" Visibility="Collapsed" Text="没有检测到麦克风。" FontSize="12.5" Foreground="{DynamicResource AR.Text.Secondary}" Margin="8,12,0,12" />
+                </StackPanel>
+            </Border>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

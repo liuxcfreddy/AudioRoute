@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <RootNamespace>AudioRoute.PolicyProbe</RootNamespace>
+    <AssemblyName>PolicyProbe</AssemblyName>
+    <UseWPF>true</UseWPF>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\AudioRoute.App\AudioRoute.App.csproj" />
+  </ItemGroup>
+
+</Project>
