@@ -47,7 +47,7 @@ public partial class FlyoutAppRow : UserControl
             NameText.Text = app.DisplayName;
             var routeName = app.HasRoute
                 ? (string.IsNullOrWhiteSpace(app.PrimaryEndpointName) ? "已保存设备" : DeviceDisplay.ShortName(app.PrimaryEndpointName))
-                : "跟随默认";
+                : "系统默认";
             DeviceText.Text = routeName;
             DeviceGlyph.Text = DeviceGlyphs.For(app.PrimaryEndpointName ?? defaultPlaybackName ?? string.Empty, AudioDeviceKind.Playback, false);
 
@@ -73,10 +73,10 @@ public partial class FlyoutAppRow : UserControl
             else
             {
                 DeviceButton.BorderBrush = (Brush)FindResource("AR.Border");
-                DeviceButton.ToolTip = "当前跟随系统默认输出"
+                DeviceButton.ToolTip = "当前跟随系统默认输出（系统默认）"
                                        + (string.IsNullOrWhiteSpace(defaultPlaybackName) ? string.Empty : "：" + defaultPlaybackName)
-                                       + "\n点击为它指定输出设备";
-                System.Windows.Automation.AutomationProperties.SetName(DeviceButton, $"为 {app.DisplayName} 指定输出设备，当前跟随系统默认");
+                                       + "\n点击选择输出设备（可保持「系统默认」或指定专用设备）";
+                System.Windows.Automation.AutomationProperties.SetName(DeviceButton, $"为 {app.DisplayName} 指定输出设备，当前系统默认");
             }
 
             VolumeSlider.Value = Math.Round(app.Volume * 100);

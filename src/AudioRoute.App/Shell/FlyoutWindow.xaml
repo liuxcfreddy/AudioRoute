@@ -233,8 +233,8 @@
                             <ScrollViewer Grid.Row="2" MaxHeight="360" VerticalScrollBarVisibility="Auto" Focusable="False">
                                 <StackPanel x:Name="PickerItemsPanel" />
                             </ScrollViewer>
-                            <TextBlock Grid.Row="3" Text="显示的是在「设备管理」中未隐藏的播放设备。" FontSize="11"
-                                       Foreground="{DynamicResource AR.Text.Tertiary}" Margin="2,8,0,0" />
+                            <TextBlock Grid.Row="3" Text="「系统默认」让该应用跟随 Windows 默认输出；其余为在线播放设备（隐藏的设备请在「设备管理」中显示）。" FontSize="11"
+                                       Foreground="{DynamicResource AR.Text.Tertiary}" TextWrapping="Wrap" LineHeight="16" Margin="2,8,0,0" />
                         </Grid>
                     </Border>
                 </Grid>

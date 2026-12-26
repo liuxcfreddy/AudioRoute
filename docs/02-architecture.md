@@ -121,7 +121,7 @@ PlaybackRule {
 | 只有主输出（P0） | `PolicyAdapter` 把应用直接定向到主输出设备；程序只做会话监控、音量/静音/电平 |
 | 主输出 + 追加发送（P1） | 主输出仍直连；`ExtraSendPipeline` 用 NAudio 进程回环捕获该应用，混音后渲染到每个追加设备 |
 | 只有追加发送（P1） | 自动把增益最高的追加设备提升为「主（自动）」 |
-| 无路由 | 应用跟随 Windows 默认播放设备；程序只展示 |
+| 无路由（界面上的「系统默认」选项） | 应用跟随 Windows 默认播放设备；程序只展示。「系统默认」是每个应用输出选择中的显式选项（v0.2.1）：主窗口矩阵的「系统默认」列与快控小窗应用设备选择覆盖层顶部的「系统默认」项都映射到 `AudioRouteController.ClearRoute(appKey)`（清除保存的按应用规则 + 清除 Windows 中该应用的持久化输出覆盖），之后该应用随全局默认输出切换。 |
 
 ### 3.2 主输出：按应用设置默认端点
 
@@ -133,7 +133,7 @@ PlaybackRule {
   - 先用 `PolicyProbe` 独立验证，再放入正式类。参考公开开源实现（EarTrumpet、SoundSwitch 等）的调用方式，但代码自行实现。
   - **实测细节（本机 build 26300.10251）**：传给接口的设备 ID 必须是打包后的 SWD 路径 `\\?\SWD#MMDEVAPI#<端点ID>#{e6327cad-dcec-4949-ae8a-991e976a79d2}`（直接传普通端点 ID 会返回 `E_INVALIDARG (0x80070057)`）；`Get` 返回的也是打包 ID，需去掉前缀/后缀还原；`Set` 时传空 HSTRING 即可清除该进程的策略。
 - **参数**：flow=`eRender`；同时写 `eConsole` 与 `eMultimedia` 两个 role；`processId` 为目标应用的会话 PID。写入后用 `Get` 回读校验。
-- **清除**：对同一 PID/role 用空 HSTRING 调用 `SetPersistedDefaultAudioEndpoint`（实测成功），让应用恢复跟随系统默认；全部清除用 vtable 槽位 27 的 `ClearAllPersistedApplicationDefaultEndpoints`（仅「还原所有系统修改」和清理非运行应用规则时调用，之后立即重新应用剩余规则）。
+- **清除（界面「系统默认」选项）**：对同一 PID/role 用空 HSTRING 调用 `SetPersistedDefaultAudioEndpoint`（实测成功），让应用恢复跟随系统默认；全部清除用 vtable 槽位 27 的 `ClearAllPersistedApplicationDefaultEndpoints`（仅「还原所有系统修改」和清理非运行应用规则时调用，之后立即重新应用剩余规则）。控制器 `ClearRoute(appKey)` 删除 `routes.json` 中的该应用规则、按 PID 清策略（应用未运行时退化为全局清除后立即重应用其余规则）、刷新快照，并记录 `已让 <应用> 跟随系统默认输出（清除专用路由）`。界面入口：主窗口矩阵「系统默认」列（v0.2.1，`PlaybackRoutesView` 的 `DefaultCellButton`；由 `UpdateRow` 根据 `app.HasRoute` 切换为高亮「✓ 系统默认」或「＋ 设为系统默认」）、快控小窗应用设备选择覆盖层顶部「系统默认」项（`FlyoutWindow.CreateFollowDefaultOption` / `FollowDefault_Click`；设备行默认设备徽标改为「默认设备」以区分「固定到默认设备」与「跟随系统默认」）、以及保留的「清除路由」链接。矩阵列签名包含默认输出设备名，默认输出变化时列头重建。
 - **写入时机**：
   1. 用户设置/修改主输出时；
   2. 新会话出现、发现保存的规则当前未生效时重新应用；
@@ -451,6 +451,7 @@ AppIdentity
 | 验证项 | 结果 | 证据 / 备注 |
 | --- | --- | --- |
 | 按应用播放端点 | **通过** | 打包 SWD 端点 ID 后 `Set/Get/Clear` 成功；Edge 音频流立即从 JBL 迁移到 Q27G2SD，回环 RMS -27.4 dBFS；LoopbackTone 重开后同样迁移 |
+| 每应用「系统默认」选项（v0.2.1） | **通过** | 主窗口矩阵 LoopbackTone：先点 Q27G2SD「设为主输出」→ 按应用策略写入（`app-output --pid` 回读 console/multimedia 均为目标），行内出现「＋ 设为系统默认」；点击后 `app-output` 回读 `console=(跟随系统默认) multimedia=(跟随系统默认)`、`routes.json.playback` 清空、日志记录 `已让 LoopbackTone 跟随系统默认输出（清除专用路由）`。快控小窗覆盖层顶部出现「系统默认」（跟随默认时高亮 + ✓）；点选后行内按钮变为「当前系统默认」、底部提示「已让 LoopbackTone 跟随系统默认输出」；再次打开覆盖层并从设备列表选 Q27G2SD 可重新固定到设备，随后再选「系统默认」恢复跟随。 |
 | 全局默认输出切换（v0.2.0） | **通过** | `PolicyProbe default-output --set-name` 在 Q27G2SD、JBL PS3300、XIBERIA K03S 间切换，三个 role（Console/Multimedia/Communications）全部回读 true；主窗口设备药丸、快控小窗默认输出卡片+覆盖层、设备管理「设为默认」按钮均实测切换成功并写 `audio.output` 日志；托盘右键菜单项未自动化点击（见自测清单） |
 | 默认麦克风切换 | **通过** | `PolicyProbe default-mic --set` 双 role 回读成功；不存在/已拔出端点安全失败；出现第二支在线麦克风（XIBERIA K03S）后，实际使用中在机身麦克风与 XIBERIA K03S 间切换成功并记录 `audio.mic` 日志；默认输入/通信输入随系统设置变化被监听到 |
 | 托盘 + 快控小窗 | **通过（单显示器 125% 缩放）** | 自封装 `Shell_NotifyIcon` 注册、托盘触发显示、工作区右下角定位、120 ms 延迟失焦收回、内部覆盖层设备列表、页签切换均已验证；多显示器/混合 DPI 待有副屏时确认 |

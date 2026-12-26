@@ -12,7 +12,7 @@
 
 ## 2. 仓库目录结构（目标）
 
-当前实际结构（2026-12-26，v0.2.0，已实现并通过 37 个单元测试）：
+当前实际结构（2026-12-26，v0.2.1，已实现并通过 37 个单元测试）：
 
 ```text
 Audio-Routing/
@@ -303,7 +303,7 @@ D:\Apps\AudioRoute\                # 自己选的位置，示例
 
 - 日常使用：直接双击 `dist\AudioRoute\AudioRoute.exe`（或把整个 `dist\AudioRoute\` 复制到 `D:\Apps\AudioRoute\`）。首次启动在引导卡片里保留「开机自动启动」并点「开始使用」即可写入当前用户 `Run` 键；移动目录后重新开关一次。
 - 开发调试可用 `run.ps1`；数据目录可用 `AUDIOROUTE_DATA_DIR` 指到临时目录避免污染日常配置；`AUDIOROUTE_TEST_DISABLE_AUTOHIDE=1` 仅用于 UI 自动化测试（禁用失焦自动收回）。
-- 发布版默认数据目录为 `%LOCALAPPDATA%\AudioRoute`；本仓库 `dist\AudioRoute` 是 2026-12-26 构建的自包含版本（0.2.0，含全局默认输出切换）。
+- 发布版默认数据目录为 `%LOCALAPPDATA%\AudioRoute`；本仓库 `dist\AudioRoute` 是 2026-12-26 构建的自包含版本（0.2.1，含全局默认输出切换与每应用「系统默认」选项）。
 
 ### 8.3 测试
 
@@ -318,8 +318,8 @@ D:\Apps\AudioRoute\                # 自己选的位置，示例
 
 ### 8.4 版本与 CHANGELOG
 
-- 简单 SemVer：当前 `0.2.0`；版本号来源 `Directory.Build.props` 的 `<Version>`（主窗口侧栏、设置页与诊断版本号均动态读取程序集版本）。
-- `CHANGELOG.md` 记录每次自用版本改动（0.1.0、0.2.0 已记录）。
+- 简单 SemVer：当前 `0.2.1`；版本号来源 `Directory.Build.props` 的 `<Version>`（主窗口侧栏、设置页与诊断版本号均动态读取程序集版本）。
+- `CHANGELOG.md` 记录每次自用版本改动（0.1.0、0.2.0、0.2.1 已记录）。
 - 无安装包、无签名、无 CI 发布流水线；`dist/` 不入库，源码已用 Git 提交。
 
 ---
@@ -338,7 +338,7 @@ D:\Apps\AudioRoute\                # 自己选的位置，示例
 | --- | --- |
 | `README.md`、`docs/01..04`、`docs/testing/manual-checklist.md`、`docs/screenshots/` | 已完成并按实现更新 |
 | `src/`、`tests/`、`tools/`、`THIRD_PARTY_NOTICES.txt`、`CHANGELOG.md` | 已创建；`dotnet build` 0 警告 0 错误，37 个单元测试通过 |
-| `dist/AudioRoute/` | 已发布自包含绿色版（0.2.0，约 133 MB），已实测可独立运行 |
+| `dist/AudioRoute/` | 已发布自包含绿色版（0.2.1，约 133 MB），已实测可独立运行 |
 | Git 仓库 | 已初始化并提交源码（`dist/`、`artifacts/`、`bin/`、`obj/` 已被 `.gitignore` 忽略） |
 | .NET 10 SDK | 已用户级安装 10.0.405（`C:\Users\liuxc\.dotnet`） |
 | VB-CABLE / 虚拟声卡 / 驱动 | **不需要** |

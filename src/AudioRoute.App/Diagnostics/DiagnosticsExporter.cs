@@ -20,7 +20,7 @@ public static class DiagnosticsExporter
             zipPath = Path.Combine(targetDir, $"audioroute-diagnostics-{stamp}-{suffix++}.zip");
         }
 
-        var version = typeof(DiagnosticsExporter).Assembly.GetName().Version?.ToString() ?? "0.2.0";
+        var version = typeof(DiagnosticsExporter).Assembly.GetName().Version?.ToString() ?? "0.2.1";
         var safe = new Func<string?, string?>(s => s is null ? null : log.Sanitize(s));
 
         var manifest = new

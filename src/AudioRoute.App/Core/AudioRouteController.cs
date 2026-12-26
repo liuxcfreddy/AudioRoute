@@ -811,9 +811,9 @@ public sealed class AudioRouteController : IDisposable
             RefreshLocked();
         }
 
-        Record("INFO", "routing.playback", $"已清除 {appName} 的播放路由");
+        Record("INFO", "routing.playback", $"已让 {appName} 跟随系统默认输出（清除专用路由）");
         RaiseStateChanged();
-        return OperationResult.Ok($"已清除 {appName} 的播放路由");
+        return OperationResult.Ok($"已让 {appName} 跟随系统默认输出");
     }
 
     public OperationResult SetAppVolume(string appKey, double volume)

@@ -32,6 +32,8 @@ public partial class PlaybackRoutesView : UserControl, IAudioRoutePage
         public TextBlock? PercentText { get; init; }
         public Button? MuteButton { get; init; }
         public Button? ClearButton { get; init; }
+        public Button? DefaultCellButton { get; init; }
+        public TextBlock? DefaultCellLabel { get; init; }
         public Slider? VolumeSlider { get; init; }
         public MeterBar? Meter { get; init; }
         public Dictionary<string, RouteCellUi> Cells { get; } = new(StringComparer.OrdinalIgnoreCase);
@@ -41,8 +43,9 @@ public partial class PlaybackRoutesView : UserControl, IAudioRoutePage
         public double SmoothedPeak { get; set; }
     }
 
-    private const double SourceColumnWidth = 298;
-    private const double DeviceColumnWidth = 164;
+    private const double SourceColumnWidth = 286;
+    private const double DefaultColumnWidth = 120;
+    private const double DeviceColumnWidth = 158;
     private const double HeaderHeight = 72;
     private const double RowHeight = 84;
 
@@ -94,12 +97,13 @@ public partial class PlaybackRoutesView : UserControl, IAudioRoutePage
                         || a.Key.Contains(query, StringComparison.OrdinalIgnoreCase))
             .ToList();
 
-        var available = ActualWidth > 700 ? ActualWidth - 6 : 1130;
+        // Leave room for the vertical scrollbar so three devices still fit without a horizontal scrollbar.
+        var available = ActualWidth > 700 ? ActualWidth - 22 : 1100;
         var deviceWidth = devices.Count == 0
             ? DeviceColumnWidth
-            : Math.Clamp((available - SourceColumnWidth) / devices.Count, DeviceColumnWidth, 420);
+            : Math.Clamp((available - SourceColumnWidth - DefaultColumnWidth) / devices.Count, DeviceColumnWidth, 420);
 
-        var signature = BuildSignature(devices, apps, deviceWidth);
+        var signature = BuildSignature(devices, apps, deviceWidth, snap.DefaultPlaybackName);
         if (!string.Equals(signature, _signature, StringComparison.Ordinal) || (_rows.Count == 0 && apps.Count > 0))
         {
             _signature = signature;
@@ -136,10 +140,11 @@ public partial class PlaybackRoutesView : UserControl, IAudioRoutePage
         }
     }
 
-    private static string BuildSignature(List<AudioDeviceItem> devices, List<AudioAppItem> apps, double deviceWidth)
+    private static string BuildSignature(List<AudioDeviceItem> devices, List<AudioAppItem> apps, double deviceWidth, string? defaultPlaybackName)
     {
         return string.Join("|", devices.Select(d => d.Id + (d.IsDefault ? "*" : string.Empty))) + "@" + ((int)Math.Round(deviceWidth))
-               + "##" + string.Join("|", apps.Select(a => a.Key + ":" + a.IsRunning));
+               + "##" + string.Join("|", apps.Select(a => a.Key + ":" + a.IsRunning))
+               + "##" + (defaultPlaybackName ?? string.Empty);
     }
 
     private void RefreshDefaultOutput(AppSnapshot snap)
@@ -258,6 +263,7 @@ public partial class PlaybackRoutesView : UserControl, IAudioRoutePage
         _rows.Clear();
 
         MatrixGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(SourceColumnWidth) });
+        MatrixGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(DefaultColumnWidth) });
         foreach (var _ in devices) MatrixGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(deviceWidth) });
 
         MatrixGrid.RowDefinitions.Add(new RowDefinition { Height = new GridLength(HeaderHeight) });
@@ -278,6 +284,46 @@ public partial class PlaybackRoutesView : UserControl, IAudioRoutePage
         Grid.SetColumn(sourceHeader, 0);
         MatrixGrid.Children.Add(sourceHeader);
 
+        // Header: follow system default column
+        var defaultHeader = new Border
+        {
+            Background = new SolidColorBrush(Color.FromArgb(12, 255, 255, 255)),
+            BorderBrush = Res("AR.Divider"),
+            BorderThickness = new Thickness(0, 0, 1, 1),
+            ToolTip = "「系统默认」让应用跟随 Windows 默认输出；切换顶部「系统默认输出」时，这些应用会一起改用新设备。"
+                      + (string.IsNullOrWhiteSpace(_snapshot.DefaultPlaybackName) ? string.Empty : "\n当前系统默认输出：" + _snapshot.DefaultPlaybackName)
+        };
+        var dhStack = new StackPanel { VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(14, 0, 8, 0) };
+        var dhLine = new StackPanel { Orientation = Orientation.Horizontal };
+        dhLine.Children.Add(new TextBlock
+        {
+            Text = "\uE72C",
+            Style = (Style)FindResource("AR.IconText"),
+            FontSize = 14,
+            Foreground = Res("AR.Accent"),
+            Margin = new Thickness(0, 0, 7, 0)
+        });
+        dhLine.Children.Add(new TextBlock
+        {
+            Text = "系统默认",
+            FontSize = 13,
+            FontWeight = FontWeights.SemiBold,
+            VerticalAlignment = VerticalAlignment.Center
+        });
+        dhStack.Children.Add(dhLine);
+        dhStack.Children.Add(new TextBlock
+        {
+            Text = "跟随系统默认输出",
+            FontSize = 11,
+            Foreground = Res("AR.Text.Tertiary"),
+            Margin = new Thickness(0, 4, 0, 0),
+            TextTrimming = TextTrimming.CharacterEllipsis
+        });
+        defaultHeader.Child = dhStack;
+        Grid.SetRow(defaultHeader, 0);
+        Grid.SetColumn(defaultHeader, 1);
+        MatrixGrid.Children.Add(defaultHeader);
+
         // Header: device columns
         for (var j = 0; j < devices.Count; j++)
         {
@@ -288,7 +334,7 @@ public partial class PlaybackRoutesView : UserControl, IAudioRoutePage
                 BorderBrush = Res("AR.Divider"),
                 BorderThickness = new Thickness(0, 0, 1, 1)
             };
-            var stack = new StackPanel { VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(14, 0, 10, 0) };
+            var stack = new StackPanel { VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(10, 0, 6, 0) };
             var line = new StackPanel { Orientation = Orientation.Horizontal };
             line.Children.Add(new TextBlock
             {
@@ -296,7 +342,7 @@ public partial class PlaybackRoutesView : UserControl, IAudioRoutePage
                 Style = (Style)FindResource("AR.IconText"),
                 FontSize = 14,
                 Foreground = Res("AR.Accent"),
-                Margin = new Thickness(0, 0, 7, 0)
+                Margin = new Thickness(0, 0, 5, 0)
             });
             line.Children.Add(new TextBlock
             {
@@ -304,7 +350,7 @@ public partial class PlaybackRoutesView : UserControl, IAudioRoutePage
                 FontSize = 13,
                 FontWeight = FontWeights.SemiBold,
                 TextTrimming = TextTrimming.CharacterEllipsis,
-                MaxWidth = Math.Max(70, deviceWidth - 54),
+                MaxWidth = Math.Max(70, deviceWidth - 34),
                 ToolTip = device.Name,
                 VerticalAlignment = VerticalAlignment.Center
             });
@@ -333,7 +379,7 @@ public partial class PlaybackRoutesView : UserControl, IAudioRoutePage
             stack.Children.Add(sub);
             header.Child = stack;
             Grid.SetRow(header, 0);
-            Grid.SetColumn(header, j + 1);
+            Grid.SetColumn(header, j + 2);
             MatrixGrid.Children.Add(header);
         }
 
@@ -468,6 +514,19 @@ public partial class PlaybackRoutesView : UserControl, IAudioRoutePage
         Grid.SetColumn(sourceBorder, 0);
         MatrixGrid.Children.Add(sourceBorder);
 
+        var defaultLabel = new TextBlock { Text = string.Empty };
+        var defaultButton = new Button
+        {
+            Style = (Style)FindResource("RouteCellButtonStyle"),
+            HorizontalAlignment = HorizontalAlignment.Center,
+            VerticalAlignment = VerticalAlignment.Center,
+            Content = defaultLabel,
+            Background = Brushes.Transparent,
+            BorderBrush = Res("AR.Border"),
+            BorderThickness = new Thickness(1),
+            Foreground = Res("AR.Text.Secondary")
+        };
+
         var row = new RowUi
         {
             AppKey = appKey,
@@ -479,6 +538,8 @@ public partial class PlaybackRoutesView : UserControl, IAudioRoutePage
             PercentText = percentText,
             MuteButton = muteButton,
             ClearButton = clearButton,
+            DefaultCellButton = defaultButton,
+            DefaultCellLabel = defaultLabel,
             VolumeSlider = slider,
             Meter = meter
         };
@@ -500,7 +561,7 @@ public partial class PlaybackRoutesView : UserControl, IAudioRoutePage
             try
             {
                 var result = await Task.Run(() => _controller.ClearRoute(row.AppKey));
-                if (!result.Success) _transientError = result.Message;
+                _transientError = result.Success ? null : result.Message;
             }
             finally
             {
@@ -508,6 +569,36 @@ public partial class PlaybackRoutesView : UserControl, IAudioRoutePage
                 RefreshFromController();
             }
         };
+
+        // Follow system default cell (column 1)
+        var defaultBorder = new Border
+        {
+            BorderBrush = Res("AR.Divider"),
+            BorderThickness = new Thickness(0, 0, 1, 1),
+            Background = rowBg
+        };
+        defaultButton.Click += async (_, _) =>
+        {
+            if (row.App is null || !row.App.HasRoute) return;
+            defaultButton.IsEnabled = false;
+            try
+            {
+                var result = await Task.Run(() => _controller.ClearRoute(row.AppKey));
+                _transientError = result.Success ? null : result.Message;
+            }
+            catch (Exception ex)
+            {
+                _transientError = "切换为系统默认时出错：" + ex.Message;
+            }
+            finally
+            {
+                RefreshFromController();
+            }
+        };
+        defaultBorder.Child = defaultButton;
+        Grid.SetRow(defaultBorder, gridRow);
+        Grid.SetColumn(defaultBorder, 1);
+        MatrixGrid.Children.Add(defaultBorder);
 
         // Route cells
         for (var j = 0; j < devices.Count; j++)
@@ -557,7 +648,7 @@ public partial class PlaybackRoutesView : UserControl, IAudioRoutePage
 
             cellBorder.Child = button;
             Grid.SetRow(cellBorder, gridRow);
-            Grid.SetColumn(cellBorder, j + 1);
+            Grid.SetColumn(cellBorder, j + 2);
             MatrixGrid.Children.Add(cellBorder);
 
             row.Cells[device.Id] = new RouteCellUi
@@ -625,7 +716,7 @@ public partial class PlaybackRoutesView : UserControl, IAudioRoutePage
                 {
                     row.StatusText.Text = app.IsRunning ? "跟随系统默认输出" : "未在运行";
                     row.StatusText.Foreground = Res("AR.Text.Tertiary");
-                    row.StatusText.ToolTip = "点击右侧任意输出列的「设为主输出」为它指定设备";
+                    row.StatusText.ToolTip = "当前为「系统默认」：跟随 Windows 默认输出；点击右侧设备列的「设为主输出」可改用专用设备";
                 }
                 else if (app.RouteState == AudioRouteState.Routed)
                 {
@@ -657,7 +748,38 @@ public partial class PlaybackRoutesView : UserControl, IAudioRoutePage
             if (row.ClearButton is not null)
             {
                 row.ClearButton.Visibility = app.HasRoute ? Visibility.Visible : Visibility.Collapsed;
-                row.ClearButton.ToolTip = "清除保存的路由并让应用恢复跟随 Windows 默认输出";
+                row.ClearButton.ToolTip = "让应用恢复跟随 Windows 默认输出（等同于选择「系统默认」）";
+            }
+
+            if (row.DefaultCellButton is not null && row.DefaultCellLabel is not null)
+            {
+                if (!app.HasRoute)
+                {
+                    var defaultName = _snapshot.DefaultPlaybackName ?? "未检测到默认输出";
+                    row.DefaultCellButton.Style = (Style)FindResource("ActiveRouteCellStyle");
+                    row.DefaultCellButton.Background = Res("AR.AccentGradient");
+                    row.DefaultCellButton.Foreground = Res("AR.Text.OnAccent");
+                    row.DefaultCellButton.BorderThickness = new Thickness(0);
+                    row.DefaultCellButton.FontWeight = FontWeights.SemiBold;
+                    row.DefaultCellLabel.Text = "✓  系统默认";
+                    row.DefaultCellButton.IsEnabled = true;
+                    row.DefaultCellButton.Cursor = Cursors.Arrow;
+                    row.DefaultCellButton.ToolTip = $"{app.DisplayName} 当前跟随系统默认输出：{defaultName}\n切换顶部「系统默认输出」后，此应用会一起改用新设备。";
+                    System.Windows.Automation.AutomationProperties.SetName(row.DefaultCellButton, $"{app.DisplayName} 当前为系统默认输出");
+                }
+                else
+                {
+                    row.DefaultCellButton.Style = (Style)FindResource("RouteCellButtonStyle");
+                    row.DefaultCellButton.Background = Brushes.Transparent;
+                    row.DefaultCellButton.Foreground = Res("AR.Text.Secondary");
+                    row.DefaultCellButton.BorderThickness = new Thickness(1);
+                    row.DefaultCellButton.FontWeight = FontWeights.Normal;
+                    row.DefaultCellLabel.Text = "＋  设为系统默认";
+                    row.DefaultCellButton.IsEnabled = true;
+                    row.DefaultCellButton.Cursor = Cursors.Hand;
+                    row.DefaultCellButton.ToolTip = $"让 {app.DisplayName} 跟随 Windows 系统默认输出\n（清除为它单独指定的输出设备；当前系统默认：{_snapshot.DefaultPlaybackName ?? "无"}）";
+                    System.Windows.Automation.AutomationProperties.SetName(row.DefaultCellButton, $"将 {app.DisplayName} 设为跟随系统默认输出");
+                }
             }
 
             foreach (var cell in row.Cells.Values)
@@ -673,7 +795,7 @@ public partial class PlaybackRoutesView : UserControl, IAudioRoutePage
                     cell.Button.FontWeight = FontWeights.SemiBold;
                     cell.Label.Text = "✓  主输出";
                     cell.Button.IsEnabled = true;
-                    cell.Button.ToolTip = $"{app.DisplayName} 的主输出：{cell.DeviceName}\n{app.RouteStatusText}\n如需取消，请点击左侧「清除路由」。";
+                    cell.Button.ToolTip = $"{app.DisplayName} 的主输出：{cell.DeviceName}\n{app.RouteStatusText}\n如需跟随系统默认，请点击「系统默认」列或「清除路由」。";
                     cell.Button.Cursor = Cursors.Arrow;
                     System.Windows.Automation.AutomationProperties.SetName(cell.Button, $"{app.DisplayName} 的主输出：{cell.DeviceName}");
                 }
