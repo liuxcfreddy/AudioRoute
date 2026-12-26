@@ -15,6 +15,7 @@
                         <ColumnDefinition Width="Auto" />
                         <ColumnDefinition Width="Auto" />
                         <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="Auto" />
                     </Grid.ColumnDefinitions>
                     <TextBlock Grid.Column="0" Text="{Binding Glyph}" Style="{StaticResource AR.IconText}" FontSize="15"
                                Foreground="{DynamicResource AR.Text.Secondary}" HorizontalAlignment="Left" />
@@ -38,9 +39,14 @@
                         </Border.Style>
                         <TextBlock Text="已隐藏" FontSize="10.5" Foreground="{DynamicResource AR.Text.Tertiary}" />
                     </Border>
-                    <TextBlock x:Name="StateText" Grid.Column="4" Text="{Binding StateText}" FontSize="11" Margin="0,0,12,0"
+                    <TextBlock x:Name="StateText" Grid.Column="4" Text="{Binding StateText}" FontSize="11" Margin="0,0,10,0"
                                Foreground="{DynamicResource AR.Text.Tertiary}" VerticalAlignment="Center" />
-                    <Button Grid.Column="5" Style="{StaticResource AR.Button.Secondary}" Content="{Binding ToggleText}"
+                    <Button x:Name="SetDefaultButton" Grid.Column="5" Style="{StaticResource AR.Button.Secondary}" Content="设为默认"
+                            Tag="{Binding Id}" Click="SetDefault_Click" Padding="11,5" FontSize="12" VerticalAlignment="Center"
+                            Margin="0,0,8,0" Visibility="Collapsed"
+                            ToolTip="设为 Windows 系统默认输出（同时设置默认输出、默认多媒体输出与默认通信输出）"
+                            AutomationProperties.Name="{Binding DefaultAutomationName}" />
+                    <Button Grid.Column="6" Style="{StaticResource AR.Button.Secondary}" Content="{Binding ToggleText}"
                             Tag="{Binding Id}" Click="ToggleHidden_Click" Padding="11,5" FontSize="12" VerticalAlignment="Center"
                             ToolTip="{Binding ToolTip}" AutomationProperties.Name="{Binding ToggleAutomationName}" />
                 </Grid>
@@ -56,6 +62,9 @@
                 <DataTrigger Binding="{Binding IsOnline}" Value="False">
                     <Setter TargetName="StateText" Property="Foreground" Value="{DynamicResource AR.Warning}" />
                 </DataTrigger>
+                <DataTrigger Binding="{Binding CanSetDefault}" Value="True">
+                    <Setter TargetName="SetDefaultButton" Property="Visibility" Value="Visible" />
+                </DataTrigger>
             </DataTemplate.Triggers>
         </DataTemplate>
     </UserControl.Resources>
@@ -68,12 +77,16 @@
                         <ColumnDefinition Width="*" />
                         <ColumnDefinition Width="Auto" />
                     </Grid.ColumnDefinitions>
-                    <StackPanel Orientation="Horizontal">
-                        <TextBlock Text="&#xE946;" Style="{StaticResource AR.IconText}" FontSize="15" Foreground="{DynamicResource AR.Text.Tertiary}" VerticalAlignment="Top" Margin="0,1,10,0" />
-                        <TextBlock FontSize="12.5" Foreground="{DynamicResource AR.Text.Secondary}" TextWrapping="Wrap" LineHeight="19" MaxWidth="640">
-                            这里只决定 AudioRoute 中显示哪些设备，不会禁用或修改系统设备本身。隐藏的播放设备不再出现在播放矩阵和快控小窗中；当前默认麦克风始终保留在麦克风页。
+                    <Grid Grid.Column="0" Margin="0,0,14,0">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Grid.Column="0" Text="&#xE946;" Style="{StaticResource AR.IconText}" FontSize="15" Foreground="{DynamicResource AR.Text.Tertiary}" VerticalAlignment="Top" Margin="0,1,10,0" />
+                        <TextBlock Grid.Column="1" FontSize="12.5" Foreground="{DynamicResource AR.Text.Secondary}" TextWrapping="Wrap" LineHeight="19">
+                            「隐藏/显示」只决定 AudioRoute 里显示哪些设备，不会禁用或修改系统设备本身；隐藏的播放设备不再出现在播放矩阵和快控小窗中，当前默认麦克风始终保留在麦克风页。在线播放设备的「设为默认」会直接切换 Windows 默认输出（同时设置默认输出、默认多媒体输出与默认通信输出）。
                         </TextBlock>
-                    </StackPanel>
+                    </Grid>
                     <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Top">
                         <Button Style="{StaticResource AR.Button.Ghost}" Content="刷新设备" Click="RefreshButton_Click" Margin="0,0,4,0" />
                         <Button Style="{StaticResource AR.Button.Secondary}" Content="打开 Windows 声音设置" Click="OpenSoundSettings_Click" />

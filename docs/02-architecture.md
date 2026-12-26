@@ -24,7 +24,8 @@
 | D3 | **麦克风：只做全局默认输入切换** | 用户明确不需要按应用分配麦克风；等价于调用 Windows 声音设置的「选择默认麦克风」，因此不需要虚拟声卡，也不处理麦克风音频流 |
 | D4 | **不写内核/用户态驱动，不装虚拟声卡** | 功能与驱动完全解耦；无管理员、无重启、无蓝屏风险、无签名问题 |
 | D5 | **音频相关只依赖 NAudio 3.4.x** | 端点/会话/音量/电平用它的 Core Audio 封装；P1 进程回环用它的现代 WASAPI；默认设备切换自写薄 COM 互操作 |
-| D6 | **退出不撤销按应用播放策略，也不还原默认麦克风** | 两者都是 Windows 持久化的系统设置：退出后保持，下次启动重新对账；需要彻底恢复时在诊断页执行「还原所有系统修改」（清空规则并调用 `ClearAllPersistedApplicationDefaultEndpoints`，不改默认麦克风）——实现后确认这样更可靠，不会出现程序不在时应用被留在静音虚拟汇点的情况 |
+| D6 | **退出不撤销按应用播放策略，也不还原默认输出/默认麦克风** | 这些都是 Windows 持久化的系统设置：退出后保持，下次启动重新对账；需要彻底恢复按应用策略时在诊断页执行「还原所有系统修改」（清空规则并调用 `ClearAllPersistedApplicationDefaultEndpoints`，不改默认输出与默认麦克风）——实现后确认这样更可靠，不会出现程序不在时应用被留在静音虚拟汇点的情况 |
+| D7 | **全局默认输出切换一次设置三个渲染角色** | `SetDefaultPlayback` 同时写 `eConsole`、`eMultimedia`、`eCommunications` 并逐个回读校验；避免媒体、游戏或通信应用仍留在旧设备。Windows 11 设置界面通常只改默认输出与默认多媒体输出，二者语义差异见 §4.0 |
 | D7 | **配置驱动 + 启动对账 + 异常后可恢复** | 播放规则持久化；异常退出残留的按应用策略可被启动对账或「还原所有系统修改」清理 |
 
 ### 1.3 两个未公开接口
@@ -32,7 +33,7 @@
 本方案只涉及两个未公开的 Windows COM 接口，均被大量开源工具长期使用：
 
 1. `Windows.Media.Internal.AudioPolicyConfig`（`IAudioPolicyConfigFactory`）：按应用设置默认播放端点。
-2. `IPolicyConfig`（`PolicyConfigClient`）：设置 Windows 全局默认输入设备。
+2. `IPolicyConfig`（`PolicyConfigClient`）：设置 Windows 全局默认输出设备（eRender × 3 role）与默认输入设备（eCapture × 2 role）。
 
 两者都封装在独立类里，M0 在本机 build 26300.10251 上先验证；失败时各自降级为手动入口（打开系统音量合成器 / 声音设置），不影响另一项功能。
 
@@ -82,7 +83,7 @@
 | Shell | `TrayIconService`、`FlyoutWindow`、`FlyoutController`、`MainWindow`、`SingleInstanceService`、`AutostartService`、`FlyoutStateMachine` | 托盘、快控小窗显示/失焦/定位/动效、单实例、开机自启、主窗口 | 不直接调用音频 API |
 | UI | `PlaybackRoutesView`、`MicrophoneView`、`DevicesView`、`SettingsView`、`DiagnosticsView`、`FlyoutAppRow`、`MeterBar`、`Themes` | 播放矩阵、麦克风列表、设备页、设置、引导、诊断、电平可视化 | 不写业务规则，不持久化路由（通过控制器命令） |
 | Core/Storage | `AudioRouteController`、`RouteStore`、`UiSettingsStore`、`AtomicJsonFile`、`AppPaths`、`AppSnapshot`/`AudioAppItem`、`EventRing` | 命令入口、状态权威副本、对账、持久化、事件环 | 不直接调用 WASAPI（经 `CoreAudioService`） |
-| Routing | `PolicyAdapter`、`DefaultDeviceAdapter` | 播放主输出策略（打包/解包端点 ID、清除/全部清除）、默认麦克风切换（双 role 设置 + 回读） | 不处理音频帧 |
+| Routing | `PolicyAdapter`、`DefaultDeviceAdapter` | 播放主输出策略（打包/解包端点 ID、清除/全部清除）、默认输出切换（三个渲染 role 设置 + 回读）与默认麦克风切换（两个采集 role 设置 + 回读） | 不处理音频帧 |
 | Audio | `CoreAudioService`（`SessionHandle`） | 端点枚举、默认设备读取、会话枚举与实时句柄、通知、50–60 ms 电平读取 | 不决定路由，不读写配置 |
 | Interop | `AudioPolicyConfig`、`PolicyConfigClient`、`HString`、`ProcessResolver`、`IconExtractor`、`NativeMethods` | COM/WinRT 薄封装、HSTRING、进程路径与图标、Win32 互操作 | 不包含业务规则 |
 | Diagnostics | `AppLog`、`DiagnosticsExporter` | 脱敏日志、事件环形缓冲、诊断包 ZIP | 不上传 |
@@ -191,7 +192,27 @@ AppIdentity
 
 ---
 
-## 4. 麦克风：全局默认输入切换
+## 4. 全局默认设备切换（默认输出与麦克风）
+
+### 4.0 默认输出：全局切换（v0.2.0 新增）
+
+**目标**：一键把 Windows 默认输出切到所选播放设备，收进主窗口播放页顶部设备条、快控小窗默认输出卡片、设备管理页「设为默认」按钮、托盘右键菜单「系统默认输出」分组四个入口；四处共用控制器命令 `AudioRouteController.SetDefaultPlayback(endpointId)`。
+
+- **接口与实现（`DefaultDeviceAdapter.SetDefaultPlayback`）**：与麦克风同样的 `PolicyConfigClient` / `IPolicyConfig`，每个入口的 `Task.Run` 线程内现场创建并释放 COM 客户端，调用：
+  ```text
+  IPolicyConfig::SetDefaultEndpoint(deviceId, eRender, eConsole)
+  IPolicyConfig::SetDefaultEndpoint(deviceId, eRender, eMultimedia)
+  IPolicyConfig::SetDefaultEndpoint(deviceId, eRender, eCommunications)
+  ```
+  随后用 `IMMDeviceEnumerator::GetDefaultAudioEndpoint(eRender, role)` 依次回读三个 role，三者都等于目标设备才判定成功（`DefaultPlaybackSetResult`：ConsoleOk / MultimediaOk / CommunicationsOk / HResult / Message）；任一不一致时返回失败角色清单与实际 HRESULT。控制器先校验设备存在且在线、接口可用，再调用适配器。
+- **数据流**：点击入口 → `Task.Run(() => controller.SetDefaultPlayback(id))` → `DefaultDeviceAdapter.SetDefaultPlayback` → `RefreshLocked()` 重读三个默认渲染 role 与端点/会话，重建 `AppSnapshot`（`DefaultPlaybackId/Name`、`DefaultPlaybackMultimediaId`、`DefaultPlaybackCommId/Name`；播放设备的 `IsDefault` / `IsDefaultCommunication`）→ 记 `[audio.output]` 事件（成功「已把 Windows 默认输出设为：…」、失败「切换默认输出失败：…」、变化「系统默认输出已变更为：…」）→ `StateChanged`。**不写 `routes.json`**（Windows 已持久化）。
+- **同步系统变化**：NAudio 通知客户端的 `DefaultDeviceChanged`（Render 的 Console / Multimedia / Communications 任一变化，经 140 ms 去抖）与周期对账都会重读默认输出；界面徽标、药丸高亮、设备管理行与托盘菜单勾选随之更新。
+- **统一切换列表**：`Models/DisplayFormatting.cs` 的 `PlaybackOutputList.ForSwitcher` 供快控小窗、播放页设备条、托盘菜单共用：只取在线且未隐藏的播放设备，外加当前默认（即使被隐藏或离线，保证当前输出始终可见），当前默认排最前，其次按名称；有 3 个单元测试覆盖。
+- **按应用路由不受影响**：切换默认输出只影响跟随系统默认输出的应用；已保存按应用路由的应用仍走各自端点（与 Windows 语义一致，界面说明已写明）。
+- **三个角色可能不一致**：Windows 11 设置 / 快捷设置改默认输出时通常只写 `eConsole` + `eMultimedia`，`eCommunications` 可能保留在旧设备（本机实际使用中观察到：默认输出与默认多媒体输出 = JBL PS3300，默认通信输出 = XIBERIA K03S）。AudioRoute 的全局切换会把三者统一为目标设备；诊断页显示「当前默认输出」并在三个 role 不一致时提示「部分角色与其他输出设备不同」；`diagnostics.json` 同时导出三者 ID。
+- **退出与还原**：与默认麦克风一样属于用户主动改的 Windows 系统设置，退出不还原；「还原所有系统修改」也不改动默认输出（界面文字已写明）。
+- **降级**：`DefaultDeviceAdapter.Probe()` 失败时四个入口禁用/提示，并指引打开 Windows 声音设置；界面仍通过设备事件跟随系统变化。
+- **探针**：`PolicyProbe default-output [--set-name <子串> | --set <端点ID>]` 打印并设置三个渲染 role 的默认设备。
 
 ### 4.1 功能定义
 
@@ -235,7 +256,7 @@ AppIdentity
 - **NAudio 3.4.x（MIT）**，经 `Directory.Packages.props` 锁定精确版本：
   - 设备枚举、会话、音量、电平、事件：`NAudio.CoreAudioApi` 下的 `MMDeviceEnumerator`、`MMDevice`、`AudioSessionManager`、`SimpleAudioVolume`、`AudioMeterInformation` 等；
   - P1 进程回环与渲染：`WasapiRecorderBuilder.WithProcessLoopback(...).BuildAsync()`、`WasapiPlayer` 等现代 WASAPI。
-- **自己实现**：`Interop/AudioPolicyConfig.cs`（按应用输出）与 `Interop/PolicyConfigClient.cs`（默认麦克风切换）。NAudio 若已提供稳定封装可用其封装，否则用自写薄 COM；不让 Routing/UI 直接接触 COM 细节。
+- **自己实现**：`Interop/AudioPolicyConfig.cs`（按应用输出）与 `Interop/PolicyConfigClient.cs`（默认输出与默认麦克风切换）。NAudio 若已提供稳定封装可用其封装，否则用自写薄 COM；不让 Routing/UI 直接接触 COM 细节。
 - **边界**：`PolicyAdapter` / `DefaultDeviceAdapter` 内部吞掉 COM 细节与 HRESULT，向上返回 `Ok / NeedsManual / Unavailable / Failed(code, message)`。
 
 ### 5.2 P0 的数据流（没有音频流）
@@ -249,10 +270,18 @@ AppIdentity
       → 更新 PlaybackRuntime / 保存 routes.json
       → 发 StateChanged，UI 刷新
 
+默认输出全局切换（v0.2.0）：
+  用户点播放页设备条 / 快控小窗默认输出卡片+覆盖层 / 设备页「设为默认」/ 托盘「系统默认输出」项
+    → AudioRouteController.SetDefaultPlayback(endpoint)
+      → DefaultDeviceAdapter.SetDefaultPlayback(endpoint)  [eRender × eConsole/eMultimedia/eCommunications]
+      → GetDefaultAudioEndpoint 逐个回读校验
+      → RefreshLocked 重新读取默认渲染设备与端点并刷新 AppSnapshot（DefaultPlayback*/DefaultPlaybackComm*/DefaultPlaybackMultimediaId）
+      → 记事件（audio.output）并发 StateChanged；不写 routes.json（Windows 已持久化）
+
 麦克风默认切换：
   用户点麦克风行 / 小窗麦克风列表
-    → AudioRouteController.SetDefaultMicrophoneAsync(endpoint)
-      → DefaultDeviceAdapter.SetDefaultEndpoint(endpoint, eCapture × 2 roles)
+    → AudioRouteController.SetDefaultMicrophone(endpoint)
+      → DefaultDeviceAdapter.SetDefaultMicrophone(endpoint)  [eCapture × eConsole/eCommunications]
       → GetDefaultAudioEndpoint 回读校验
       → RefreshLocked 重新读取默认设备并刷新 AppSnapshot 的默认麦克风字段
       → 记事件（audio.mic）并发 StateChanged；不写 routes.json（Windows 已持久化）
@@ -292,7 +321,8 @@ AppIdentity
 | 端点枚举、热插拔、默认设备事件 | `IMMDeviceEnumerator`、`IMMNotificationClient`（NAudio 或薄互操作） | 播放/采集设备列表、状态、`OnDefaultDeviceChanged` 同步 |
 | 会话发现、音量、静音、电平 | `IAudioSessionManager2`、`IAudioSessionControl2`、`ISimpleAudioVolume`、`IAudioMeterInformation`、会话事件 | 应用音源、推子、静音、电平 |
 | 按应用播放端点定向 | `Windows.Media.Internal.AudioPolicyConfig` / `IAudioPolicyConfigFactory`（未公开） | 主输出；集中在 `PolicyAdapter`；M0 验证 |
-| 全局默认麦克风切换 | `IPolicyConfig::SetDefaultEndpoint` + `GetDefaultAudioEndpoint` 回读（未公开） | 设置默认输入与默认通信输入；集中在 `DefaultDeviceAdapter`；M0 验证 |
+| 全局默认输出切换 | `IPolicyConfig::SetDefaultEndpoint` + `GetDefaultAudioEndpoint` 回读（未公开） | 设置默认输出、默认多媒体输出、默认通信输出；集中在 `DefaultDeviceAdapter.SetDefaultPlayback`；已实测 |
+| 全局默认麦克风切换 | `IPolicyConfig::SetDefaultEndpoint` + `GetDefaultAudioEndpoint` 回读（未公开） | 设置默认输入与默认通信输入；集中在 `DefaultDeviceAdapter.SetDefaultMicrophone`；已实测 |
 | 物理输出渲染 / 进程回环（P1） | NAudio 3.4.x 现代 WASAPI：`WasapiRecorderBuilder.WithProcessLoopback`、`WasapiPlayer` | 追加发送；P0 不创建音频流 |
 | 应用身份与图标 | `QueryFullProcessImageName`、包身份 API、`SHGetFileInfo` / `ExtractIconEx` | 应用列表与规则持久化 |
 | 麦克风权限状态 | 系统隐私设置 / 系统错误码（只读） | 多用于提示不能改的原因；本程序不打开麦克风 |
@@ -305,7 +335,8 @@ AppIdentity
 
 ### 7.1 内存状态
 
-- `AppState`（不可变快照）：设备列表、应用列表、播放规则、当前默认麦克风（默认输入/默认通信输入 + 在线状态）、能力标记（PolicyAvailable / DefaultDeviceAvailable）、运行状态与最近错误。
+- `AppSnapshot`（不可变快照）：播放/采集设备列表、应用列表、播放规则状态、当前默认输出（默认输出/默认多媒体输出/默认通信输出 + 在线状态）、当前默认麦克风（默认输入/默认通信输入 + 在线状态）、能力标记（PolicyAvailable / DefaultDeviceAvailable）、运行状态与最近错误。
+- `PlaybackRoutesView`：播放页顶部设备药丸条与矩阵列头由快照重建（签名包含设备默认标记，默认输出变化时重建列头）；药丸点击调用 `SetDefaultPlayback`，成功清除临时错误，失败在页顶警示条显示原因。
 - `PlaybackRuntime`：每个规则对应的会话集合、策略结果（Ok / Manual / Failed / Fallback）、回退标记。
 - `MeterState`：原子浮点槽位，UI 30 Hz 读取。
 - `MicrophoneView` / 快控小窗麦克风页：根据快照生成设备列表与默认标记，不持有独立“选中项”，始终以 Windows 当前默认值为准。
@@ -321,7 +352,7 @@ AppIdentity
 └─ cache\icons\            # 应用图标缓存
 ```
 
-- 不保存默认麦克风：它是 Windows 系统状态，读取即可；重启后仍显示 Windows 当前设置。
+- 不保存默认输出与默认麦克风：它们是 Windows 系统状态，读取即可；重启后仍显示 Windows 当前设置。
 - 写入：同目录 `*.tmp` → 刷盘 → 原子替换；替换前复制旧文件到 `backups\`。读取失败按「主文件 → 最近可读备份 → 默认值」回退，损坏文件改名留存，配置问题不阻塞启动。
 
 ### 7.3 启动对账
@@ -335,8 +366,8 @@ AppIdentity
 
 ### 7.4 退出与异常
 
-- **正常退出**（托盘菜单）：停止刷新/电平计时器 → 保存 `ui.json` 与 `routes.json` → 释放会话句柄、通知客户端、适配器 → 写日志退出。**不撤销**按应用播放策略与默认麦克风；Windows 继续按这些设置工作，下次启动时对账接管（规则已保存的应用自动重新校验/应用）。
-- **异常退出**：效果相同：按应用播放策略保留；重启后对账恢复。仅诊断页「还原所有系统修改」会清空 `scenes[].playback` 并调用 `ClearAllPersistedApplicationDefaultEndpoints()`，之后刷新即清空矩阵；默认麦克风不变。
+- **正常退出**（托盘菜单）：停止刷新/电平计时器 → 保存 `ui.json` 与 `routes.json` → 释放会话句柄、通知客户端、适配器 → 写日志退出。**不撤销**按应用播放策略、默认输出与默认麦克风；Windows 继续按这些设置工作，下次启动时对账接管（规则已保存的应用自动重新校验/应用）。
+- **异常退出**：效果相同：按应用播放策略保留；重启后对账恢复。仅诊断页「还原所有系统修改」会清空 `scenes[].playback` 并调用 `ClearAllPersistedApplicationDefaultEndpoints()`，之后刷新即清空矩阵；默认输出与默认麦克风不变。
 - 不设 `ownership.json`；P0 不接管默认系统设备。
 - **冻结首列 / 名称自动重绑 / 24 小时断连列** 等体验细节不在首个实现内；以实际界面为准。
 
@@ -397,7 +428,7 @@ AppIdentity
 | 托盘/小窗 | 自封装 `Shell_NotifyIcon` + 原生弹出菜单 + 自写 HwndSource 回调窗口 | M0 对比后采用，无 H.NotifyIcon/WinForms 依赖 |
 | Core Audio | NAudio 3.4.0（MIT） | 设备/会话/音量/电平/通知（`MMDeviceEnumerator`、`CreateNotificationClient`、`AudioSessionManager`、`SimpleAudioVolume`、`AudioMeterInformation`）；P1 进程回环仍待实现 |
 | 按应用播放端点 | 自写 `Interop/AudioPolicyConfig`（原始函数指针 + HSTRING） | 已实测：打包/解包 SWD 端点 ID，双 role 设/读/清 |
-| 默认麦克风切换 | 自写 `Interop/PolicyConfigClient`（`IPolicyConfig`，按调用现场创建 RCW） | 已实测：`SetDefaultEndpoint` 双 role + `GetDefaultAudioEndpoint` 回读 |
+| 默认输出 / 麦克风切换 | 自写 `Interop/PolicyConfigClient`（`IPolicyConfig`，按调用现场创建 RCW） | 已实测：`SetDefaultEndpoint`（eRender × 3 role、eCapture × 2 role）+ `GetDefaultAudioEndpoint` 回读 |
 | 配置 | `System.Text.Json` + `schemaVersion` 迁移 | 体量小、可读、可备份 |
 | 测试 | xUnit + `tools/` 探针（PolicyProbe、LoopbackTone） | 本机可跑，无外部服务 |
 
@@ -420,6 +451,7 @@ AppIdentity
 | 验证项 | 结果 | 证据 / 备注 |
 | --- | --- | --- |
 | 按应用播放端点 | **通过** | 打包 SWD 端点 ID 后 `Set/Get/Clear` 成功；Edge 音频流立即从 JBL 迁移到 Q27G2SD，回环 RMS -27.4 dBFS；LoopbackTone 重开后同样迁移 |
-| 默认麦克风切换 | **通过（单在线麦克风限制）** | `PolicyProbe default-mic --set` 设置当前机身麦克风回读双 role 成功；不存在/已拔出端点安全失败；因本机只有一支在线麦克风，未能实测切换到另一支真实在线麦克风 |
+| 全局默认输出切换（v0.2.0） | **通过** | `PolicyProbe default-output --set-name` 在 Q27G2SD、JBL PS3300、XIBERIA K03S 间切换，三个 role（Console/Multimedia/Communications）全部回读 true；主窗口设备药丸、快控小窗默认输出卡片+覆盖层、设备管理「设为默认」按钮均实测切换成功并写 `audio.output` 日志；托盘右键菜单项未自动化点击（见自测清单） |
+| 默认麦克风切换 | **通过** | `PolicyProbe default-mic --set` 双 role 回读成功；不存在/已拔出端点安全失败；出现第二支在线麦克风（XIBERIA K03S）后，实际使用中在机身麦克风与 XIBERIA K03S 间切换成功并记录 `audio.mic` 日志；默认输入/通信输入随系统设置变化被监听到 |
 | 托盘 + 快控小窗 | **通过（单显示器 125% 缩放）** | 自封装 `Shell_NotifyIcon` 注册、托盘触发显示、工作区右下角定位、120 ms 延迟失焦收回、内部覆盖层设备列表、页签切换均已验证；多显示器/混合 DPI 待有副屏时确认 |
 | 进程回环（P1 预备） | **未实现** | 仅保留 P1 规划；NAudio 3.4 提供 `WasapiRecorderBuilder.WithProcessLoopback(...).BuildAsync()`，正式实现前需用 `LoopbackTone` 做 30 分钟稳定性探针 |

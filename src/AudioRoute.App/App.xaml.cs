@@ -3,6 +3,7 @@ using System.Windows.Threading;
 using AudioRoute.App.Core;
 using AudioRoute.App.Diagnostics;
 using AudioRoute.App.Interop;
+using AudioRoute.App.Models;
 using AudioRoute.App.Shell;
 using AudioRoute.App.Storage;
 
@@ -172,14 +173,60 @@ public partial class App : Application
     private IReadOnlyList<TrayMenuEntry> BuildTrayMenu()
     {
         var autoStart = _autostart?.IsEnabled() ?? false;
-        return new List<TrayMenuEntry>
+        var entries = new List<TrayMenuEntry>
         {
             new("打开控制台", () => ShowMainWindow()),
-            new(string.Empty, IsSeparator: true),
-            new(autoStart ? "开机自启（已开启）" : "开机自启", ToggleAutostart, IsChecked: autoStart),
-            new(string.Empty, IsSeparator: true),
-            new("退出 AudioRoute", ExitApplication)
+            new(string.Empty, IsSeparator: true)
         };
+
+        var snap = _controller?.Snapshot;
+        if (snap is not null && snap.DefaultDeviceAvailable)
+        {
+            var outputs = PlaybackOutputList.ForSwitcher(snap.PlaybackDevices);
+            if (outputs.Count > 0)
+            {
+                entries.Add(new TrayMenuEntry("系统默认输出", IsEnabled: false));
+                foreach (var device in outputs)
+                {
+                    var id = device.Id;
+                    var name = device.Name;
+                    var label = "  " + DeviceDisplay.ShortName(device.Name) + (device.IsOnline ? string.Empty : $"（{device.StateText}）");
+                    entries.Add(new TrayMenuEntry(label, () => _ = SwitchDefaultOutputFromTrayAsync(id, name), IsChecked: device.IsDefault, IsEnabled: device.IsOnline || device.IsDefault));
+                }
+
+                entries.Add(new TrayMenuEntry(string.Empty, IsSeparator: true));
+            }
+        }
+
+        entries.Add(new TrayMenuEntry(autoStart ? "开机自启（已开启）" : "开机自启", ToggleAutostart, IsChecked: autoStart));
+        entries.Add(new TrayMenuEntry(string.Empty, IsSeparator: true));
+        entries.Add(new TrayMenuEntry("退出 AudioRoute", ExitApplication));
+        return entries;
+    }
+
+    private async Task SwitchDefaultOutputFromTrayAsync(string endpointId, string deviceName)
+    {
+        if (_controller is null) return;
+        try
+        {
+            var result = await Task.Run(() => _controller.SetDefaultPlayback(endpointId));
+            if (!result.Success)
+            {
+                _log?.Warn("app", $"Tray switch default output failed: {result.Message}");
+            }
+            else
+            {
+                _log?.Info("app", $"Tray switched default output to {deviceName}.");
+            }
+        }
+        catch (Exception ex)
+        {
+            _log?.Warn("app", "Tray switch default output error: " + ex.Message);
+        }
+
+        UpdateTrayTooltip();
+        _mainWindow?.RefreshFromController();
+        _flyoutController?.RefreshContent();
     }
 
     private void ToggleAutostart()
@@ -205,11 +252,12 @@ public partial class App : Application
     {
         var snap = _controller?.Snapshot;
         if (snap is null) return "AudioRoute";
-        var mic = string.IsNullOrWhiteSpace(snap.DefaultMicName) ? "无" : snap.DefaultMicName;
+        var output = DeviceDisplay.ShortName(snap.DefaultPlaybackName);
+        var mic = DeviceDisplay.ShortName(snap.DefaultMicName);
         var routed = snap.Apps.Count(a => a.HasRoute);
         return routed > 0
-            ? $"AudioRoute — 默认麦克风：{mic} · 播放 {routed} 路"
-            : $"AudioRoute — 默认麦克风：{mic}";
+            ? $"AudioRoute — 输出：{output} · 麦克风：{mic} · {routed} 路路由"
+            : $"AudioRoute — 输出：{output} · 麦克风：{mic}";
     }
 
     private void UpdateTrayTooltip()

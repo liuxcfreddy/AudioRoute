@@ -46,11 +46,14 @@ public partial class DevicesView : UserControl, IAudioRoutePage
                 Id = d.Id,
                 Name = d.Name,
                 Glyph = d.Glyph,
-                BadgeText = d.IsDefault ? "系统默认" : string.Empty,
+                BadgeText = d.IsDefault ? "系统默认输出" : string.Empty,
                 StateText = d.IsBluetooth && d.IsOnline ? d.StateText : (d.IsOnline ? "在线" : d.StateText),
                 IsHidden = d.IsHidden,
                 IsOnline = d.IsOnline,
                 IsDefault = d.IsDefault,
+                IsPlaybackDevice = true,
+                CanSetDefault = d.IsOnline && !d.IsDefault,
+                DefaultAutomationName = "设为系统默认输出：" + d.Name,
                 ToggleText = d.IsHidden ? "显示" : "隐藏",
                 ToggleAutomationName = (d.IsHidden ? "显示" : "隐藏") + "播放设备：" + d.Name,
                 ToolTip = d.IsHidden ? "重新在 AudioRoute 中显示此设备" : "在 AudioRoute 中隐藏此设备（不会影响 Windows 设备）"
@@ -124,6 +127,30 @@ public partial class DevicesView : UserControl, IAudioRoutePage
         }
     }
 
+    private async void SetDefault_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is not Button { Tag: string endpointId } button) return;
+        var device = _controller.Snapshot.PlaybackDevices.FirstOrDefault(d => string.Equals(d.Id, endpointId, StringComparison.OrdinalIgnoreCase));
+        if (device is null) return;
+        if (device.IsDefault)
+        {
+            ShowFeedback($"{device.Name} 已经是系统默认输出。");
+            return;
+        }
+
+        button.IsEnabled = false;
+        try
+        {
+            var result = await Task.Run(() => _controller.SetDefaultPlayback(endpointId));
+            ShowFeedback(result.Success ? result.Message + "。" : result.Message + (string.IsNullOrWhiteSpace(result.Detail) ? string.Empty : $"（{result.Detail}）"), warning: !result.Success);
+        }
+        finally
+        {
+            button.IsEnabled = true;
+            RefreshFromController();
+        }
+    }
+
     private void RefreshButton_Click(object sender, RoutedEventArgs e)
     {
         _controller.ReapplyAll();
@@ -143,15 +170,25 @@ public partial class DevicesView : UserControl, IAudioRoutePage
         }
     }
 
-    private void ShowFeedback(string message)
+    private void ShowFeedback(string message, bool warning = false)
     {
         FeedbackText.Text = message;
-        FeedbackBanner.Background = (Brush)FindResource("AR.SuccessSoft");
-        FeedbackBanner.BorderBrush = new SolidColorBrush(Color.FromArgb(0x44, 0x4A, 0xDE, 0x80));
+        if (warning)
+        {
+            FeedbackBanner.Background = (Brush)FindResource("AR.WarningSoft");
+            FeedbackBanner.BorderBrush = new SolidColorBrush(Color.FromArgb(0x44, 0xFB, 0xBF, 0x24));
+            FeedbackText.Foreground = (Brush)FindResource("AR.Warning");
+        }
+        else
+        {
+            FeedbackBanner.Background = (Brush)FindResource("AR.SuccessSoft");
+            FeedbackBanner.BorderBrush = new SolidColorBrush(Color.FromArgb(0x44, 0x4A, 0xDE, 0x80));
+            FeedbackText.Foreground = (Brush)FindResource("AR.Success");
+        }
+
         FeedbackBanner.BorderThickness = new Thickness(1);
-        FeedbackText.Foreground = (Brush)FindResource("AR.Success");
         FeedbackBanner.Visibility = Visibility.Visible;
-        _feedbackUntilUtc = DateTime.UtcNow.AddSeconds(4);
+        _feedbackUntilUtc = DateTime.UtcNow.AddSeconds(5);
         _feedbackTimer.Stop();
         _feedbackTimer.Start();
     }

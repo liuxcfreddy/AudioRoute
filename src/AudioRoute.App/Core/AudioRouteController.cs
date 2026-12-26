@@ -58,6 +58,9 @@ public sealed class AudioRouteController : IDisposable
     private List<EndpointRecord> _playbackEndpoints = new();
     private List<EndpointRecord> _captureEndpoints = new();
     private string? _defaultRenderId;
+    private string? _defaultRenderMultimediaId;
+    private string? _defaultRenderCommId;
+    private string? _defaultRenderCommName;
     private string? _defaultMicId;
     private string? _defaultMicName;
     private string? _defaultCommMicId;
@@ -124,7 +127,7 @@ public sealed class AudioRouteController : IDisposable
         _core.Changed += OnCoreAudioChanged;
 
         _log.Info("system", $"AudioRoute {typeof(AudioRouteController).Assembly.GetName().Version} starting; policy={_policy.StatusText}; defaultDevice={_defaults.StatusText}");
-        Record("INFO", "system", $"按应用播放端点接口：{_policy.StatusText}；默认麦克风切换：{_defaults.StatusText}");
+        Record("INFO", "system", $"按应用播放端点接口：{_policy.StatusText}；默认输出/麦克风切换：{_defaults.StatusText}");
 
         lock (_gate)
         {
@@ -251,8 +254,11 @@ public sealed class AudioRouteController : IDisposable
         _playbackEndpoints = _core.EnumerateEndpoints(AudioDeviceKind.Playback);
         _captureEndpoints = _core.EnumerateEndpoints(AudioDeviceKind.Microphone);
 
-        _defaultRenderId = _core.GetDefaultEndpoint(DataFlow.Render, Role.Console)?.Id;
-        _defaultPlaybackName = _core.GetDefaultEndpoint(DataFlow.Render, Role.Console)?.Name;
+        var defaultRender = _core.GetDefaultEndpoint(DataFlow.Render, Role.Console);
+        var defaultRenderMm = _core.GetDefaultEndpoint(DataFlow.Render, Role.Multimedia);
+        var defaultRenderComm = _core.GetDefaultEndpoint(DataFlow.Render, Role.Communications);
+        var newDefaultRenderId = defaultRender?.Id;
+        var newDefaultRenderName = defaultRender?.Name;
         var defaultMic = _core.GetDefaultEndpoint(DataFlow.Capture, Role.Console);
         var defaultComm = _core.GetDefaultEndpoint(DataFlow.Capture, Role.Communications);
         var newDefaultMicId = defaultMic?.Id;
@@ -260,6 +266,11 @@ public sealed class AudioRouteController : IDisposable
 
         if (_defaultsInitialized)
         {
+            if (!string.Equals(_defaultRenderId, newDefaultRenderId, StringComparison.OrdinalIgnoreCase))
+            {
+                Record("INFO", "audio.output", $"系统默认输出已变更为：{defaultRender?.Name ?? "(无)"}");
+            }
+
             if (!string.Equals(_defaultMicId, newDefaultMicId, StringComparison.OrdinalIgnoreCase))
             {
                 Record("INFO", "audio.mic", $"系统默认输入已变更为：{defaultMic?.Name ?? "(无)"}");
@@ -271,6 +282,11 @@ public sealed class AudioRouteController : IDisposable
             }
         }
 
+        _defaultRenderId = newDefaultRenderId;
+        _defaultPlaybackName = newDefaultRenderName;
+        _defaultRenderMultimediaId = defaultRenderMm?.Id;
+        _defaultRenderCommId = defaultRenderComm?.Id;
+        _defaultRenderCommName = defaultRenderComm?.Name;
         _defaultMicId = newDefaultMicId;
         _defaultMicName = defaultMic?.Name;
         _defaultCommMicId = newDefaultCommId;
@@ -552,6 +568,9 @@ public sealed class AudioRouteController : IDisposable
             Apps = apps,
             DefaultPlaybackId = _defaultRenderId,
             DefaultPlaybackName = _defaultPlaybackName,
+            DefaultPlaybackMultimediaId = _defaultRenderMultimediaId,
+            DefaultPlaybackCommId = _defaultRenderCommId,
+            DefaultPlaybackCommName = _defaultRenderCommName,
             DefaultMicId = _defaultMicId,
             DefaultMicName = _defaultMicName,
             DefaultCommMicId = _defaultCommMicId,
@@ -577,7 +596,9 @@ public sealed class AudioRouteController : IDisposable
             var isDefault = kind == AudioDeviceKind.Playback
                 ? string.Equals(e.Id, _defaultRenderId, StringComparison.OrdinalIgnoreCase)
                 : string.Equals(e.Id, _defaultMicId, StringComparison.OrdinalIgnoreCase);
-            var isDefaultComm = kind == AudioDeviceKind.Microphone && string.Equals(e.Id, _defaultCommMicId, StringComparison.OrdinalIgnoreCase);
+            var isDefaultComm = kind == AudioDeviceKind.Playback
+                ? string.Equals(e.Id, _defaultRenderCommId, StringComparison.OrdinalIgnoreCase)
+                : string.Equals(e.Id, _defaultCommMicId, StringComparison.OrdinalIgnoreCase);
             result.Add(new AudioDeviceItem
             {
                 Id = e.Id,
@@ -899,6 +920,46 @@ public sealed class AudioRouteController : IDisposable
             {
                 result = OperationResult.Fail($"未能把默认麦克风切换为 {device.Name}：{set.Message}", PolicyAdapter.FormatHResult(set.HResult));
                 Record("WARN", "audio.mic", $"切换默认麦克风失败：{device.Name}；{set.Message} [{PolicyAdapter.FormatHResult(set.HResult)}]");
+            }
+
+            RefreshLocked();
+        }
+
+        RaiseStateChanged();
+        return result;
+    }
+
+    public OperationResult SetDefaultPlayback(string endpointId)
+    {
+        OperationResult result;
+        lock (_gate)
+        {
+            var device = _playbackEndpoints.FirstOrDefault(d => string.Equals(d.Id, endpointId, StringComparison.OrdinalIgnoreCase));
+            if (device is null)
+            {
+                return OperationResult.Fail("未找到该播放设备。");
+            }
+
+            if (device.State != AudioEndpointState.Active)
+            {
+                return OperationResult.Fail($"{device.Name} 当前不可用（{DeviceStateText(device.State)}）。");
+            }
+
+            if (!_defaults.IsAvailable)
+            {
+                return OperationResult.Fail("默认设备切换接口不可用，请打开 Windows 声音设置手动切换。");
+            }
+
+            var set = _defaults.SetDefaultPlayback(device.Id);
+            if (set.Success)
+            {
+                result = OperationResult.Ok($"已将系统默认输出切换为 {device.Name}");
+                Record("INFO", "audio.output", $"已把 Windows 默认输出设为：{device.Name}（默认输出、默认多媒体输出与默认通信输出）");
+            }
+            else
+            {
+                result = OperationResult.Fail($"未能把默认输出切换为 {device.Name}：{set.Message}", PolicyAdapter.FormatHResult(set.HResult));
+                Record("WARN", "audio.output", $"切换默认输出失败：{device.Name}；{set.Message} [{PolicyAdapter.FormatHResult(set.HResult)}]");
             }
 
             RefreshLocked();

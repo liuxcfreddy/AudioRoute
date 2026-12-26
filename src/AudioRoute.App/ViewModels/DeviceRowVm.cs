@@ -13,6 +13,9 @@ public sealed class DeviceRowVm
     public bool IsHidden { get; init; }
     public bool IsOnline { get; init; }
     public bool IsDefault { get; init; }
+    public bool IsPlaybackDevice { get; init; }
+    public bool CanSetDefault { get; init; }
+    public string DefaultAutomationName { get; init; } = string.Empty;
     public bool ShowBadge => !string.IsNullOrEmpty(BadgeText);
     public bool ShowHiddenBadge => IsHidden;
 }

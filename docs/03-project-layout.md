@@ -12,7 +12,7 @@
 
 ## 2. 仓库目录结构（目标）
 
-当前实际结构（2026-12-26，已实现并通过 34 个单元测试）：
+当前实际结构（2026-12-26，v0.2.0，已实现并通过 37 个单元测试）：
 
 ```text
 Audio-Routing/
@@ -31,11 +31,11 @@ Audio-Routing/
 │  ├─ Models/
 │  │  ├─ ConfigModels.cs                # RoutesConfig / PlaybackRule / SceneConfig / UiConfig
 │  │  ├─ RuntimeModels.cs               # AudioDeviceItem / MicrophoneDeviceItem / AudioAppItem / AppSnapshot
-│  │  └─ DisplayFormatting.cs           # DeviceDisplay.ShortName（紧凑设备名）
+│  │  └─ DisplayFormatting.cs           # DeviceDisplay.ShortName + PlaybackOutputList.ForSwitcher（默认输出切换排序）
 │  ├─ Audio/CoreAudioService.cs         # NAudio：端点枚举、默认设备、会话句柄、峰值、通知客户端
 │  ├─ Routing/
 │  │  ├─ PolicyAdapter.cs               # 按应用播放端点：Pack/Unpack SWD ID、Set/Get/Clear/ClearAll
-│  │  └─ DefaultDeviceAdapter.cs        # IPolicyConfig：双 role 切换 + 回读（每次调用现场创建 RCW）
+│  │  └─ DefaultDeviceAdapter.cs        # IPolicyConfig：默认输出（eRender × 3 role）与默认麦克风（eCapture × 2 role）切换 + 回读（每次调用现场创建 RCW）
 │  ├─ Interop/
 │  │  ├─ AudioPolicyConfig.cs           # IAudioPolicyConfigFactory 原始 vtable（槽位 25/26/27）
 │  │  ├─ PolicyConfigClient.cs          # IPolicyConfig COM 互操作（SetDefaultEndpoint）
@@ -54,14 +54,14 @@ Audio-Routing/
 │  ├─ Themes/Theme.xaml · Controls.xaml # 自绘 Fluent 深色样式（无 WPF-UI）
 │  └─ Assets/app.ico                    # 多尺寸图标，同时复制到输出目录供托盘加载
 │
-├─ tests/AudioRoute.Tests/              # xUnit（34 个测试）
+├─ tests/AudioRoute.Tests/              # xUnit（37 个测试）
 │  ├─ FlyoutStateMachineTests.cs        # 快控小窗状态机
 │  ├─ StorageTests.cs                   # 原子写/备份恢复/损坏回退/配置归一化
-│  ├─ FormattingAndRoutingHelperTests.cs# 短名称/端点打包/路径/应用身份
+│  ├─ FormattingAndRoutingHelperTests.cs# 短名称/端点打包/路径/应用身份/默认输出切换排序
 │  └─ DiagnosticsExporterTests.cs       # 诊断包脱敏与无音频校验
 │
 ├─ tools/
-│  ├─ PolicyProbe/                      # list / app-output / default-mic / snapshot / capture / session-volume
+│  ├─ PolicyProbe/                      # list / app-output / default-output / default-mic / snapshot / capture / session-volume
 │  ├─ LoopbackTone/                     # 指定设备播放正弦测试音，用于端到端回环验证
 │  └─ scripts/_common.ps1 · bootstrap.ps1 · build.ps1 · test.ps1 · run.ps1 · publish.ps1 · clean.ps1 · make-icon.ps1
 │
@@ -270,7 +270,7 @@ D:\Apps\AudioRoute\                # 自己选的位置，示例
 | NAudio（`NAudio` 元包 3.4.0，解析到 `NAudio.Core/Wasapi/...` 3.4.0） | 中央版本锁定 3.4.0 | MIT | 端点枚举、默认设备读取、会话/音量/电平、通知客户端；P1 现代 WASAPI 与进程回环待用 |
 | CommunityToolkit.Mvvm | 8.4.2（已引用，当前代码以代码后置为主） | MIT | MVVM 基础（预留） |
 | Microsoft.Extensions.DependencyInjection | 10.0.16（已引用，当前由 App 手工组装） | MIT | 依赖注入（预留） |
-| xUnit / xunit.runner.visualstudio / Microsoft.NET.Test.Sdk | 2.9.3 / 3.1.5 / 18.13.0 | Apache-2.0 / Apache-2.0 / MIT | 单元测试（34 个） |
+| xUnit / xunit.runner.visualstudio / Microsoft.NET.Test.Sdk | 2.9.3 / 3.1.5 / 18.13.0 | Apache-2.0 / Apache-2.0 / MIT | 单元测试（37 个） |
 | **未使用** WPF-UI、H.NotifyIcon.Wpf、WinForms | — | — | 界面样式自绘；托盘为自封装 `Shell_NotifyIcon` |
 
 - 版本集中在 `Directory.Packages.props`，升级前先跑 `tools\scripts\test.ps1` 与探针回归。
@@ -295,7 +295,7 @@ D:\Apps\AudioRoute\                # 自己选的位置，示例
 | --- | --- | --- |
 | `tools\scripts\bootstrap.ps1` | 检查 .NET 10 SDK（自动寻找用户级目录）；缺则打印安装指引 | 控制台报告 |
 | `tools\scripts\build.ps1` | `dotnet build AudioRoute.sln -c Debug`（可 `-Configuration Release`） | 各项目 `bin\...` |
-| `tools\scripts\test.ps1` | `dotnet test AudioRoute.sln -c Debug`（34 个测试）；可 `-NoBuild` | 控制台报告 |
+| `tools\scripts\test.ps1` | `dotnet test AudioRoute.sln -c Debug`（37 个测试）；可 `-NoBuild` | 控制台报告 |
 | `tools\scripts\run.ps1` | 开发运行；`-Autostart` 静默自启、`-Page microphone` 指定页、`-ShowFlyout`、`-ExitOnly` | 启动调试版 |
 | `tools\scripts\publish.ps1` | `dotnet publish src\AudioRoute.App -c Release -r win-x64 --self-contained true -p:DebugType=None -o dist\AudioRoute`，复制 `THIRD_PARTY_NOTICES.txt` 与 `README.md`；`-FrameworkDependent` 可选 | `dist\AudioRoute\`（约 133 MB 自包含绿色目录） |
 | `tools\scripts\clean.ps1` | 删除 `dist/`、`artifacts/`（不动 `%LOCALAPPDATA%\AudioRoute`） | — |
@@ -303,14 +303,14 @@ D:\Apps\AudioRoute\                # 自己选的位置，示例
 
 - 日常使用：直接双击 `dist\AudioRoute\AudioRoute.exe`（或把整个 `dist\AudioRoute\` 复制到 `D:\Apps\AudioRoute\`）。首次启动在引导卡片里保留「开机自动启动」并点「开始使用」即可写入当前用户 `Run` 键；移动目录后重新开关一次。
 - 开发调试可用 `run.ps1`；数据目录可用 `AUDIOROUTE_DATA_DIR` 指到临时目录避免污染日常配置；`AUDIOROUTE_TEST_DISABLE_AUTOHIDE=1` 仅用于 UI 自动化测试（禁用失焦自动收回）。
-- 发布版默认数据目录为 `%LOCALAPPDATA%\AudioRoute`；本仓库 `dist\AudioRoute` 是 2026-12-26 构建的自包含版本（0.1.0）。
+- 发布版默认数据目录为 `%LOCALAPPDATA%\AudioRoute`；本仓库 `dist\AudioRoute` 是 2026-12-26 构建的自包含版本（0.2.0，含全局默认输出切换）。
 
 ### 8.3 测试
 
 | 层级 | 内容 | 何时跑 |
 | --- | --- | --- |
-| 单元测试 | 快控状态机；配置原子写/备份恢复/损坏回退/归一化；端点 ID 打包、短设备名、路径规范化、应用身份；诊断包脱敏与无音频校验 | 每次改动后、提交前 |
-| 探针（`tools/`） | `PolicyProbe list/app-output/default-mic/snapshot/capture/session-volume`；`LoopbackTone` 测声音是否真的到了目标端点（回环 RMS） | 改动路由/接口/音频代码后；Windows 大版本更新后 |
+| 单元测试（37 个） | 快控状态机（10）；配置原子写/备份恢复/损坏回退/归一化（13）；端点 ID 打包、短设备名、路径规范化、应用身份、默认输出切换排序 `PlaybackOutputList.ForSwitcher`（13）；诊断包脱敏与无音频校验（1） | 每次改动后、提交前 |
+| 探针（`tools/`） | `PolicyProbe list/app-output/default-output/default-mic/snapshot/capture/session-volume`；`LoopbackTone` 测声音是否真的到了目标端点（回环 RMS） | 改动路由/接口/音频代码后；Windows 大版本更新后 |
 | 手工 + UI Automation | 按 [01 §12](01-product-and-ux.md#12-验收标准p0) 的 25 条逐项验证，实际结果见 [docs/testing/manual-checklist.md](testing/manual-checklist.md) | 每个里程碑与改动核心路径后 |
 
 - 不需要 GitHub Actions / CI；本地 `tools\scripts\test.ps1` 足够。
@@ -318,8 +318,8 @@ D:\Apps\AudioRoute\                # 自己选的位置，示例
 
 ### 8.4 版本与 CHANGELOG
 
-- 简单 SemVer：当前 `0.1.0`；版本号来源 `Directory.Build.props` 的 `<Version>`。
-- `CHANGELOG.md` 记录每次自用版本改动（0.1.0 已记录）。
+- 简单 SemVer：当前 `0.2.0`；版本号来源 `Directory.Build.props` 的 `<Version>`（主窗口侧栏、设置页与诊断版本号均动态读取程序集版本）。
+- `CHANGELOG.md` 记录每次自用版本改动（0.1.0、0.2.0 已记录）。
 - 无安装包、无签名、无 CI 发布流水线；`dist/` 不入库，源码已用 Git 提交。
 
 ---
@@ -337,8 +337,8 @@ D:\Apps\AudioRoute\                # 自己选的位置，示例
 | 路径 | 状态 |
 | --- | --- |
 | `README.md`、`docs/01..04`、`docs/testing/manual-checklist.md`、`docs/screenshots/` | 已完成并按实现更新 |
-| `src/`、`tests/`、`tools/`、`THIRD_PARTY_NOTICES.txt`、`CHANGELOG.md` | 已创建；`dotnet build` 0 警告 0 错误，34 个单元测试通过 |
-| `dist/AudioRoute/` | 已发布自包含绿色版（0.1.0，约 133 MB），已实测可独立运行 |
+| `src/`、`tests/`、`tools/`、`THIRD_PARTY_NOTICES.txt`、`CHANGELOG.md` | 已创建；`dotnet build` 0 警告 0 错误，37 个单元测试通过 |
+| `dist/AudioRoute/` | 已发布自包含绿色版（0.2.0，约 133 MB），已实测可独立运行 |
 | Git 仓库 | 已初始化并提交源码（`dist/`、`artifacts/`、`bin/`、`obj/` 已被 `.gitignore` 忽略） |
 | .NET 10 SDK | 已用户级安装 10.0.405（`C:\Users\liuxc\.dotnet`） |
 | VB-CABLE / 虚拟声卡 / 驱动 | **不需要** |

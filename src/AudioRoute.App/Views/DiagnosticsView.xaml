@@ -40,13 +40,21 @@
                             <StackPanel>
                                 <StackPanel Orientation="Horizontal">
                                     <Ellipse x:Name="MicSwitchDot" Width="8" Height="8" VerticalAlignment="Center" Margin="0,0,8,0" />
-                                    <TextBlock Text="默认麦克风切换" FontSize="12.5" FontWeight="SemiBold" />
+                                    <TextBlock Text="默认输出 / 麦克风切换" FontSize="12.5" FontWeight="SemiBold" />
                                 </StackPanel>
                                 <TextBlock x:Name="MicSwitchDetail" Text="—" FontSize="12" Foreground="{DynamicResource AR.Text.Secondary}" Margin="0,7,0,0" TextWrapping="Wrap" />
                             </StackPanel>
                         </Border>
                     </Grid>
                     <Grid Margin="0,12,0,0">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Text="当前默认输出" FontSize="12" Foreground="{DynamicResource AR.Text.Secondary}" VerticalAlignment="Center" />
+                        <TextBlock x:Name="DefaultOutputDetail" Grid.Column="1" Text="—" FontSize="12" Foreground="{DynamicResource AR.Text.Primary}" Margin="12,0,0,0" TextTrimming="CharacterEllipsis" />
+                    </Grid>
+                    <Grid Margin="0,8,0,0">
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="Auto" />
                             <ColumnDefinition Width="*" />
@@ -73,7 +81,7 @@
                         <StackPanel>
                             <TextBlock FontSize="12" Foreground="{DynamicResource AR.Text.Secondary}" TextWrapping="Wrap" LineHeight="19">
                                 <Run Text="「还原所有系统修改」会清除所有已保存的播放路由，并清除 Windows 中按应用保存的输出端点覆盖（包括可能由系统音量合成器手动设置过的按应用输出）。" />
-                                <Run Text=" 它不会修改系统默认麦克风。" FontWeight="SemiBold" Foreground="{DynamicResource AR.Text.Primary}" />
+                                <Run Text=" 它不会修改系统默认输出与默认麦克风。" FontWeight="SemiBold" Foreground="{DynamicResource AR.Text.Primary}" />
                             </TextBlock>
                         </StackPanel>
                     </Border>

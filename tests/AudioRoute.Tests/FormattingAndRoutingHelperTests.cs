@@ -54,4 +54,51 @@ public class FormattingAndRoutingHelperTests
         Assert.False(a.SameAs(c));
         Assert.False(a.SameAs(null));
     }
+
+    [Fact]
+    public void PlaybackOutputList_ForSwitcher_PutsCurrentDefaultFirstAndKeepsHiddenDefault()
+    {
+        var devices = new[]
+        {
+            new AudioDeviceItem { Id = "a", Name = "ZJBL", State = AudioEndpointState.Active },
+            new AudioDeviceItem { Id = "b", Name = "Q27G2SD", State = AudioEndpointState.Active },
+            new AudioDeviceItem { Id = "c", Name = "USB Headset", State = AudioEndpointState.Active },
+            new AudioDeviceItem { Id = "d", Name = "Hidden Default", IsHidden = true, IsDefault = true, State = AudioEndpointState.Active },
+            new AudioDeviceItem { Id = "e", Name = "Disabled Speaker", State = AudioEndpointState.Disabled },
+            new AudioDeviceItem { Id = "f", Name = "Hidden Speaker", IsHidden = true, State = AudioEndpointState.Active }
+        };
+
+        var ordered = PlaybackOutputList.ForSwitcher(devices);
+
+        Assert.Equal(new[] { "d", "b", "c", "a" }, ordered.Select(d => d.Id).ToArray());
+    }
+
+    [Fact]
+    public void PlaybackOutputList_ForSwitcher_IncludesOfflineDefaultSoCurrentOutputRemainsVisible()
+    {
+        var devices = new[]
+        {
+            new AudioDeviceItem { Id = "old-default", Name = "Bluetooth Buds", IsDefault = true, State = AudioEndpointState.Unplugged },
+            new AudioDeviceItem { Id = "speaker", Name = "Speakers", State = AudioEndpointState.Active }
+        };
+
+        var ordered = PlaybackOutputList.ForSwitcher(devices);
+
+        Assert.Equal(2, ordered.Count);
+        Assert.Equal("old-default", ordered[0].Id);
+        Assert.False(ordered[0].IsOnline);
+        Assert.Equal("speaker", ordered[1].Id);
+    }
+
+    [Fact]
+    public void PlaybackOutputList_ForSwitcher_EmptyWhenOnlyHiddenOrOfflineNonDefaults()
+    {
+        var devices = new[]
+        {
+            new AudioDeviceItem { Id = "h", Name = "Hidden", IsHidden = true, State = AudioEndpointState.Active },
+            new AudioDeviceItem { Id = "u", Name = "Unplugged", State = AudioEndpointState.Unplugged }
+        };
+
+        Assert.Empty(PlaybackOutputList.ForSwitcher(devices));
+    }
 }

@@ -132,6 +132,9 @@ public sealed class AppSnapshot
 
     public string? DefaultPlaybackId { get; init; }
     public string? DefaultPlaybackName { get; init; }
+    public string? DefaultPlaybackMultimediaId { get; init; }
+    public string? DefaultPlaybackCommId { get; init; }
+    public string? DefaultPlaybackCommName { get; init; }
     public string? DefaultMicId { get; init; }
     public string? DefaultMicName { get; init; }
     public string? DefaultCommMicId { get; init; }

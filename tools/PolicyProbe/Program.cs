@@ -40,6 +40,8 @@ internal static class Program
                     return AppOutput(args, policy);
                 case "default-mic":
                     return DefaultMic(args, core, defaults);
+                case "default-output":
+                    return DefaultOutput(args, core, defaults);
                 case "snapshot":
                     return Snapshot(args);
                 case "capture":
@@ -77,6 +79,10 @@ internal static class Program
               default-mic --set-name <substring> | --set <endpointId>
                   读取或设置 Windows 默认输入与默认通信输入（eCapture）。
 
+              default-output
+              default-output --set-name <substring> | --set <endpointId>
+                  读取或设置 Windows 默认输出、默认多媒体输出与默认通信输出（eRender，eConsole/eMultimedia/eCommunications）。
+
               snapshot [--seconds 3]
                   用临时数据目录运行 AudioRouteController 并打印设备/应用/路由快照。
 
@@ -111,11 +117,47 @@ internal static class Program
         var console = core.GetDefaultEndpoint(NAudio.CoreAudioApi.DataFlow.Capture, NAudio.CoreAudioApi.Role.Console);
         var comm = core.GetDefaultEndpoint(NAudio.CoreAudioApi.DataFlow.Capture, NAudio.CoreAudioApi.Role.Communications);
         var render = core.GetDefaultEndpoint(NAudio.CoreAudioApi.DataFlow.Render, NAudio.CoreAudioApi.Role.Console);
+        var renderMm = core.GetDefaultEndpoint(NAudio.CoreAudioApi.DataFlow.Render, NAudio.CoreAudioApi.Role.Multimedia);
+        var renderComm = core.GetDefaultEndpoint(NAudio.CoreAudioApi.DataFlow.Render, NAudio.CoreAudioApi.Role.Communications);
         Console.WriteLine();
         Console.WriteLine("== 当前默认设备 ==");
-        Console.WriteLine($"  默认输入:     {console?.Name ?? "(无)"}  id={console?.Id ?? "-"}");
-        Console.WriteLine($"  默认通信输入: {comm?.Name ?? "(无)"}  id={comm?.Id ?? "-"}");
-        Console.WriteLine($"  默认播放:     {render?.Name ?? "(无)"}  id={render?.Id ?? "-"}");
+        Console.WriteLine($"  默认输入:         {console?.Name ?? "(无)"}  id={console?.Id ?? "-"}");
+        Console.WriteLine($"  默认通信输入:     {comm?.Name ?? "(无)"}  id={comm?.Id ?? "-"}");
+        Console.WriteLine($"  默认输出:         {render?.Name ?? "(无)"}  id={render?.Id ?? "-"}");
+        Console.WriteLine($"  默认多媒体输出:   {renderMm?.Name ?? "(无)"}  id={renderMm?.Id ?? "-"}");
+        Console.WriteLine($"  默认通信输出:     {renderComm?.Name ?? "(无)"}  id={renderComm?.Id ?? "-"}");
+    }
+
+    private static int DefaultOutput(string[] args, CoreAudioService core, DefaultDeviceAdapter defaults)
+    {
+        Console.WriteLine($"DefaultDeviceAdapter: {defaults.StatusText}");
+        PrintDefaults(core);
+
+        var setName = GetArg(args, "--set-name");
+        var setId = GetArg(args, "--set");
+        if (setName is null && setId is null) return 0;
+
+        if (setId is null)
+        {
+            var matches = core.EnumerateEndpoints(AudioDeviceKind.Playback)
+                .Where(d => d.State == AudioEndpointState.Active)
+                .Where(d => d.Name.Contains(setName!, StringComparison.OrdinalIgnoreCase) || d.Id.Contains(setName!, StringComparison.OrdinalIgnoreCase))
+                .ToList();
+            if (matches.Count != 1)
+            {
+                Console.Error.WriteLine($"--set-name '{setName}' 匹配到 {matches.Count} 个在线播放端点，请写得更精确：");
+                foreach (var m in matches) Console.Error.WriteLine($"  {m.Name}  id={m.Id}");
+                return 3;
+            }
+
+            setId = matches[0].Id;
+            Console.WriteLine($"匹配端点: {matches[0].Name}  id={setId}");
+        }
+
+        var set = defaults.SetDefaultPlayback(setId);
+        Console.WriteLine($"set-output => success={set.Success} hr=0x{set.HResult:X8} console={set.ConsoleOk} multimedia={set.MultimediaOk} comm={set.CommunicationsOk} msg={set.Message}");
+        PrintDefaults(core);
+        return set.Success ? 0 : 1;
     }
 
     private static int AppOutput(string[] args, PolicyAdapter policy)

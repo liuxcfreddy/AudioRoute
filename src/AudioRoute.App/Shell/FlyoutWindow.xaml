@@ -47,6 +47,33 @@
                 </Setter.Value>
             </Setter>
         </Style>
+        <Style x:Key="FlyoutDefaultOutputButtonStyle" TargetType="{x:Type Button}">
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+            <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="{x:Type Button}">
+                        <Border x:Name="Root" CornerRadius="10" Padding="11,8" Background="#0AFFFFFF"
+                                BorderBrush="{DynamicResource AR.Divider}" BorderThickness="1">
+                            <ContentPresenter VerticalAlignment="Center" />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Root" Property="Background" Value="{DynamicResource AR.AccentSoft}" />
+                                <Setter TargetName="Root" Property="BorderBrush" Value="{DynamicResource AR.Accent}" />
+                            </Trigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter TargetName="Root" Property="Opacity" Value="0.8" />
+                            </Trigger>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter TargetName="Root" Property="Opacity" Value="0.45" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
     </Window.Resources>
 
     <Grid x:Name="OuterGrid" Margin="14">
@@ -104,19 +131,53 @@
 
                     <!-- Content -->
                     <Grid Grid.Row="4">
-                        <ScrollViewer x:Name="PlaybackScroll" MaxHeight="470" VerticalScrollBarVisibility="Auto"
-                                      HorizontalScrollBarVisibility="Disabled" Focusable="False">
-                            <StackPanel x:Name="PlaybackItemsPanel" />
-                        </ScrollViewer>
+                        <Grid x:Name="PlaybackTabPanel">
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="*" />
+                            </Grid.RowDefinitions>
 
-                        <StackPanel x:Name="PlaybackEmptyPanel" Visibility="Collapsed" Margin="6,18,6,14" HorizontalAlignment="Center">
-                            <TextBlock Text="&#xE8D6;" FontFamily="{StaticResource AR.Font.Icon}" FontSize="28"
-                                       Foreground="{DynamicResource AR.Text.Tertiary}" HorizontalAlignment="Center" />
-                            <TextBlock Text="当前没有应用在播放声音" FontSize="14" FontWeight="SemiBold" Margin="0,10,0,0" HorizontalAlignment="Center" />
-                            <TextBlock Text="应用开始发声后会自动出现在这里。" FontSize="12" Foreground="{DynamicResource AR.Text.Secondary}"
-                                       Margin="0,5,0,12" HorizontalAlignment="Center" />
-                            <Button Style="{StaticResource AR.Button.Secondary}" Content="打开完整控制台" Click="OpenConsoleButton_Click" HorizontalAlignment="Center" />
-                        </StackPanel>
+                            <!-- Global default output switcher -->
+                            <Button x:Name="DefaultOutputButton" Grid.Row="0" Style="{StaticResource FlyoutDefaultOutputButtonStyle}"
+                                    Click="DefaultOutputButton_Click" Margin="0,0,0,8"
+                                    AutomationProperties.Name="切换系统默认输出">
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="28" />
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock x:Name="DefaultOutputGlyph" Grid.Column="0" Text="&#xE767;"
+                                               FontFamily="{StaticResource AR.Font.Icon}" FontSize="15"
+                                               Foreground="{DynamicResource AR.Accent}" VerticalAlignment="Center" />
+                                    <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                        <TextBlock Text="系统默认输出" FontSize="10.5" Foreground="{DynamicResource AR.Text.Tertiary}" />
+                                        <TextBlock x:Name="DefaultOutputName" Text="—" FontSize="13.5" FontWeight="SemiBold"
+                                                   Foreground="{DynamicResource AR.Text.Primary}" TextTrimming="CharacterEllipsis" Margin="0,1,0,0" />
+                                    </StackPanel>
+                                    <Border Grid.Column="2" CornerRadius="8" Padding="9,4" Background="{DynamicResource AR.AccentSoft}"
+                                            VerticalAlignment="Center" Margin="8,0,0,0">
+                                        <TextBlock Text="切换" FontSize="11.5" FontWeight="SemiBold" Foreground="{DynamicResource AR.Accent}" />
+                                    </Border>
+                                </Grid>
+                            </Button>
+
+                            <Grid Grid.Row="1">
+                                <ScrollViewer x:Name="PlaybackScroll" MaxHeight="420" VerticalScrollBarVisibility="Auto"
+                                              HorizontalScrollBarVisibility="Disabled" Focusable="False">
+                                    <StackPanel x:Name="PlaybackItemsPanel" />
+                                </ScrollViewer>
+
+                                <StackPanel x:Name="PlaybackEmptyPanel" Visibility="Collapsed" Margin="6,14,6,10" HorizontalAlignment="Center">
+                                    <TextBlock Text="&#xE8D6;" FontFamily="{StaticResource AR.Font.Icon}" FontSize="28"
+                                               Foreground="{DynamicResource AR.Text.Tertiary}" HorizontalAlignment="Center" />
+                                    <TextBlock Text="当前没有应用在播放声音" FontSize="14" FontWeight="SemiBold" Margin="0,10,0,0" HorizontalAlignment="Center" />
+                                    <TextBlock Text="应用开始发声后会自动出现在这里。" FontSize="12" Foreground="{DynamicResource AR.Text.Secondary}"
+                                               Margin="0,5,0,12" HorizontalAlignment="Center" />
+                                    <Button Style="{StaticResource AR.Button.Secondary}" Content="打开完整控制台" Click="OpenConsoleButton_Click" HorizontalAlignment="Center" />
+                                </StackPanel>
+                            </Grid>
+                        </Grid>
 
                         <ScrollViewer x:Name="MicrophoneScroll" MaxHeight="470" VerticalScrollBarVisibility="Auto"
                                       HorizontalScrollBarVisibility="Disabled" Visibility="Collapsed" Focusable="False">

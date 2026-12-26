@@ -34,6 +34,8 @@ public partial class MainWindow : Window
     {
         _controller = controller;
         InitializeComponent();
+        var version = typeof(MainWindow).Assembly.GetName().Version;
+        if (version is not null) SidebarVersionText.Text = $"v{version.Major}.{version.Minor}.{version.Build} · 本机自用";
 
         _pages["playback"] = new PlaybackRoutesView(controller);
         _pages["microphone"] = new MicrophoneView(controller);
@@ -205,7 +207,7 @@ public partial class MainWindow : Window
         else if (!snap.DefaultDeviceAvailable)
         {
             HeaderStatusDot.Fill = (Brush)FindResource("AR.Warning");
-            HeaderStatusText.Text = "默认麦克风切换不可用";
+            HeaderStatusText.Text = "默认输出/麦克风切换不可用";
             HeaderStatusText.Foreground = (Brush)FindResource("AR.Warning");
         }
         else
@@ -215,6 +217,13 @@ public partial class MainWindow : Window
             HeaderStatusText.Foreground = (Brush)FindResource("AR.Text.Secondary");
         }
 
+        SidebarOutputText.Text = string.IsNullOrWhiteSpace(snap.DefaultPlaybackName) ? "未检测到默认输出" : DeviceDisplay.ShortName(snap.DefaultPlaybackName);
+        SidebarOutputText.ToolTip = snap.DefaultPlaybackName ?? "未检测到默认输出";
+        SidebarOutputText.Foreground = snap.PlaybackDevices.Any(d => d.IsDefault && d.IsOnline)
+            ? (Brush)FindResource("AR.Text.Secondary")
+            : (Brush)FindResource("AR.Warning");
+        SidebarOutputButton.ToolTip = "当前系统默认输出：" + (snap.DefaultPlaybackName ?? "无") + "\n点击打开播放路由页切换默认输出";
+
         SidebarMicText.Text = string.IsNullOrWhiteSpace(snap.DefaultMicName) ? "未检测到默认麦克风" : DeviceDisplay.ShortName(snap.DefaultMicName);
         SidebarMicText.ToolTip = snap.DefaultMicName ?? "未检测到默认麦克风";
         SidebarMicText.Foreground = snap.CaptureDevices.Any(c => c.IsDefault && c.IsOnline)
@@ -222,6 +231,8 @@ public partial class MainWindow : Window
             : (Brush)FindResource("AR.Warning");
         SidebarMicButton.ToolTip = "当前系统默认麦克风：" + (snap.DefaultMicName ?? "无") + "\n点击打开麦克风页";
     }
+
+    private void SidebarOutput_Click(object sender, RoutedEventArgs e) => NavigateTo("playback");
 
     private void Nav_Click(object sender, RoutedEventArgs e)
     {

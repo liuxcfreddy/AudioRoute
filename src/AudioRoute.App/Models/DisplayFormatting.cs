@@ -29,3 +29,21 @@ public static class DeviceDisplay
         return string.IsNullOrWhiteSpace(s) ? name.Trim() : s.Trim();
     }
 }
+
+/// <summary>Ordering shared by every global default-output switcher (flyout, matrix strip, tray menu).</summary>
+public static class PlaybackOutputList
+{
+    /// <summary>
+    /// Online, non-hidden playback devices plus the current default (even if it is hidden or offline),
+    /// with the current default first so every switcher shows where sound goes right now.
+    /// </summary>
+    public static List<AudioDeviceItem> ForSwitcher(IEnumerable<AudioDeviceItem> devices)
+    {
+        return devices
+            .Where(d => d.IsDefault || (d.IsOnline && !d.IsHidden))
+            .OrderByDescending(d => d.IsDefault)
+            .ThenByDescending(d => d.IsOnline)
+            .ThenBy(d => d.Name, StringComparer.CurrentCultureIgnoreCase)
+            .ToList();
+    }
+}

@@ -46,9 +46,16 @@ public partial class DiagnosticsView : UserControl, IAudioRoutePage
 
         MicSwitchDot.Fill = snap.DefaultDeviceAvailable ? success : warning;
         MicSwitchDetail.Text = snap.DefaultDeviceAvailable
-            ? $"可用（{snap.DefaultDeviceStatusText}）· 用于麦克风页与快控小窗的默认输入切换。"
+            ? $"可用（{snap.DefaultDeviceStatusText}）· 用于全局切换默认输出与默认麦克风（主窗口、快控小窗、托盘菜单）。"
             : $"不可用（{snap.DefaultDeviceStatusText}）· 请使用 Windows 声音设置手动切换。";
         MicSwitchDetail.Foreground = snap.DefaultDeviceAvailable ? (Brush)FindResource("AR.Text.Secondary") : warning;
+
+        var outputSame = string.Equals(snap.DefaultPlaybackId, snap.DefaultPlaybackCommId, StringComparison.OrdinalIgnoreCase)
+                         && string.Equals(snap.DefaultPlaybackId, snap.DefaultPlaybackMultimediaId, StringComparison.OrdinalIgnoreCase);
+        var outputDevice = snap.PlaybackDevices.FirstOrDefault(d => string.Equals(d.Id, snap.DefaultPlaybackId, StringComparison.OrdinalIgnoreCase));
+        var outputState = outputDevice is null ? string.Empty : (outputDevice.IsOnline ? " · 在线" : $" · {outputDevice.StateText}");
+        DefaultOutputDetail.Text = (snap.DefaultPlaybackName ?? "无") + outputState + (outputSame ? "（默认输出、默认多媒体输出与默认通信输出）" : "（部分角色与其他输出设备不同）");
+        DefaultOutputDetail.ToolTip = DefaultOutputDetail.Text;
 
         DefaultMicDetail.Text = string.Equals(snap.DefaultMicId, snap.DefaultCommMicId, StringComparison.OrdinalIgnoreCase)
             ? $"{snap.DefaultMicName ?? "无"}（默认输入与默认通信输入）"

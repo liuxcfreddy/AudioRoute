@@ -52,6 +52,7 @@ public partial class PlaybackRoutesView : UserControl, IAudioRoutePage
     private List<AudioDeviceItem> _devices = new();
     private AppSnapshot _snapshot = AppSnapshot.Empty;
     private string _signature = string.Empty;
+    private string _outputPillsSignature = string.Empty;
     private string? _transientError;
 
     public PlaybackRoutesView(AudioRouteController controller)
@@ -77,6 +78,7 @@ public partial class PlaybackRoutesView : UserControl, IAudioRoutePage
         var snap = _controller.Snapshot;
         _snapshot = snap;
         UpdateBanners(snap);
+        RefreshDefaultOutput(snap);
 
         var devices = snap.PlaybackDevices
             .Where(d => !d.IsHidden && d.IsOnline)
@@ -136,8 +138,101 @@ public partial class PlaybackRoutesView : UserControl, IAudioRoutePage
 
     private static string BuildSignature(List<AudioDeviceItem> devices, List<AudioAppItem> apps, double deviceWidth)
     {
-        return string.Join("|", devices.Select(d => d.Id)) + "@" + ((int)Math.Round(deviceWidth))
+        return string.Join("|", devices.Select(d => d.Id + (d.IsDefault ? "*" : string.Empty))) + "@" + ((int)Math.Round(deviceWidth))
                + "##" + string.Join("|", apps.Select(a => a.Key + ":" + a.IsRunning));
+    }
+
+    private void RefreshDefaultOutput(AppSnapshot snap)
+    {
+        var currentName = string.IsNullOrWhiteSpace(snap.DefaultPlaybackName) ? "无" : DeviceDisplay.ShortName(snap.DefaultPlaybackName);
+        var currentDevice = snap.PlaybackDevices.FirstOrDefault(d => string.Equals(d.Id, snap.DefaultPlaybackId, StringComparison.OrdinalIgnoreCase));
+        DefaultOutputBadgeText.Text = currentDevice?.IsBluetooth == true ? $"{currentName} · 蓝牙" : currentName;
+        DefaultOutputBadge.ToolTip = string.IsNullOrWhiteSpace(snap.DefaultPlaybackName) ? "当前没有检测到默认输出设备" : snap.DefaultPlaybackName;
+        DefaultOutputBadge.Background = currentDevice?.IsOnline == true
+            ? new SolidColorBrush(Color.FromArgb(38, 76, 194, 255))
+            : (Brush)FindResource("AR.WarningSoft");
+
+        var outputs = PlaybackOutputList.ForSwitcher(snap.PlaybackDevices);
+        var signature = string.Join("|", outputs.Select(d => d.Id + ":" + (d.IsOnline ? "1" : "0") + (d.IsDefault ? "*" : string.Empty)))
+                        + ":" + snap.DefaultDeviceAvailable + ":" + snap.DefaultPlaybackId;
+        if (string.Equals(signature, _outputPillsSignature, StringComparison.Ordinal)) return;
+        _outputPillsSignature = signature;
+
+        DefaultOutputPanel.Children.Clear();
+        foreach (var device in outputs)
+        {
+            DefaultOutputPanel.Children.Add(CreateOutputPill(device, snap.DefaultDeviceAvailable));
+        }
+    }
+
+    private Button CreateOutputPill(AudioDeviceItem device, bool serviceAvailable)
+    {
+        var isCurrent = device.IsDefault;
+        var btn = new Button
+        {
+            Style = (Style)FindResource("OutputPillButtonStyle"),
+            Tag = device.Id,
+            IsEnabled = isCurrent || (device.IsOnline && serviceAvailable),
+            Cursor = isCurrent ? Cursors.Arrow : Cursors.Hand,
+            ToolTip = !device.IsOnline
+                ? $"{device.Name}（{device.StateText}，不可用）"
+                : isCurrent
+                    ? $"{device.Name}\n当前系统默认输出"
+                    : $"{device.Name}\n点击设为系统默认输出（同时设置默认输出、默认多媒体输出与默认通信输出）"
+        };
+
+        if (isCurrent)
+        {
+            btn.Background = Res("AR.AccentSoft");
+            btn.BorderBrush = Res("AR.Accent");
+            btn.Foreground = Res("AR.Accent");
+            btn.FontWeight = FontWeights.SemiBold;
+        }
+
+        var stack = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
+        stack.Children.Add(new TextBlock
+        {
+            Text = isCurrent ? "\uE73E" : device.Glyph,
+            FontFamily = (FontFamily)FindResource("AR.Font.Icon"),
+            FontSize = 12,
+            Foreground = isCurrent ? Res("AR.Accent") : Res("AR.Text.Secondary"),
+            VerticalAlignment = VerticalAlignment.Center,
+            Margin = new Thickness(0, 0, 6, 0)
+        });
+        stack.Children.Add(new TextBlock
+        {
+            Text = DeviceDisplay.ShortName(device.Name),
+            FontSize = 12,
+            FontWeight = isCurrent ? FontWeights.SemiBold : FontWeights.Normal,
+            Foreground = isCurrent ? Res("AR.Accent") : (device.IsOnline ? Res("AR.Text.Secondary") : Res("AR.Text.Tertiary")),
+            VerticalAlignment = VerticalAlignment.Center
+        });
+        btn.Content = stack;
+        System.Windows.Automation.AutomationProperties.SetName(btn,
+            isCurrent ? $"系统默认输出（当前）：{device.Name}" : $"设为系统默认输出：{device.Name}");
+
+        if (!isCurrent)
+        {
+            btn.Click += async (_, _) =>
+            {
+                btn.IsEnabled = false;
+                try
+                {
+                    var result = await Task.Run(() => _controller.SetDefaultPlayback(device.Id));
+                    _transientError = result.Success ? null : result.Message;
+                }
+                catch (Exception ex)
+                {
+                    _transientError = "切换默认输出时出错：" + ex.Message;
+                }
+                finally
+                {
+                    RefreshFromController();
+                }
+            };
+        }
+
+        return btn;
     }
 
     private void UpdateBanners(AppSnapshot snap)
@@ -222,7 +317,7 @@ public partial class PlaybackRoutesView : UserControl, IAudioRoutePage
                     CornerRadius = new CornerRadius(8),
                     Padding = new Thickness(7, 2, 7, 2),
                     Background = new SolidColorBrush(Color.FromArgb(34, 76, 194, 255)),
-                    Child = new TextBlock { Text = "系统默认", FontSize = 10, FontWeight = FontWeights.SemiBold, Foreground = Res("AR.Accent") }
+                    Child = new TextBlock { Text = "默认输出", FontSize = 10, FontWeight = FontWeights.SemiBold, Foreground = Res("AR.Accent") }
                 });
             }
             else

@@ -24,6 +24,9 @@ public partial class FlyoutWindow : Window
     private AppSnapshot _snapshot = AppSnapshot.Empty;
     private string _activeTab = "playback";
     private string? _pickerAppKey;
+    private string _pickerMode = PickerModeApp;
+    private const string PickerModeApp = "app";
+    private const string PickerModeDefaultOutput = "default-output";
     private string? _footerOverride;
     private bool _footerOverrideWarning;
     private DateTime _footerOverrideUntilUtc;
@@ -135,11 +138,28 @@ public partial class FlyoutWindow : Window
     public void RefreshFromController()
     {
         _snapshot = _controller.Snapshot;
+        RefreshDefaultOutput();
         RefreshPlaybackRows();
         RefreshMicrophoneRows();
         RefreshFooter();
         SetTabVisuals();
         UpdatePeaks();
+    }
+
+    private void RefreshDefaultOutput()
+    {
+        var name = _snapshot.DefaultPlaybackName;
+        var defaultDevice = _snapshot.PlaybackDevices.FirstOrDefault(d => string.Equals(d.Id, _snapshot.DefaultPlaybackId, StringComparison.OrdinalIgnoreCase));
+        DefaultOutputName.Text = string.IsNullOrWhiteSpace(name) ? "未检测到默认输出" : DeviceDisplay.ShortName(name);
+        DefaultOutputName.ToolTip = name;
+        DefaultOutputGlyph.Text = defaultDevice?.Glyph ?? "\uE767";
+        var hasChoices = _snapshot.PlaybackDevices.Any(d => d.IsDefault || (d.IsOnline && !d.IsHidden));
+        DefaultOutputButton.IsEnabled = _snapshot.DefaultDeviceAvailable && hasChoices;
+        DefaultOutputButton.ToolTip = string.IsNullOrWhiteSpace(name)
+            ? "当前没有检测到系统默认输出设备"
+            : $"当前系统默认输出：{name}\n点击切换默认输出设备（对所有跟随系统默认输出的应用立即生效）";
+        System.Windows.Automation.AutomationProperties.SetName(DefaultOutputButton,
+            "切换系统默认输出：当前 " + (string.IsNullOrWhiteSpace(name) ? "无" : DeviceDisplay.ShortName(name)));
     }
 
     private void RefreshPlaybackRows()
@@ -386,10 +406,10 @@ public partial class FlyoutWindow : Window
             return;
         }
 
+        _pickerMode = PickerModeApp;
         _pickerAppKey = appKey;
         PickerTitle.Text = "选择输出设备";
         PickerSubtitle.Text = app.DisplayName;
-        PickerItemsPanel.Children.Clear();
 
         var devices = _snapshot.PlaybackDevices
             .Where(d => !d.IsHidden && d.IsOnline)
@@ -397,7 +417,43 @@ public partial class FlyoutWindow : Window
             .ThenByDescending(d => d.IsDefault)
             .ThenBy(d => d.Name, StringComparer.CurrentCultureIgnoreCase)
             .ToList();
+        PopulatePicker(devices, d => string.Equals(d.Id, app.PrimaryEndpointId, StringComparison.OrdinalIgnoreCase), "把输出设为：", showDefaultBadge: true);
+        OpenOverlay();
+    }
 
+    private void OpenDefaultOutputPicker()
+    {
+        if (!_snapshot.DefaultDeviceAvailable)
+        {
+            ShowFooterMessage("默认设备切换接口不可用，请打开 Windows 声音设置手动切换", true, 5);
+            return;
+        }
+
+        var devices = PlaybackOutputList.ForSwitcher(_snapshot.PlaybackDevices);
+        if (devices.Count == 0)
+        {
+            ShowFooterMessage("没有可用的播放设备", true, 4);
+            return;
+        }
+
+        _pickerMode = PickerModeDefaultOutput;
+        _pickerAppKey = null;
+        PickerTitle.Text = "切换系统默认输出";
+        PickerSubtitle.Text = "当前：" + (string.IsNullOrWhiteSpace(_snapshot.DefaultPlaybackName) ? "无" : _snapshot.DefaultPlaybackName);
+        PopulatePicker(devices, d => string.Equals(d.Id, _snapshot.DefaultPlaybackId, StringComparison.OrdinalIgnoreCase), "设为系统默认输出：", showDefaultBadge: false);
+        OpenOverlay();
+    }
+
+    private void OpenOverlay()
+    {
+        _overlayOpen = true;
+        OverlayLayer.Visibility = Visibility.Visible;
+        OverlayChanged?.Invoke(true);
+    }
+
+    private void PopulatePicker(List<AudioDeviceItem> devices, Func<AudioDeviceItem, bool> isCurrentSelector, string automationPrefix, bool showDefaultBadge)
+    {
+        PickerItemsPanel.Children.Clear();
         if (devices.Count == 0)
         {
             PickerItemsPanel.Children.Add(new TextBlock
@@ -411,7 +467,7 @@ public partial class FlyoutWindow : Window
 
         foreach (var device in devices)
         {
-            var isCurrent = string.Equals(device.Id, app.PrimaryEndpointId, StringComparison.OrdinalIgnoreCase);
+            var isCurrent = isCurrentSelector(device);
             var btn = new Button
             {
                 Style = (Style)FindResource("AR.Button.Ghost"),
@@ -422,7 +478,7 @@ public partial class FlyoutWindow : Window
                 Background = isCurrent ? (Brush)FindResource("AR.AccentSoft") : Brushes.Transparent
             };
             btn.Click += PickDevice_Click;
-            System.Windows.Automation.AutomationProperties.SetName(btn, $"把输出设为：{device.Name}" + (isCurrent ? "（当前）" : string.Empty));
+            System.Windows.Automation.AutomationProperties.SetName(btn, automationPrefix + device.Name + (isCurrent ? "（当前）" : string.Empty));
 
             var grid = new Grid();
             grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(24) });
@@ -451,9 +507,13 @@ public partial class FlyoutWindow : Window
             grid.Children.Add(name);
 
             var badges = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
-            if (device.IsDefault)
+            if (showDefaultBadge && device.IsDefault)
             {
                 badges.Children.Add(CreateBadge("系统默认"));
+            }
+            else if (!device.IsOnline)
+            {
+                badges.Children.Add(CreateBadge(device.StateText));
             }
 
             Grid.SetColumn(badges, 2);
@@ -474,10 +534,6 @@ public partial class FlyoutWindow : Window
             btn.Content = grid;
             PickerItemsPanel.Children.Add(btn);
         }
-
-        _overlayOpen = true;
-        OverlayLayer.Visibility = Visibility.Visible;
-        OverlayChanged?.Invoke(true);
     }
 
     private Border CreateBadge(string text)
@@ -494,9 +550,27 @@ public partial class FlyoutWindow : Window
 
     private async void PickDevice_Click(object sender, RoutedEventArgs e)
     {
-        if (_pickerAppKey is null || sender is not Button { Tag: string endpointId }) return;
+        if (sender is not Button { Tag: string endpointId }) return;
+        if (_pickerMode == PickerModeDefaultOutput)
+        {
+            var outputName = _snapshot.PlaybackDevices.FirstOrDefault(d => string.Equals(d.Id, endpointId, StringComparison.OrdinalIgnoreCase))?.Name ?? "目标设备";
+            CloseOverlay();
+            var switchResult = await Task.Run(() => _controller.SetDefaultPlayback(endpointId));
+            if (switchResult.Success)
+            {
+                ShowFooterMessage($"已将系统默认输出切换为 {DeviceDisplay.ShortName(outputName)}", false, 3.0);
+            }
+            else
+            {
+                ShowFooterMessage(switchResult.Message, true, 5.0);
+            }
+
+            RefreshFromController();
+            return;
+        }
+
+        if (_pickerAppKey is null) return;
         var appKey = _pickerAppKey;
-        var app = _snapshot.Apps.FirstOrDefault(a => string.Equals(a.Key, appKey, StringComparison.OrdinalIgnoreCase));
         var deviceName = _snapshot.PlaybackDevices.FirstOrDefault(d => d.Id == endpointId)?.Name ?? "目标设备";
         CloseOverlay();
 
@@ -524,6 +598,7 @@ public partial class FlyoutWindow : Window
     {
         _overlayOpen = false;
         _pickerAppKey = null;
+        _pickerMode = PickerModeApp;
         OverlayLayer.Visibility = Visibility.Collapsed;
         PickerItemsPanel.Children.Clear();
         if (raiseEvent) OverlayChanged?.Invoke(false);
@@ -563,11 +638,14 @@ public partial class FlyoutWindow : Window
         var hasApps = _snapshot.Apps.Any(a => a.IsRunning || a.HasRoute);
         PlaybackTabButton.IsChecked = playback;
         MicrophoneTabButton.IsChecked = !playback;
+        PlaybackTabPanel.Visibility = playback ? Visibility.Visible : Visibility.Collapsed;
         PlaybackEmptyPanel.Visibility = playback && !hasApps ? Visibility.Visible : Visibility.Collapsed;
         PlaybackScroll.Visibility = playback && hasApps ? Visibility.Visible : Visibility.Collapsed;
         MicrophoneScroll.Visibility = playback ? Visibility.Collapsed : Visibility.Visible;
-        HeaderSubText.Text = playback ? "快控面板 · 播放路由" : "快控面板 · 默认麦克风";
+        HeaderSubText.Text = playback ? "快控面板 · 默认输出与播放路由" : "快控面板 · 默认麦克风";
     }
+
+    private void DefaultOutputButton_Click(object sender, RoutedEventArgs e) => OpenDefaultOutputPicker();
 
     // ------------------------------------------------------------ mic click
 
