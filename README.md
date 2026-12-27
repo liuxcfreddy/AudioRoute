@@ -123,7 +123,8 @@
 | `tools\scripts\run.ps1` | 开发运行（支持 `-Autostart` / `-Page microphone` / `-ShowFlyout` / `-ExitOnly`） |
 | `tools\scripts\publish.ps1` | 自包含发布到 `dist\AudioRoute\`（win-x64） |
 | `tools\scripts\package.ps1` | 一键产出 **便携版 ZIP + 安装版 MSI**（`dist\release\`）以及 `RELEASE_NOTES`、`SHA256SUMS.txt` |
-| `tools\scripts\release-gitee.ps1` | 通过 Gitee API 创建 Release 并上传 `dist\release\` 中的资产（需 `GITEE_TOKEN`） |
+| `tools\scripts\release-gitee.ps1` | 通过 Gitee API 创建 Release 并上传 `dist\release\` 中的资产（自动读取 Windows 凭据管理器中的令牌，或 `GITEE_TOKEN` / `-Token`） |
+| `tools\scripts\set-gitee-token.ps1` | 将 Gitee API 令牌保存到 Windows 凭据管理器（当前用户，DPAPI 加密；`-Remove` 删除），不写入 git 配置或仓库 |
 | `tools\scripts\clean.ps1` | 清理 `dist\`、`artifacts\`（不动用户配置） |
 | `tools\scripts\make-icon.ps1` | 生成多尺寸 `Assets\app.ico` |
 
@@ -273,7 +274,7 @@ Audio-Routing/
 ├─ tests/AudioRoute.Tests/     xUnit 单元测试（57 个）
 ├─ tools/PolicyProbe/          系统接口探针（路由、默认设备、端点音量、回环测量）
 ├─ tools/LoopbackTone/         测试音发生器
-└─ tools/scripts/              bootstrap / build / test / run / publish / package / release-gitee / clean / make-icon
+└─ tools/scripts/              bootstrap / build / test / run / publish / package / release-gitee / set-gitee-token / clean / make-icon
 ```
 
 `dist/` 与 `artifacts/` 为构建/发布产物，不纳入版本控制。`dist\release\` 为 `package.ps1` 产出的发行资产（MSI、便携 ZIP、校验文件）。

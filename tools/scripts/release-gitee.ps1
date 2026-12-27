@@ -11,16 +11,20 @@ param(
 )
 # Creates a Gitee release for the given tag and uploads the files in -AssetsDir as release assets.
 # Requires a Gitee personal access token with permission to manage releases:
-#   set GITEE_TOKEN (recommended) or pass -Token.
+#   store it once in Windows Credential Manager with tools\scripts\set-gitee-token.ps1 (recommended),
+#   or set GITEE_TOKEN, or pass -Token.
 # Usage:
-#   $env:GITEE_TOKEN = '...'; powershell -NoProfile -ExecutionPolicy Bypass -File tools\scripts\release-gitee.ps1
+#   powershell -NoProfile -ExecutionPolicy Bypass -File tools\scripts\release-gitee.ps1
 # ASCII only (PS 5.1 friendly).
 . (Join-Path $PSScriptRoot '_common.ps1')
 $root = Get-RepoRoot
 Set-Location $root
 
 if (-not $Token) {
-    Write-Error 'No Gitee access token. Set $env:GITEE_TOKEN or pass -Token (Gitee: Settings > Security > Personal access tokens, projects permission).'
+    $Token = Get-StoredGiteeToken
+}
+if (-not $Token) {
+    Write-Error 'No Gitee access token. Run tools\scripts\set-gitee-token.ps1 once, or set $env:GITEE_TOKEN / pass -Token (Gitee: Settings > Security > Personal access tokens, projects permission).'
     exit 2
 }
 if (-not $Tag -or -not $Name) {

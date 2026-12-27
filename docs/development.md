@@ -77,7 +77,7 @@ Audio-Routing/
 ├─ tools/
 │  ├─ PolicyProbe/                      # list / app-output / default-output / default-mic / endpoint-volume / snapshot / capture / session-volume
 │  ├─ LoopbackTone/                     # 指定设备播放正弦测试音，用于端到端回环验证
-│  └─ scripts/                          # _common · bootstrap · build · test · run · publish · package · release-gitee · clean · make-icon（PowerShell 5.1）
+│  └─ scripts/                          # _common · bootstrap · build · test · run · publish · package · release-gitee · set-gitee-token · clean · make-icon（PowerShell 5.1）
 │
 ├─ dist/AudioRoute/                     # 发布产物（.gitignore 忽略；自包含绿色目录约 133 MB）
 └─ artifacts/                           # 测试/探针产物（忽略）
@@ -311,7 +311,8 @@ Audio-Routing/
 | `tools\scripts\run.ps1` | 开发运行；`-Autostart` 静默自启、`-Page microphone` 指定页、`-ShowFlyout`、`-ExitOnly` | 启动调试版 |
 | `tools\scripts\publish.ps1` | `dotnet publish src\AudioRoute.App -c Release -r win-x64 --self-contained true -p:DebugType=None -o dist\AudioRoute`，复制 `THIRD_PARTY_NOTICES.txt`、`README.md`、`LICENSE`；`-FrameworkDependent` 可选 | `dist\AudioRoute\`（约 133 MB） |
 | `tools\scripts\package.ps1` | 一键打包：跑测试 → `publish.ps1` → 构建 WiX MSI → 生成便携版 ZIP（正斜杠条目）→ 复制发行说明 → 生成 `SHA256SUMS.txt`；可 `-SkipTests` / `-SkipInstaller` | `dist\release\`：`AudioRoute-<ver>-x64.msi`、`AudioRoute-<ver>-win-x64-portable.zip`、`RELEASE_NOTES-v<ver>.md`、`SHA256SUMS.txt` |
-| `tools\scripts\release-gitee.ps1` | 用 Gitee API 创建 Release（标签默认 `v<version>`）并上传 `dist\release\` 中的 ZIP/MSI/说明/SHA256；需要 `GITEE_TOKEN`（或 `-Token`，Gitee 私人令牌需勾选 projects 权限） | 在 Gitee 仓库生成 Release 与附件 |
+| `tools\scripts\release-gitee.ps1` | 用 Gitee API 创建 Release（标签默认 `v<version>`）并上传 `dist\release\` 中的 ZIP/MSI/说明/SHA256；令牌依次取 `-Token`、`GITEE_TOKEN` 环境变量、Windows 凭据管理器（由 `set-gitee-token.ps1` 保存；Gitee 私人令牌需勾选 projects 权限） | 在 Gitee 仓库生成 Release 与附件 |
+| `tools\scripts\set-gitee-token.ps1` | 把 Gitee API 令牌保存到当前用户的 Windows 凭据管理器（DPAPI 加密，不写入 git 配置或仓库）；未传 `-Token` 时隐藏输入；`-Remove` 删除凭据 | 凭据管理器通用凭据 `AudioRoute:GiteeToken` |
 | `tools\scripts\clean.ps1` | 删除 `dist/`、`artifacts/`（不动 `%LOCALAPPDATA%\AudioRoute`） | — |
 | `tools\scripts\make-icon.ps1` | 生成多尺寸 `Assets\app.ico` | 图标文件 |
 
@@ -349,7 +350,7 @@ Audio-Routing/
 - **升级/卸载**：`MajorUpgrade` + 固定 UpgradeCode；卸载移除安装目录中的 MSI 组件、开始菜单文件夹与 ARP 项；`%LOCALAPPDATA%\AudioRoute` 用户数据不删除。运行 `msiexec /i <msi>` 需要管理员权限（UAC）。
 - **签名**：当前无代码签名证书，安装包未签名（Windows 可能显示未知发布者）；校验完整性请使用 `SHA256SUMS.txt`。
 - **打包**：`tools\scripts\package.ps1` 依次：测试（可 `-SkipTests`）→ `publish.ps1` → `dotnet build installer\...\wixproj -c Release` → 复制 MSI 到 `dist\release\` → 用 `ZipArchive` 手动生成条目名为正斜杠的 `AudioRoute-<ver>-win-x64-portable.zip`（顶层目录 `AudioRoute/`）→ 复制 `RELEASE_NOTES-v<ver>.md` → 生成 `SHA256SUMS.txt`。
-- **发布到 Gitee**：`release-gitee.ps1` 读取 `GITEE_TOKEN`（或 `-Token`），调用 `POST /api/v5/repos/{owner}/{repo}/releases` 创建发行版（正文来自 `docs\releases\v<ver>.md`），再对 ZIP/MSI/说明/SHA256 逐个调用 `POST .../releases/{id}/attach_files` 上传。Token 需要账号的 projects / 发行版权限，不要写入仓库。手工方式：在 Gitee 仓库「发行版 → 新建发行版」填写 `v0.4.1` 并上传 `dist\release\` 下的文件；客户端「检查更新」读取 `/releases/latest` 并按资产名 `AudioRoute-<ver>-x64.msi` / `AudioRoute-<ver>-win-x64-portable.zip` 选择下载。
+- **发布到 Gitee**：`release-gitee.ps1` 的令牌来源优先级为 `-Token` 参数、`GITEE_TOKEN` 环境变量、Windows 凭据管理器通用凭据 `AudioRoute:GiteeToken`（通过 `tools\scripts\set-gitee-token.ps1` 交互式保存，Windows DPAPI 加密；不要写入 git config 或仓库）。脚本调用 `POST /api/v5/repos/{owner}/{repo}/releases` 创建发行版（正文来自 `docs\releases\v<ver>.md`），再对 ZIP/MSI/说明/SHA256 逐个调用 `POST .../releases/{id}/attach_files` 上传。Token 需要账号的 projects / 发行版权限。手工方式：在 Gitee 仓库「发行版 → 新建发行版」填写 `v0.4.1` 并上传 `dist\release\` 下的文件；客户端「检查更新」读取 `/releases/latest` 并按资产名 `AudioRoute-<ver>-x64.msi` / `AudioRoute-<ver>-win-x64-portable.zip` 选择下载。
 
 ---
 
