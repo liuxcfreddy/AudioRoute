@@ -63,6 +63,7 @@ public partial class App : Application
 
             _controller = new AudioRouteController(_paths, _log, _events);
             _controller.StateChanged += OnControllerStateChanged;
+            _controller.ExitRequested += ExitApplication;
 
             _mainWindow = new MainWindow(_controller);
             _flyoutController = new FlyoutController(_controller, _log);

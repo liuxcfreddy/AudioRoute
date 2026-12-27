@@ -335,6 +335,25 @@
     </Style>
 
     <!-- ============================== Common containers ============================== -->
+    <!-- ============================== ProgressBar ============================== -->
+    <Style TargetType="{x:Type ProgressBar}">
+        <Setter Property="Height" Value="6" />
+        <Setter Property="Minimum" Value="0" />
+        <Setter Property="Maximum" Value="100" />
+        <Setter Property="Background" Value="{DynamicResource AR.Track}" />
+        <Setter Property="Foreground" Value="{DynamicResource AR.Accent}" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="{x:Type ProgressBar}">
+                    <Grid SnapsToDevicePixels="True">
+                        <Border x:Name="PART_Track" CornerRadius="3" Background="{TemplateBinding Background}" />
+                        <Border x:Name="PART_Indicator" CornerRadius="3" Background="{DynamicResource AR.AccentGradient}" HorizontalAlignment="Left" />
+                    </Grid>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
     <Style x:Key="AR.Card" TargetType="{x:Type Border}">
         <Setter Property="Background" Value="{DynamicResource AR.CardBackdrop}" />
         <Setter Property="BorderBrush" Value="{DynamicResource AR.Border}" />

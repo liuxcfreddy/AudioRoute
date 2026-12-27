@@ -1,6 +1,6 @@
 # 测试与验收
 
-本文档记录 AudioRoute 的测试方式与逐项验收结果。验收条目对应 [产品与交互设计](product.md#12-验收标准p0) 第 12 节的 32 条标准：1–25 为 P0 基础项，26–29 为全局默认输出切换（v0.2.0），30 为每应用「系统默认」选项（v0.2.1），31–32 为总体输出音量与默认麦克风输入音量（v0.3.0）。
+本文档记录 AudioRoute 的测试方式与逐项验收结果。验收条目对应 [产品与交互设计](product.md#12-验收标准p0) 第 12 节的 32 条标准：1–25 为 P0 基础项，26–29 为全局默认输出切换（v0.2.0），30 为每应用「系统默认」选项（v0.2.1），31–32 为总体输出音量与默认麦克风输入音量（v0.3.0）；v0.4.1 的安装版图标修复与检查更新见第 7 节。
 
 - **测试环境**：Windows 11 26H2（build 26300.10251，x64），2560×1440 @125%，单显示器；音频设备包括 USB 音箱 JBL PS3300、显示器音频 Q27G2SD、USB 耳麦 XIBERIA K03S、板载麦克风及若干蓝牙端点。
 - **状态图例**：通过 / 部分验证 / 待补测（缺硬件或时间）/ 代码审查。
@@ -12,7 +12,7 @@
 | 层级 | 内容 | 运行方式 |
 | --- | --- | --- |
 | 构建 | `dotnet build AudioRoute.sln -c Debug`：0 警告 / 0 错误 | `tools\scripts\build.ps1` |
-| 单元测试（37 个，全部通过） | 快控状态机（10）；配置原子写/备份恢复/损坏回退/归一化（13）；端点 ID 打包、短设备名、路径规范化、应用身份、默认输出切换排序 `PlaybackOutputList.ForSwitcher`（13）；诊断包脱敏与无音频校验（1） | `tools\scripts\test.ps1` |
+| 单元测试（57 个，全部通过） | 快控状态机（10）；配置原子写/备份恢复/损坏回退/归一化（13）；端点 ID 打包、短设备名、路径规范化、应用身份、默认输出切换排序 `PlaybackOutputList.ForSwitcher`（13）；诊断包脱敏与无音频校验（1）；检查更新（版本 Tag 解析/比较、Gitee Release JSON 解析、更新包选择、结果评估，20） | `tools\scripts\test.ps1` |
 | 系统接口探针 | `PolicyProbe`：`list`、`app-output`、`default-output`、`default-mic`、`endpoint-volume`、`snapshot`、`capture`、`session-volume` | `dotnet tools\PolicyProbe\bin\Debug\net10.0-windows\PolicyProbe.dll <command>` |
 | 回环测试音 | `LoopbackTone` 向指定/默认端点播放正弦测试音（可调频率、音量、时长），配合 `PolicyProbe capture` 验证声音实际到达哪个端点 | `tools\LoopbackTone\bin\Debug\net10.0-windows\LoopbackTone.exe` |
 | 界面验证 | UI Automation（`InvokePattern` / `RangeValuePattern` 等）+ Win32 `PrintWindow` 截图 + 应用日志 | 隔离数据目录下对发布版实测 |
@@ -93,9 +93,9 @@
 | 开机自启写入 | 通过 | 引导「开始使用」写入 `HKCU\...\Run` 的 `AudioRoute` 值（`"<exe>" --autostart`）；验证后已删除测试写入的 Run 项。 |
 | 首次引导「先跳过」 | 通过 | 完成标记写入 `ui.json`，不写 Run 键。 |
 | 设置：自动回退开关、日志级别 | 通过 | 自动回退切换写入 `ui.json`；日志级别按钮（调试/信息）切换写入 `ui.json` 并立即影响日志输出。 |
-| 主窗口侧栏与版本号 | 通过 | 侧栏显示「系统默认输出 / 系统默认麦克风」摘要与动态版本号（v0.4.0 起为 `v0.4.0 · MIT`）；设置页与诊断包版本号同步读取程序集版本。 |
+| 主窗口侧栏与版本号 | 通过 | 侧栏显示「系统默认输出 / 系统默认麦克风」摘要与动态版本号（v0.4.1 起读取 `AppVersion`，显示 `v0.4.1 · MIT`）；设置页与诊断包版本号同步读取程序集版本。 |
 | 截图 | 通过 | 主窗口各页与快控小窗截图位于 [screenshots](screenshots/)，使用隔离数据目录与 `PrintWindow`/置顶截图捕获。 |
-| 单元测试 | 通过 | `dotnet test`：**37 通过 / 0 失败**（构建 0 警告 / 0 错误）。 |
+| 单元测试 | 通过 | `dotnet test`：**57 通过 / 0 失败**（构建 0 警告 / 0 错误）。 |
 
 ---
 
@@ -113,7 +113,26 @@
 
 > 安装版验证需要管理员权限；测试在 Windows 11 26H2 上通过 UAC 提权静默执行，安装/卸载均无需重启。安装与卸载测试后系统恢复到测试前状态（无 AudioRoute 安装项残留）。
 
-## 7. 已知未覆盖与说明
+## 7. 安装版图标修复与检查更新（v0.4.1）
+
+| 项目 | 状态 | 结果与证据 |
+| --- | --- | --- |
+| 安装版工程（WiX v6）构建 | 通过 | `dotnet build installer\AudioRoute.Installer\AudioRoute.Installer.wixproj -c Release`：**0 警告 / 0 错误**，产出 `AudioRoute-0.4.1-x64.msi`（约 47.9 MB）；便携 ZIP `AudioRoute-0.4.1-win-x64-portable.zip`（约 57.8 MB）；`package.ps1` 生成 `RELEASE_NOTES-v0.4.1.md` 与 `SHA256SUMS.txt`。 |
+| 开始菜单快捷方式图标 | 通过 | 修复前广告快捷方式 `IconLocation=,0`，`SHGetFileInfo` 返回空白快捷方式图标；在 `Package.wxs` 的 `Shortcut` 增加 `Icon="AudioRoute.ico"` 与 `IconIndex="0"` 后，`IconLocation=C:\Windows\Installer\{ProductCode}\AudioRoute.ico,0`，提取到的图标为彩色 AudioRoute 图标（带快捷方式角标，底图为蓝青渐变 + 白色均衡器条），不再空白。安装后的 `AudioRoute.lnk` 可正常启动 `C:\Program Files\AudioRoute\AudioRoute.exe`（0.4.1.0）。 |
+| 任务栏按钮图标 | 通过 | 安装版运行并打开设置页后，对任务栏 `Shell_TrayWnd` 使用 `PrintWindow` 检查：修复前 AudioRoute 任务栏按钮为空白文档图标；修复后按钮显示彩色品牌图标（蓝青渐变 + 白色均衡器条），且主窗口 `WM_GETICON` 大/小图标句柄均有效。 |
+| ARP 图标 | 通过 | 新增 `ArpDisplayIcon` 组件后，卸载注册表项 `DisplayIcon=C:\Program Files\AudioRoute\Assets\app.ico`；`ARPPRODUCTICON`、`ARPCOMMENTS`、帮助/关于/更新链接与版本 0.4.1 正确。 |
+| 安装 / 重装 / 卸载（UAC 提权） | 通过 | `Start-Process msiexec -Verb RunAs` 静默安装 `AudioRoute-0.4.1-x64.msi` 退出码 0；文件版本 `0.4.1.0`；通过开始菜单快捷方式启动成功；重装退出码 0；卸载 `msiexec /x {ProductCode} /qn /norestart` 退出码 0，`C:\Program Files\AudioRoute`、开始菜单 `AudioRoute` 文件夹与 ARP 项全部移除，`%LOCALAPPDATA%\AudioRoute` 保持不动。重复安装后再次验证通过。 |
+| 检查更新：已是最新/高于线上 | 通过 | 安装版（隔离数据目录）设置页点击「检查更新」：真实请求 Gitee `/releases/latest` 返回 v0.4.0；当前 0.4.1 显示 `当前版本高于 Gitee 最新发布（v0.4.0），无需更新。`，当前版本显示 `v0.4.1`，关于页显示 `AudioRoute 0.4.1`；日志写入 `[update]` 检查结果。 |
+| 检查更新：发现新版本与便携版下载 | 通过 | 用 `-p:Version=0.3.9` 构建的调试版本（非发布产物）对真实 Gitee v0.4.0 测试：卡片显示「发现新版本 v0.4.0」、发行说明与 `便携版（ZIP）更新包：AudioRoute-0.4.0-win-x64-portable.zip`；点击下载后进度条 0%→100%，文件落盘 `%TEMP%\audioroute-update-ui\updates\`（60,578,731 字节），SHA-256 与官方 `SHA256SUMS.txt` 一致（`3c18cc29…5467f`）；完成后自动打开所在目录并更新按钮为「打开所在文件夹」。 |
+| 下载取消与错误处理 | 通过 | 下载中点击「取消下载」后状态显示 `已取消下载更新。`，`.download` 临时文件被清理，按钮恢复可重试；Gitee 403/429、超时、无 Release、无匹配资产与非法版本号均有对应中文提示分支（单元测试覆盖解析/评估异常，网络错误分支为代码审查 + 真实 API 成功路径验证）。 |
+| 安装版自动更新路径 | 部分验证 | 资产选择（`AudioRoute-<ver>-x64.msi`）与安装版识别（匹配 HKLM Uninstall `InstallLocation`）由单元测试 + 注册表实测覆盖；启动安装程序调用 `msiexec /i`（UAC 提权）与手动安装命令一致并已实测；因 v0.4.1 发布前线上最新为 v0.4.0（低于当前版本），未用更高版本 Release 做完整「下载 MSI→自动退出→升级」端到端演练。 |
+| 单元测试与构建 | 通过 | `dotnet test`：**57 通过 / 0 失败**（新增 20 个检查更新测试）；`dotnet build AudioRoute.sln -c Debug`：0 警告 / 0 错误；发布构建 0 警告 / 0 错误。 |
+
+> v0.4.1 测试使用隔离数据目录；真实用户配置未修改。最终包生成后按第 6 节相同方式复核了 MSI 安装/开始菜单启动/卸载流程。
+
+---
+
+## 8. 已知未覆盖与说明
 
 - **托盘原生右键菜单**：左键、注册、提示文本已验证；「系统默认输出」分组项与其它入口共用已实测的 `SetDefaultPlayback`，但原生右键菜单的弹出与点击未自动化验证（会阻塞自动化脚本），建议首次使用时手动确认一次。
 - **多显示器 / 其他 DPI / 8 小时以上长稳 / 物理热插拔**：见上表「部分验证」「待补测」项。
@@ -122,3 +141,5 @@
 - **已打开音频流不迁移的应用**：如 LoopbackTone 需要重开声音，界面显示「重开生效」并在下次打开音频流时应用；不是缺陷，已在文档与界面说明。
 - **测试隔离与恢复**：自动化验证使用隔离数据目录与临时文件，结束后已删除；端点音量在测试后恢复初始值（输出 34%、输入 100%、均未静音）；未保留测试用 Run 键、测试诊断包或测试用音频策略；MSI 安装/卸载测试后程序目录、快捷方式与 ARP 项均无残留。
 - **安装向导界面视觉**：MSI 的对话框表文本、尺寸与流程来自 WiX 官方 `WixUI_InstallDir`（中文本地化），并通过表数据检查确认；未逐屏人工点击走完整个向导（静默安装/卸载路径已完整实测）。
+- **安装版自动更新端到端**：v0.4.1 发布时线上最新 Release 为 v0.4.0，低于当前版本，无法用真实更高版本演练「下载 MSI→启动 msiexec→退出旧进程→升级完成」；该路径的资产选择/版本比较/安装版识别已在单测与手工环境验证，`msiexec /i` 与 UAC 提权已单独实测。后续发布 v0.5.0+ 时建议补一次端到端验证。
+- **检查更新预览**：检查更新卡片中的发行说明以纯文本显示 Markdown 原文（截断至 4000 字并滚动），未做富文本渲染；Gitee Release 正文较长时可在「打开发布页」查看完整排版。

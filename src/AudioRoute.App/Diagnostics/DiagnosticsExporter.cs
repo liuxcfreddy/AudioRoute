@@ -1,5 +1,6 @@
 using System.IO.Compression;
 using System.Text;
+using AudioRoute.App.Core;
 using AudioRoute.App.Models;
 using AudioRoute.App.Storage;
 
@@ -20,7 +21,7 @@ public static class DiagnosticsExporter
             zipPath = Path.Combine(targetDir, $"audioroute-diagnostics-{stamp}-{suffix++}.zip");
         }
 
-        var version = typeof(DiagnosticsExporter).Assembly.GetName().Version?.ToString() ?? "0.4.0";
+        var version = AppVersion.Current.ToString();
         var safe = new Func<string?, string?>(s => s is null ? null : log.Sanitize(s));
 
         var manifest = new

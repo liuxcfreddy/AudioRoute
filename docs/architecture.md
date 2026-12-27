@@ -9,8 +9,8 @@
 | 目标用户 | Windows 11 桌面用户；单机、单用户会话、x64 |
 | 验证环境 | Windows 11 26H2（build 26300.10251），x64 |
 | 代码最低要求 | Windows 11 24H2（build 26100） |
-| 分发方式 | 自包含绿色目录（`tools\scripts\publish.ps1`）；不提供安装器、暂不签名、无自动更新 |
-| 账号 / 网络 | 无登录、无账号、无云同步、无遥测；运行时不访问网络 |
+| 分发方式 | 自包含绿色目录（`tools\scripts\publish.ps1`）+ 安装版 MSI（WiX v6）；暂未签名；仅手动「检查更新」 |
+| 账号 / 网络 | 无登录、无账号、无云同步、无遥测；运行时默认不联网，仅在用户主动检查/下载更新时访问 Gitee Releases API 与下载地址（不携带 Token） |
 | 界面语言 | 简体中文 |
 | 程序形态 | 单进程 WPF 桌面应用，常驻托盘 |
 | 开发前置 | **只需要 .NET 10 SDK**；不需要 WDK、Visual Studio、VB-CABLE、虚拟声卡或任何驱动 |
@@ -28,6 +28,7 @@
 | D7 | **全局默认输出切换一次设置三个渲染角色** | `SetDefaultPlayback` 同时写 `eConsole`、`eMultimedia`、`eCommunications` 并逐个回读校验；避免媒体、游戏或通信应用仍留在旧设备。Windows 11 设置界面通常只改默认输出与默认多媒体输出，二者语义差异见 §4.0 |
 | D8 | **总体输出音量 / 默认麦克风输入音量走端点音量（v0.3.0）** | 用 NAudio 封装的 `MMDevice.AudioEndpointVolume`（`IAudioEndpointVolume`）读写当前默认输出设备（`eRender/eConsole`）与当前默认麦克风（`eCapture/eConsole`）的 `MasterVolumeLevelScalar` / `Mute`；不模拟按键、不修改应用会话音量，Windows 自己持久化，界面每 1 秒对账并允许外部（键盘/系统合成器）改变后同步 |
 | D9 | **配置驱动 + 启动对账 + 异常后可恢复** | 播放规则持久化；异常退出残留的按应用策略可被启动对账或「还原所有系统修改」清理 |
+| D10 | **更新检查保持手动、无凭证（v0.4.1）** | 设置页仅在用户点击时请求公开 Gitee API `releases/latest`，对比程序集版本；安装版下载 MSI 后通过 `msiexec`（UAC）升级，便携版下载 ZIP 由用户解压覆盖；不做后台轮询、不带 Token、不自动安装 |
 
 ### 1.3 两个未公开接口
 
@@ -420,8 +421,8 @@ AppIdentity
 
 - 不录音、不写音频到磁盘、不打开麦克风采集（P0）；P1 只临时捕获播放应用（进程回环）用于追加发送。
 - 不注入第三方进程、不加载 DLL 到应用、不修改系统文件、不写驱动、不装虚拟声卡。
-- 不联网：无遥测、崩溃上传、更新检查、账号登录。
-- 普通用户权限运行；不要求管理员；开机自启只写 `HKCU\...\Run`。
+- 默认不联网：无遥测、崩溃上传、账号登录；仅当用户在设置页手动点击「检查更新」或下载更新包时访问 Gitee Releases API 与下载地址，不上传本机数据，客户端不含 Token。
+- 程序本体以普通用户权限运行；开机自启只写 `HKCU\...\Run`；仅 MSI 安装/升级/卸载需要 UAC 管理员提权。
 - 日志脱敏：`C:\Users\<name>\...` → `%USERPROFILE%\...`；不记录窗口标题、音频内容或 PCM。
 - 只修改两类系统设置：
   1. 按应用的默认播放端点（退出保留；清除单条规则或「还原所有系统修改」时清除）；
@@ -444,6 +445,7 @@ AppIdentity
 | 按应用播放端点 | 自写 `Interop/AudioPolicyConfig`（原始函数指针 + HSTRING） | 已实测：打包/解包 SWD 端点 ID，双 role 设/读/清 |
 | 默认输出 / 麦克风切换 | 自写 `Interop/PolicyConfigClient`（`IPolicyConfig`，按调用现场创建 RCW） | 已实测：`SetDefaultEndpoint`（eRender × 3 role、eCapture × 2 role）+ `GetDefaultAudioEndpoint` 回读 |
 | 配置 | `System.Text.Json` + `schemaVersion` 迁移 | 体量小、可读、可备份 |
+| 更新检查 | `Updates/GiteeReleaseClient` + `UpdateService`（`HttpClient`，公开 Gitee API） | 手动触发；解析 Release JSON、SemVer 比较、按版本类型选择 MSI/ZIP、流式下载与进度；无第三方依赖 |
 | 测试 | xUnit + `tools/` 探针（PolicyProbe、LoopbackTone） | 本机可跑，无外部服务 |
 
 ### 10.2 放弃的方案与原因
@@ -456,14 +458,16 @@ AppIdentity
 | Electron / Tauri 界面 | 常驻成本高，托盘/小窗透明与失焦控制更麻烦；WPF 更直接 |
 | Hook/注入应用音频 API | 不稳定、可能被杀软/反作弊拦截，永不采用 |
 | 直接集成 Voicemeeter 或其它混音器 | 功能大、界面复杂，不符合“轻量、只做需要的事”的定位 |
-| 设备级安装器 / MSIX / 自动更新 | 当前不提供；绿色目录 + Run 键即可运行与自启 |
+| 设备级安装框架 / MSIX / 后台自动更新 | 当前不提供自动更新器；使用 WiX MSI + 便携 ZIP 双版本，更新由设置页手动检查并在用户确认后下载/启动安装 |
 
 ---
 
-## 11. 验证结论（2026-12-26 已完成）
+## 11. 验证结论（2026-12-27 已完成）
 
 | 验证项 | 结果 | 证据 / 备注 |
 | --- | --- | --- |
+| 安装版图标与字体检查（v0.4.1） | **通过** | MSI 广告快捷方式增加显式 `Icon="AudioRoute.ico"`/`IconIndex="0"` 后，开始菜单快捷方式与任务栏按钮图标均为彩色品牌图标；显式写入 ARP `DisplayIcon` 后，已安装应用列表可显示应用图标；卸载/升级退出码 0 |
+| 检查更新（v0.4.1） | **通过** | 真实请求 Gitee `releases/latest` 解析 v0.4.0；当前 0.4.1 识别为「高于最新发布」，模拟旧版本 0.3.9 时发现 v0.4.0 并选择便携 ZIP，下载 60.6 MB 后 SHA-256 与 `SHA256SUMS.txt` 一致；取消下载清理 `.download` 临时文件；单元测试覆盖版本解析/比较、JSON 解析、更新包选择与评估（20 项） |
 | 按应用播放端点 | **通过** | 打包 SWD 端点 ID 后 `Set/Get/Clear` 成功；Edge 音频流立即从 JBL 迁移到 Q27G2SD，回环 RMS -27.4 dBFS；LoopbackTone 重开后同样迁移 |
 | 总体输出音量 / 默认麦克风输入音量（v0.3.0） | **通过** | `PolicyProbe endpoint-volume` 初始读到输出 0.34（34%，未静音）、默认麦克风输入 1.0（100%，未静音），两者 `available=True`。主窗口播放页把「系统输出音量」滑杆设到 50 → 探针回读输出 `volume=0.5`；点静音/取消静音 → `muted=True/False` 且按钮自动化名称与日志 `[audio.output] 系统输出已静音/已取消静音` 对应。主窗口麦克风页把「默认麦克风输入音量」滑杆设到 80 → 探针回读输入 `volume=0.8`；静音/取消静音 → `muted=True/False` 与 `[audio.input]` 日志。快控小窗播放页签输出滑杆（45 → 0.45，静音/取消静音）与麦克风页签输入滑杆（70 → 0.7，静音/取消静音）同样实测通过。外部改变（探针设 0.42 / 恢复 0.34）后主窗口滑杆自动同步为 42 / 34。测试后输出恢复 0.34、输入恢复 1.0、两者未静音。 |
 | 每应用「系统默认」选项（v0.2.1） | **通过** | 主窗口矩阵 LoopbackTone：先点 Q27G2SD「设为主输出」→ 按应用策略写入（`app-output --pid` 回读 console/multimedia 均为目标），行内出现「＋ 设为系统默认」；点击后 `app-output` 回读 `console=(跟随系统默认) multimedia=(跟随系统默认)`、`routes.json.playback` 清空、日志记录 `已让 LoopbackTone 跟随系统默认输出（清除专用路由）`。快控小窗覆盖层顶部出现「系统默认」（跟随默认时高亮 + ✓）；点选后行内按钮变为「当前系统默认」、底部提示「已让 LoopbackTone 跟随系统默认输出」；再次打开覆盖层并从设备列表选 Q27G2SD 可重新固定到设备，随后再选「系统默认」恢复跟随。 |

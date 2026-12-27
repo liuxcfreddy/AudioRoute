@@ -7,9 +7,9 @@
 ![.NET](https://img.shields.io/badge/.NET-10-512BD4?logo=dotnet)
 
 - **仓库**：<https://gitee.com/liuxcfreddy/audio-route>
-- **当前版本**：v0.4.0（2026-12-26）· 变更见 [CHANGELOG.md](CHANGELOG.md) · 发行说明见 [docs/releases/v0.4.0.md](docs/releases/v0.4.0.md)
-- **下载**：[Gitee Releases](https://gitee.com/liuxcfreddy/audio-route/releases) 提供 **安装版（`AudioRoute-0.4.0-x64.msi`）** 与 **便携版（`AudioRoute-0.4.0-win-x64-portable.zip`）** 两个功能相同的版本
-- **许可**：MIT · 完全本地运行，无登录、无联网、无遥测、无广告
+- **当前版本**：v0.4.1（2026-12-27）· 变更见 [CHANGELOG.md](CHANGELOG.md) · 发行说明见 [docs/releases/v0.4.1.md](docs/releases/v0.4.1.md)
+- **下载**：[Gitee Releases](https://gitee.com/liuxcfreddy/audio-route/releases) 提供 **安装版（`AudioRoute-0.4.1-x64.msi`）** 与 **便携版（`AudioRoute-0.4.1-win-x64-portable.zip`）** 两个功能相同的版本
+- **许可**：MIT · 本地优先，无登录、无遥测、无广告；仅手动检查/下载更新时访问 Gitee
 
 ---
 
@@ -83,6 +83,7 @@
 ### 设置、诊断与数据
 
 - 开机自启（当前用户 `Run` 键，指向 exe + `--autostart`）、主输出断开自动回退开关、日志级别。
+- **检查更新（v0.4.1）**：设置页可手动检查 Gitee Releases 最新版本；发现新版本时展示发行说明并按当前版本类型下载更新包——安装版下载 MSI、启动安装程序（UAC）并退出当前进程；便携版下载 ZIP 并提示退出后解压覆盖。下载显示进度、可取消；不后台自动检查、不自动安装、不上传数据。
 - 诊断页：接口能力状态、当前默认输出（三角色一致性提示）、当前默认麦克风、最近 50 条事件、导出脱敏诊断包 ZIP、重新应用当前路由、还原所有系统修改。
 - 首次启动引导卡片；配置原子写入、3 份备份轮转、损坏自动回退并隔离坏文件。
 - 隐藏/显示设备（只影响 AudioRoute 显示，不改 Windows 设备）。
@@ -101,12 +102,13 @@
 
 | 版本 | 文件 | 特点 |
 | --- | --- | --- |
-| **安装版（MSI）** | `AudioRoute-0.4.0-x64.msi` | Windows Installer 标准安装流程：中文安装向导（欢迎 → 许可协议 → 安装目录 → 确认安装 → 完成）；默认安装到 `C:\Program Files\AudioRoute\`；在开始菜单创建「AudioRoute」快捷方式；在「设置 → 应用 → 已安装的应用」注册（支持修复与卸载）；可从向导最后一页直接启动。需要管理员权限（UAC）；支持同 UpgradeCode 的 MSI 升级安装。 |
-| **便携版（ZIP）** | `AudioRoute-0.4.0-win-x64-portable.zip` | 免安装绿色版：解压后双击 `AudioRoute\AudioRoute.exe` 即可运行，无需管理员权限，不写开始菜单/注册表，不随系统卸载列表出现。 |
+| **安装版（MSI）** | `AudioRoute-0.4.1-x64.msi` | Windows Installer 标准安装流程：中文安装向导（欢迎 → 许可协议 → 安装目录 → 确认安装 → 完成）；默认安装到 `C:\Program Files\AudioRoute\`；在开始菜单创建带正确彩色图标的「AudioRoute」快捷方式；在「设置 → 应用 → 已安装的应用」注册（支持修复与卸载）；可从向导最后一页直接启动。需要管理员权限（UAC）；支持同 UpgradeCode 的 MSI 升级安装。 |
+| **便携版（ZIP）** | `AudioRoute-0.4.1-win-x64-portable.zip` | 免安装绿色版：解压后双击 `AudioRoute\AudioRoute.exe` 即可运行，无需管理员权限，不写开始菜单/注册表，不随系统卸载列表出现。 |
 
 - 两个版本功能完全相同，共用同一套 `%LOCALAPPDATA%\AudioRoute` 配置（不要同时运行两份）；无论哪个版本，程序本身都以普通用户权限运行。
 - 安装包与可执行文件目前**未做代码签名**，Windows 可能显示「未知发布者」或 SmartScreen 提示；可使用随发布提供的 `SHA256SUMS.txt` 校验文件完整性（`Get-FileHash <文件> -Algorithm SHA256`）。
 - 安装版的卸载入口：Windows「设置 → 应用 → 已安装的应用 → AudioRoute → 卸载」，或重新运行 MSI 选择删除。卸载会移除程序目录与开始菜单快捷方式，但**保留** `%LOCALAPPDATA%\AudioRoute` 中的个人规则与日志。
+- 更新：设置页「检查更新」会从 Gitee Releases 获取最新版本；安装版下载 MSI 后启动安装程序（UAC）并退出当前进程，便携版下载 ZIP 到 `%LOCALAPPDATA%\AudioRoute\updates\` 并提示退出后解压覆盖。不后台自动检查、不自动安装。
 - 安装版在安装时写入所有用户的开始菜单快捷方式（`%ProgramData%\Microsoft\Windows\Start Menu\Programs\AudioRoute\AudioRoute.lnk`）；开机自启仍然由程序在「设置」里开关（写入当前用户 `Run` 项）。若此前用便携版开启过开机自启，安装版运行后请重新开关一次自启，让自启路径指向安装目录。
 
 ### 从源码构建与打包
@@ -130,9 +132,9 @@
 powershell -NoProfile -ExecutionPolicy Bypass -File tools\scripts\package.ps1
 
 # 产物在 dist\release\：
-#   AudioRoute-0.4.0-x64.msi
-#   AudioRoute-0.4.0-win-x64-portable.zip
-#   RELEASE_NOTES-v0.4.0.md
+#   AudioRoute-0.4.1-x64.msi
+#   AudioRoute-0.4.1-win-x64-portable.zip
+#   RELEASE_NOTES-v0.4.1.md
 #   SHA256SUMS.txt
 
 # 仅生成自包含便携目录（开发/调试）
@@ -169,30 +171,6 @@ dotnet build installer\AudioRoute.Installer\AudioRoute.Installer.wixproj -c Rele
   - **安装版**：在「设置 → 应用 → 已安装的应用」卸载 AudioRoute（或重新运行 MSI 选择删除），再按需删除 `%LOCALAPPDATA%\AudioRoute`（如已开启开机自启，卸载前先在程序「设置」里关闭）；
   - **便携版**：退出程序 → 在「设置」关闭开机自启 → 删除解压目录与 `%LOCALAPPDATA%\AudioRoute`。
 
-### 从源码构建
-
-构建只需要 **.NET 10 SDK**（x64）。项目自带 PowerShell 5.1 脚本，会自动寻找 `%USERPROFILE%\.dotnet` 下的用户级 SDK 安装：
-
-| 脚本 | 作用 |
-| --- | --- |
-| `tools\scripts\bootstrap.ps1` | 检查 .NET 10 SDK，缺失时打印用户级安装指引 |
-| `tools\scripts\build.ps1` | `dotnet build AudioRoute.sln -c Debug` |
-| `tools\scripts\test.ps1` | 运行 xUnit 单元测试 |
-| `tools\scripts\run.ps1` | 开发运行（支持 `-Autostart` / `-Page microphone` / `-ShowFlyout` / `-ExitOnly`） |
-| `tools\scripts\publish.ps1` | 自包含发布到 `dist\AudioRoute\`（win-x64） |
-| `tools\scripts\clean.ps1` | 清理 `dist\`、`artifacts\`（不动用户配置） |
-| `tools\scripts\make-icon.ps1` | 生成多尺寸 `Assets\app.ico` |
-
-也可以直接用 `dotnet`：
-
-```powershell
-dotnet build AudioRoute.sln -c Debug
-dotnet test AudioRoute.sln -c Debug
-dotnet run --project src\AudioRoute.App
-```
-
-开发与贡献约定见 [CONTRIBUTING.md](CONTRIBUTING.md)，更详细的结构与工具说明见 [开发指南](docs/development.md)。
-
 ---
 
 ## 工作原理
@@ -202,8 +180,9 @@ dotnet run --project src\AudioRoute.App
 - **默认输出与默认麦克风切换**：通过 `IPolicyConfig::SetDefaultEndpoint` 设置默认设备，并用 `GetDefaultAudioEndpoint` 回读校验。全局切换默认输出时一次设置 `eRender` 的三个角色；切换麦克风时设置 `eCapture` 的默认输入与默认通信输入。
 - **总体输出 / 麦克风输入音量**：通过公开的 Core Audio `IAudioEndpointVolume`（`MasterVolumeLevelScalar` / `Mute`）读写当前默认输出与默认麦克风的端点音量。
 - **音频会话与电平**：使用 [NAudio](https://github.com/naudio/NAudio) 3.4 的 `MMDeviceEnumerator`、`AudioSessionManager`、`SimpleAudioVolume`、`AudioMeterInformation` 与设备通知客户端。
-- **安全与隐私**：不录音、不保存音频、不联网、无遥测；日志与诊断包对用户名路径脱敏；只修改用户主动操作的系统设置（按应用输出、默认设备、端点音量）。
-- **分发与安装**：便携版为自包含 ZIP；安装版使用 [WiX Toolset v6](https://wixtoolset.org/) 构建的 **Windows Installer（MSI）** 包：`perMachine` + `x64`、安装到 `Program Files\AudioRoute`、中文标准安装向导（`WixUI_InstallDir`）、开始菜单快捷方式、ARP 卸载/修复入口、`MajorUpgrade` 升级与 `ARPINSTALLLOCATION`。两个版本共用同一份自包含发布目录 `dist\AudioRoute\`。
+- **安全与隐私**：不录音、不保存音频、无遥测；日志与诊断包对用户名路径脱敏；只修改用户主动操作的系统设置（按应用输出、默认设备、端点音量）。仅当用户在设置页点击「检查更新」或下载更新包时才访问 Gitee API/下载地址（不携带 Token、不上传本机信息）。
+- **检查更新**：使用公开 Gitee v5 API `GET /repos/liuxcfreddy/audio-route/releases/latest` 解析最新稳定版本号（支持 `v` 前缀与预发布后缀），与程序集版本比较；按安装版/便携版匹配 `AudioRoute-<ver>-x64.msi` 或 `AudioRoute-<ver>-win-x64-portable.zip`。安装版通过 HKLM Uninstall 的 `InstallLocation` 与当前程序目录匹配来识别；下载文件保存到 `%LOCALAPPDATA%\AudioRoute\updates\`，不校验签名（项目暂未签名）。
+- **分发与安装**：便携版为自包含 ZIP；安装版使用 [WiX Toolset v6](https://wixtoolset.org/) 构建的 **Windows Installer（MSI）** 包：`perMachine` + `x64`、安装到 `Program Files\AudioRoute`、中文标准安装向导（`WixUI_InstallDir`）、带显式彩色图标的开始菜单快捷方式、ARP 卸载/修复入口与图标、`MajorUpgrade` 升级与 `ARPINSTALLLOCATION`。两个版本共用同一份自包含发布目录 `dist\AudioRoute\`。
 
 详细设计、数据流与线程模型见 [技术架构](docs/architecture.md)。
 
@@ -212,13 +191,15 @@ dotnet run --project src\AudioRoute.App
 ## 验证与质量
 
 - **构建**：`dotnet build AudioRoute.sln` 0 警告 / 0 错误。
-- **单元测试**：`dotnet test` **37 通过 / 0 失败**（快控状态机 10、配置原子写/备份/恢复/归一化 13、格式化/端点打包/默认输出切换排序 13、诊断包脱敏 1）。
+- **单元测试**：`dotnet test` **57 通过 / 0 失败**（快控状态机 10、配置原子写/备份/恢复/归一化 13、格式化/端点打包/默认输出切换排序 13、诊断包脱敏 1、检查更新 20）。
 - **探针工具**：`tools\PolicyProbe` 可在真实系统上验证：按应用端点（`app-output`）、默认输出三角色（`default-output`）、默认麦克风（`default-mic`）、端点音量/静音（`endpoint-volume`）、会话快照（`snapshot`）、回环 RMS（`capture`）、会话音量与静音（`session-volume`）；`tools\LoopbackTone` 用于生成测试音。
 - **真实设备端到端验证**（发布版 + UI Automation + 回环采集/接口回读）：
   - 把 Edge 定向到 Q27G2SD：旧设备回环归零、新设备回环正常；清除路由或设为「系统默认」后恢复跟随默认；
   - 在 Q27G2SD / JBL PS3300 / XIBERIA K03S 之间切换默认输出：三个角色回读一致；主窗口设备条、快控小窗覆盖层、设备管理页与托盘共用命令均生效；
   - 主窗口与快控小窗的总体输出音量、麦克风输入音量滑杆与静音按钮：独立探针回读数值与静音状态一致；外部修改音量后界面自动同步；
-  - 快控小窗定位、失焦收回、覆盖层、页签、单实例、关闭到托盘、开机自启写入、诊断包脱敏、配置损坏回退等。
+  - 设置页「检查更新」：实测查询 Gitee 最新发布（v0.4.0）并比较版本；模拟旧版本时发现新版本、展示发行说明并下载便携 ZIP，SHA-256 与 `SHA256SUMS.txt` 一致，取消下载会清理临时文件；
+  - 安装版 MSI：安装/升级/卸载、开始菜单与任务栏图标、ARP 图标与 `InstallLocation`、开机自启路径；
+  - 快控小窗定位、失焦收回、覆盖层、页签、单实例、关闭到托盘、诊断包脱敏、配置损坏回退等。
 
 逐项验收结果、测试环境与未覆盖项见 [测试与验收](docs/testing.md)。
 
@@ -233,6 +214,7 @@ dotnet run --project src\AudioRoute.App
 - **按应用路由粒度**：以应用（exe）为单位，不拆分同一应用的多个窗口；使用独占模式（WASAPI Exclusive / ASIO）或自带输出选择的应用可能不受系统策略影响。
 - **端点音量支持范围**：部分蓝牙免提或专用采集设备不暴露端点音量控制，此时滑杆禁用并显示「不可用」。
 - **验证覆盖**：界面在单显示器 2560×1440 @125% 下验证；多显示器混合 DPI、物理热插拔回退、8 小时以上长稳未在发布前全部覆盖。托盘原生右键菜单的弹出/点击未自动化（其调用的切换命令已在其他入口验证）。
+- **检查更新**：仅支持从 Gitee Releases 获取最新正式版；未登录 API 有每小时约 60 次的频率限制；更新包未做代码签名校验，请核对发布页的 `SHA256SUMS.txt`；不提供增量更新或后台自动更新。
 - **退出与还原**：退出不撤销按应用路由、默认设备与音量设置，原因与还原方式见上文「还原与卸载」。
 
 ---
@@ -262,7 +244,7 @@ dotnet run --project src\AudioRoute.App
 | [开发指南](docs/development.md) | 仓库结构、命名与编码约定、运行时文件、构建/测试/发布脚本、依赖与探针工具 |
 | [路线图与风险](docs/roadmap.md) | 里程碑与完成情况、风险清单与应对、执行复盘、后续计划 |
 | [测试与验收](docs/testing.md) | 单元测试、探针工具、逐项验收结果、安装版/便携版验证与已知未覆盖项 |
-| [v0.4.0 发行说明](docs/releases/v0.4.0.md) | 双版本下载说明、安装/卸载步骤、SHA-256 校验与已知限制 |
+| [v0.4.1 发行说明](docs/releases/v0.4.1.md) | 图标修复、检查更新用法、下载与校验说明（历史版本：[v0.4.0](docs/releases/v0.4.0.md)） |
 | [文档索引](docs/README.md) | 全部文档入口 |
 
 ---
@@ -277,7 +259,7 @@ Audio-Routing/
 ├─ docs/                       产品、架构、开发指南、路线图、测试、发行说明与截图
 ├─ installer/AudioRoute.Installer/  WiX v6 安装版工程（Package.wxs、License.rtf、wixproj）
 ├─ src/AudioRoute.App/         正式应用（WPF，单进程 .NET 10）
-│  ├─ Core/                    AudioRouteController（唯一权威状态与命令入口）
+│  ├─ Core/                    AudioRouteController（唯一权威状态与命令入口）、AppVersion
 │  ├─ Models/                  配置、运行时快照、显示格式化与切换排序
 │  ├─ Audio/                   CoreAudioService（设备/会话/电平/端点音量/通知）
 │  ├─ Routing/                 PolicyAdapter、DefaultDeviceAdapter
@@ -285,9 +267,10 @@ Audio-Routing/
 │  ├─ Storage/                 原子写入、配置存储、路径
 │  ├─ Shell/                   主窗口、快控小窗、托盘、单实例、自启
 │  ├─ Views/                   播放路由、麦克风、设备管理、设置、诊断
+│  ├─ Updates/                 GiteeReleases 客户端、版本比较与更新服务
 │  ├─ Controls/ · Themes/      Fluent 深色样式与自绘控件
 │  └─ Diagnostics/             日志、事件环、诊断包导出
-├─ tests/AudioRoute.Tests/     xUnit 单元测试（37 个）
+├─ tests/AudioRoute.Tests/     xUnit 单元测试（57 个）
 ├─ tools/PolicyProbe/          系统接口探针（路由、默认设备、端点音量、回环测量）
 ├─ tools/LoopbackTone/         测试音发生器
 └─ tools/scripts/              bootstrap / build / test / run / publish / package / release-gitee / clean / make-icon
@@ -307,12 +290,12 @@ Audio-Routing/
 - control the master volume of the current default output and the input volume of the current default microphone;
 - switch the Windows default microphone (console + communications).
 
-It runs entirely locally with no drivers, no virtual audio cables, no telemetry and no network access. The UI is currently Simplified Chinese.
+It runs locally with no drivers, no virtual audio cables, no telemetry and no background network access; the only network requests happen when you explicitly click "Check for updates" (Gitee Releases) or download an update package. The UI is currently Simplified Chinese.
 
-**Downloads** (v0.4.0, on the Gitee Releases page):
+**Downloads** (v0.4.1, on the Gitee Releases page):
 
-- `AudioRoute-0.4.0-x64.msi` — standard Windows Installer package (per-machine, installs to `Program Files\AudioRoute`, Start Menu shortcut, Apps & Features entry; UAC required).
-- `AudioRoute-0.4.0-win-x64-portable.zip` — portable edition, just unzip and run `AudioRoute\AudioRoute.exe` (no admin required).
+- `AudioRoute-0.4.1-x64.msi` — standard Windows Installer package (per-machine, installs to `Program Files\AudioRoute`, Start Menu shortcut with the app icon, Apps & Features entry; UAC required).
+- `AudioRoute-0.4.1-win-x64-portable.zip` — portable edition, just unzip and run `AudioRoute\AudioRoute.exe` (no admin required).
 
 ```powershell
 powershell -NoProfile -ExecutionPolicy Bypass -File tools\scripts\package.ps1   # builds portable ZIP + MSI into dist\release

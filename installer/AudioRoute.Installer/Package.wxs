@@ -75,13 +75,19 @@
         <File Id="AudioRouteExe" Source="$(var.PublishDir)\AudioRoute.exe" KeyPath="yes">
           <Shortcut Id="StartMenuShortcut" Directory="ApplicationProgramsFolder" Name="AudioRoute"
                     Description="AudioRoute - Windows 11 音频路由与默认设备控制台"
-                    WorkingDirectory="INSTALLFOLDER" Advertise="yes" />
+                    WorkingDirectory="INSTALLFOLDER" Advertise="yes"
+                    Icon="AudioRoute.ico" IconIndex="0" />
         </File>
         <RemoveFolder Id="RemoveApplicationProgramsFolder" Directory="ApplicationProgramsFolder" On="uninstall" />
+      </Component>
+      <Component Id="ArpDisplayIcon" Guid="*">
+        <RegistryValue Root="HKLM" Key="Software\Microsoft\Windows\CurrentVersion\Uninstall\[ProductCode]"
+                       Name="DisplayIcon" Type="string" Value="[INSTALLFOLDER]Assets\app.ico" KeyPath="yes" />
       </Component>
     </DirectoryRef>
     <ComponentGroup Id="MainExecutableComponents">
       <ComponentRef Id="MainExecutable" />
+      <ComponentRef Id="ArpDisplayIcon" />
     </ComponentGroup>
   </Fragment>
 </Wix>

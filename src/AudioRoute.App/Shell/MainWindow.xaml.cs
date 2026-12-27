@@ -20,7 +20,7 @@ public partial class MainWindow : Window
         ["playback"] = ("播放路由", "把每个应用的播放输出定向到它该去的设备；音量、静音与实时电平和系统音量合成器保持同步。"),
         ["microphone"] = ("麦克风", "一键切换 Windows 的系统默认麦克风，等同于在系统声音设置中选择默认输入设备。"),
         ["devices"] = ("设备管理", "选择哪些播放和采集设备显示在 AudioRoute 里；不会禁用或修改 Windows 设备本身。"),
-        ["settings"] = ("设置", "启动方式、回退策略、日志级别与数据位置。"),
+        ["settings"] = ("设置", "启动方式、回退策略、日志级别、数据位置与更新检查。"),
         ["diagnostics"] = ("诊断", "查看系统接口状态、最近事件，导出诊断包或在需要时还原所有系统修改。")
     };
 
@@ -36,6 +36,7 @@ public partial class MainWindow : Window
         InitializeComponent();
         var version = typeof(MainWindow).Assembly.GetName().Version;
         if (version is not null) SidebarVersionText.Text = $"v{version.Major}.{version.Minor}.{version.Build} · MIT";
+        else SidebarVersionText.Text = "v0.4.1 · MIT";
 
         _pages["playback"] = new PlaybackRoutesView(controller);
         _pages["microphone"] = new MicrophoneView(controller);

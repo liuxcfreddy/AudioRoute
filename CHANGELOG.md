@@ -2,6 +2,28 @@
 
 本项目遵循 [Semantic Versioning](https://semver.org/lang/zh-CN/)；所有重要改动记录在此文件。
 
+## 0.4.1 — 2026-12-27
+
+### 修复
+
+- **安装版开始菜单与任务栏图标空白**：MSI 广告快捷方式增加显式 `Icon="AudioRoute.ico"` / `IconIndex="0"`；开始菜单快捷方式与运行中窗口的任务栏按钮均显示 AudioRoute 彩色图标（此前系统为广告快捷方式生成空白图标）。
+- **ARP 图标**：安装时显式写入 `DisplayIcon=[INSTALLFOLDER]Assets\app.ico`，Windows「设置 → 应用 → 已安装的应用」显示应用图标。
+- 版本号统一由 `Core/AppVersion.cs` 读取程序集版本（主窗口侧栏、设置页与诊断包不再各自维护回退版本号）；设置页关于文案更新为「不自动更新（仅手动检查）」。
+
+### 新增：检查更新（Gitee Releases）
+
+- 设置页新增「检查更新」卡片：显示当前版本；点击「检查更新」调用 Gitee API（`GET /api/v5/repos/liuxcfreddy/audio-route/releases/latest`）比较版本号，显示最新版本、更新包名称、发行说明与「打开发布页」按钮。
+- 按版本类型自动匹配更新包：安装版（通过 HKLM Uninstall 的 `InstallLocation` 识别）选择 `AudioRoute-<ver>-x64.msi`，下载到 `%LOCALAPPDATA%\AudioRoute\updates\`，完成后调用 `msiexec /i`（UAC 提权）并自动退出当前进程；便携版选择 `AudioRoute-<ver>-win-x64-portable.zip`，下载后打开所在目录，提示退出后解压覆盖原目录。
+- 下载支持进度条/百分比、取消（清理 `.download` 临时文件）与超时保护（检查 20 秒、下载 30 分钟）；Gitee 返回 403/429 时提示 API 频率限制；无已发布版本、无对应更新包或版本号无法识别时给出明确提示，不崩溃。
+- 客户端不包含任何 Gitee Token，不做后台自动检查或自动更新；只有用户点击「检查更新」或下载时才访问网络。
+- 新增 `Updates/UpdateModels.cs`、`Updates/UpdateService.cs`（含 `GiteeReleaseClient`、版本比较与更新包选择）；新增 20 个单元测试（Tags 解析/版本比较、Release JSON 解析、更新包选择、检查结果评估），共 57 个测试通过。
+
+### 验证
+
+- `dotnet build` 0 警告 0 错误；`dotnet test` 57/57 通过。
+- 安装版 MSI：静默安装/卸载退出码 0；开始菜单快捷方式图标与任务栏按钮图标均为彩色品牌图标；ARP `DisplayIcon` 正确写入。
+- 设置页 UI 自动化（隔离数据目录）：当前 0.4.1 对比线上 v0.4.0 提示「当前版本高于 Gitee 最新发布」；模拟旧版本 0.3.9 时发现 v0.4.0、选择便携 ZIP，下载 60.6 MB 后 SHA-256 与 `SHA256SUMS.txt` 一致；取消下载会清理临时文件。
+
 ## 0.4.0 — 2026-12-26
 
 ### 开源发布准备

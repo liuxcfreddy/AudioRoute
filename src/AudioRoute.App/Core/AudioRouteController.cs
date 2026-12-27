@@ -147,11 +147,14 @@ public sealed class AudioRouteController : IDisposable
     }
 
     public event Action? StateChanged;
+    public event Action? ExitRequested;
 
     public AppPaths Paths => _paths;
     public AppLog Log => _log;
 
     public AppSnapshot Snapshot => Volatile.Read(ref _snapshot);
+
+    public void RequestExit() => ExitRequested?.Invoke();
 
     public UiConfig GetUiSettings()
     {
