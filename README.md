@@ -6,7 +6,8 @@
 ![Platform](https://img.shields.io/badge/platform-Windows%2011%20x64-0078D4)
 ![.NET](https://img.shields.io/badge/.NET-10-512BD4?logo=dotnet)
 
-- **仓库**：<https://gitee.com/liuxcfreddy/audio-route>
+- **仓库**：<https://gitee.com/liuxcfreddy/audio-route>（GitHub 镜像：<https://github.com/liuxcfreddy/AudioRoute>）
+- **官网**：<https://liuxcfreddy.github.io/AudioRoute/>（GitHub Pages 托管，下载包仍从 Gitee Releases 分发）
 - **当前版本**：v0.4.1（2026-12-27）· 变更见 [CHANGELOG.md](CHANGELOG.md) · 发行说明见 [docs/releases/v0.4.1.md](docs/releases/v0.4.1.md)
 - **下载**：[Gitee Releases](https://gitee.com/liuxcfreddy/audio-route/releases) 提供 **安装版（`AudioRoute-0.4.1-x64.msi`）** 与 **便携版（`AudioRoute-0.4.1-win-x64-portable.zip`）** 两个功能相同的版本
 - **许可**：MIT · 本地优先，无登录、无遥测、无广告；仅手动检查/下载更新时访问 Gitee
@@ -292,6 +293,8 @@ Audio-Routing/
 - switch the Windows default microphone (console + communications).
 
 It runs locally with no drivers, no virtual audio cables, no telemetry and no background network access; the only network requests happen when you explicitly click "Check for updates" (Gitee Releases) or download an update package. The UI is currently Simplified Chinese.
+
+**Website**: <https://liuxcfreddy.github.io/AudioRoute/>
 
 **Downloads** (v0.4.1, on the Gitee Releases page):
 
