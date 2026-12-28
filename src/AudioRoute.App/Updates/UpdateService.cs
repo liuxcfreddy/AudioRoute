@@ -186,9 +186,10 @@ public sealed class UpdateService
     public static string FormatSpeed(double bytesPerSecond)
     {
         var value = Math.Max(0, bytesPerSecond);
+        var culture = System.Globalization.CultureInfo.InvariantCulture;
         return value < 1024.0 * 1024.0
-            ? $"{value / 1024.0:0} KB/s"
-            : $"{value / (1024.0 * 1024.0):0.00} MB/s";
+            ? (value / 1024.0).ToString("0", culture) + " KB/s"
+            : (value / (1024.0 * 1024.0)).ToString("0.00", culture) + " MB/s";
     }
 
     public static bool DetectInstalledEdition()

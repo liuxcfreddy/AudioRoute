@@ -1,6 +1,7 @@
 using AudioRoute.App.Interop;
 using AudioRoute.App.Models;
 using AudioRoute.App.Routing;
+using AudioRoute.App.Views;
 using Xunit;
 
 namespace AudioRoute.Tests;
@@ -34,6 +35,15 @@ public class FormattingAndRoutingHelperTests
         Assert.Equal(string.Empty, PolicyAdapter.UnpackEndpointId(null));
         Assert.Equal(string.Empty, PolicyAdapter.UnpackEndpointId(""));
         Assert.Equal(string.Empty, PolicyAdapter.UnpackEndpointId("   "));
+    }
+
+    [Fact]
+    public void FormatBytes_UsesProperDecimalPlaceholder()
+    {
+        Assert.Equal("57.8 MB", SettingsView.FormatBytes(60_589_030L));
+        Assert.Equal("47.9 MB", SettingsView.FormatBytes(50_227_822L));
+        Assert.Equal("500 KB", SettingsView.FormatBytes(512_000L));
+        Assert.Equal("512 B", SettingsView.FormatBytes(512L));
     }
 
     [Fact]

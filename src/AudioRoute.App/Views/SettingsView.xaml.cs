@@ -415,10 +415,12 @@ public partial class SettingsView : UserControl, IAudioRoutePage
         return text;
     }
 
-    private static string FormatBytes(long bytes)
+    internal static string FormatBytes(long bytes)
     {
-        if (bytes >= 1024L * 1024L) return $"{bytes / (1024.0 * 1024.0):0.1} MB";
-        if (bytes >= 1024) return $"{bytes / 1024.0:0} KB";
+        if (bytes >= 1024L * 1024L)
+            return (bytes / (1024.0 * 1024.0)).ToString("0.0", System.Globalization.CultureInfo.InvariantCulture) + " MB";
+        if (bytes >= 1024)
+            return (bytes / 1024.0).ToString("0", System.Globalization.CultureInfo.InvariantCulture) + " KB";
         return $"{bytes} B";
     }
 

@@ -14,7 +14,7 @@
 
 ## 2. 仓库结构
 
-当前结构（v0.4.2，76 个单元测试）：
+当前结构（v0.4.2，77 个单元测试）：
 
 ```text
 Audio-Routing/
@@ -67,10 +67,10 @@ Audio-Routing/
 │  ├─ Themes/Theme.xaml · Controls.xaml # 自绘 Fluent 深色样式（无 WPF-UI）
 │  └─ Assets/app.ico                    # 多尺寸图标，同时复制到输出目录供托盘加载
 │
-├─ tests/AudioRoute.Tests/              # xUnit（76 个测试）
+├─ tests/AudioRoute.Tests/              # xUnit（77 个测试）
 │  ├─ FlyoutStateMachineTests.cs        # 快控小窗状态机（10）
 │  ├─ StorageTests.cs                   # 原子写/备份恢复/损坏回退/配置归一化（13）
-│  ├─ FormattingAndRoutingHelperTests.cs# 短名称/端点打包/路径/应用身份/默认输出切换排序（13）
+│  ├─ FormattingAndRoutingHelperTests.cs# 短名称/端点打包/路径/应用身份/默认输出切换排序/文件大小格式化（14）
 │  ├─ DiagnosticsExporterTests.cs       # 诊断包脱敏与无音频校验（1）
 │  └─ UpdateTests.cs                    # 更新版本解析、双源测速选择与回退阈值、更新包选择（39）
 │
@@ -307,7 +307,7 @@ Audio-Routing/
 | --- | --- | --- |
 | `tools\scripts\bootstrap.ps1` | 检查 .NET 10 SDK（自动寻找用户级目录）；缺则打印安装指引 | 控制台报告 |
 | `tools\scripts\build.ps1` | `dotnet build AudioRoute.sln -c Debug`（可 `-Configuration Release`） | 各项目 `bin\...` |
-| `tools\scripts\test.ps1` | `dotnet test AudioRoute.sln -c Debug`（76 个测试）；可 `-NoBuild` | 控制台报告 |
+| `tools\scripts\test.ps1` | `dotnet test AudioRoute.sln -c Debug`（77 个测试）；可 `-NoBuild` | 控制台报告 |
 | `tools\scripts\run.ps1` | 开发运行；`-Autostart` 静默自启、`-Page microphone` 指定页、`-ShowFlyout`、`-ExitOnly` | 启动调试版 |
 | `tools\scripts\publish.ps1` | `dotnet publish src\AudioRoute.App -c Release -r win-x64 --self-contained true -p:DebugType=None -o dist\AudioRoute`，复制 `THIRD_PARTY_NOTICES.txt`、`README.md`、`LICENSE`；`-FrameworkDependent` 可选 | `dist\AudioRoute\`（约 133 MB） |
 | `tools\scripts\package.ps1` | 一键打包：跑测试 → `publish.ps1` → 构建 WiX MSI → 生成便携版 ZIP（正斜杠条目）→ 复制发行说明 → 生成 `SHA256SUMS.txt`；可 `-SkipTests` / `-SkipInstaller` | `dist\release\`：`AudioRoute-<ver>-x64.msi`、`AudioRoute-<ver>-win-x64-portable.zip`、`RELEASE_NOTES-v<ver>.md`、`SHA256SUMS.txt` |
@@ -324,7 +324,7 @@ Audio-Routing/
 
 | 层级 | 内容 | 何时跑 |
 | --- | --- | --- |
-| 单元测试（76 个） | 快控状态机（10）；配置原子写/备份恢复/损坏回退/归一化（13）；端点 ID 打包、短设备名、路径规范化、应用身份、默认输出切换排序 `PlaybackOutputList.ForSwitcher`（13）；诊断包脱敏与无音频校验（1）；检查更新（版本 Tag 解析与比较、Release JSON 解析、双源测速阈值与回退选择、检查结果评估，39） | 每次改动后、提交前 |
+| 单元测试（77 个） | 快控状态机（10）；配置原子写/备份恢复/损坏回退/归一化（13）；端点 ID 打包、短设备名、路径规范化、应用身份、默认输出切换排序 `PlaybackOutputList.ForSwitcher` 与文件大小格式化（14）；诊断包脱敏与无音频校验（1）；检查更新（版本 Tag 解析与比较、Release JSON 解析、双源测速阈值与回退选择、检查结果评估，39） | 每次改动后、提交前 |
 | 探针（`tools/`） | `PolicyProbe list / app-output / default-output / default-mic / endpoint-volume / snapshot / capture / session-volume`；`LoopbackTone` 验证声音是否真的到达目标端点（回环 RMS） | 改动路由/接口/音频代码后；Windows 大版本更新后 |
 | 手工 + UI Automation | 按 [验收标准](product.md#12-验收标准p0) 的 32 条逐项验证，实际结果与证据见 [测试与验收](testing.md) | 每个版本与改动核心路径后 |
 
@@ -367,7 +367,7 @@ Audio-Routing/
 | 路径 | 状态 |
 | --- | --- |
 | `README.md`、`LICENSE`、`CONTRIBUTING.md`、`docs/*`、`docs/screenshots/` | 已按 v0.4.2 更新（含双源测速检查更新与验证记录） |
-| `src/`、`tests/`、`tools/`、`THIRD_PARTY_NOTICES.txt`、`CHANGELOG.md` | `dotnet build` 0 警告 0 错误，76 个单元测试通过 |
+| `src/`、`tests/`、`tools/`、`THIRD_PARTY_NOTICES.txt`、`CHANGELOG.md` | `dotnet build` 0 警告 0 错误，77 个单元测试通过 |
 | `dist/AudioRoute/` | 由 `publish.ps1` 生成的自包含便携目录（0.4.2，约 133 MB） |
 | `dist/installer/` · `dist/release/` | WiX 构建的 `AudioRoute-0.4.2-x64.msi`；`package.ps1` 汇总的 MSI、便携 ZIP、发行说明与 `SHA256SUMS.txt` |
 | `installer/AudioRoute.Installer/` | WiX v6 安装版工程（已实测安装/启动/卸载，见 [测试与验收](testing.md)） |
