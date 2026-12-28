@@ -141,7 +141,7 @@ function Set-StoredGiteeToken {
     Initialize-GiteeCredentialApi
     $trimmed = $Token.Trim()
     if (-not $trimmed) { throw 'Gitee token is empty.' }
-    [AudioRouteCredential]::Write($Target, 'liuxcfreddy', 'Gitee API token for liuxcfreddy/audio-route releases', $trimmed) | Out-Null
+    [AudioRouteCredential]::Write($Target, 'liuxcfreddy', 'Gitee API token for liuxcfreddy/AudioRoute releases', $trimmed) | Out-Null
 }
 
 function Remove-StoredGiteeToken {

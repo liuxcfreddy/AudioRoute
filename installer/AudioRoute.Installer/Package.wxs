@@ -30,9 +30,9 @@
     <Icon Id="AudioRoute.ico" SourceFile="$(var.PublishDir)\Assets\app.ico" />
     <Property Id="ARPPRODUCTICON" Value="AudioRoute.ico" />
     <Property Id="ARPCOMMENTS" Value="Windows 11 音频路由与默认设备控制台：按应用播放路由、默认输出与麦克风切换、总体输出音量与麦克风输入音量控制" />
-    <Property Id="ARPHELPLINK" Value="https://gitee.com/liuxcfreddy/audio-route" />
-    <Property Id="ARPURLINFOABOUT" Value="https://gitee.com/liuxcfreddy/audio-route" />
-    <Property Id="ARPURLUPDATEINFO" Value="https://gitee.com/liuxcfreddy/audio-route/releases" />
+    <Property Id="ARPHELPLINK" Value="https://github.com/liuxcfreddy/AudioRoute" />
+    <Property Id="ARPURLINFOABOUT" Value="https://github.com/liuxcfreddy/AudioRoute" />
+    <Property Id="ARPURLUPDATEINFO" Value="https://github.com/liuxcfreddy/AudioRoute/releases" />
 
     <!-- UI: Welcome -> License -> Install directory -> Ready -> Progress -> Finish -->
     <WixVariable Id="WixUILicenseRtf" Value="$(var.InstallerDir)\License.rtf" />

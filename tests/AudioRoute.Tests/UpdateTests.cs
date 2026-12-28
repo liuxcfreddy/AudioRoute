@@ -14,10 +14,10 @@ public class UpdateTests
       "body": "## 更新\n- 示例内容",
       "created_at": "2026-12-27T10:00:00+08:00",
       "assets": [
-        { "name": "SHA256SUMS.txt", "browser_download_url": "https://gitee.com/liuxcfreddy/audio-route/releases/download/v0.5.0/SHA256SUMS.txt" },
-        { "name": "AudioRoute-0.5.0-win-x64-portable.zip", "browser_download_url": "https://gitee.com/liuxcfreddy/audio-route/releases/download/v0.5.0/AudioRoute-0.5.0-win-x64-portable.zip", "size": 60600000 },
-        { "name": "AudioRoute-0.5.0-x64.msi", "browser_download_url": "https://gitee.com/liuxcfreddy/audio-route/releases/download/v0.5.0/AudioRoute-0.5.0-x64.msi" },
-        { "name": "v0.5.0.zip", "browser_download_url": "https://gitee.com/liuxcfreddy/audio-route/archive/refs/tags/v0.5.0.zip" }
+        { "name": "SHA256SUMS.txt", "browser_download_url": "https://gitee.com/liuxcfreddy/AudioRoute/releases/download/v0.5.0/SHA256SUMS.txt" },
+        { "name": "AudioRoute-0.5.0-win-x64-portable.zip", "browser_download_url": "https://gitee.com/liuxcfreddy/AudioRoute/releases/download/v0.5.0/AudioRoute-0.5.0-win-x64-portable.zip", "size": 60600000 },
+        { "name": "AudioRoute-0.5.0-x64.msi", "browser_download_url": "https://gitee.com/liuxcfreddy/AudioRoute/releases/download/v0.5.0/AudioRoute-0.5.0-x64.msi" },
+        { "name": "v0.5.0.zip", "browser_download_url": "https://gitee.com/liuxcfreddy/AudioRoute/archive/refs/tags/v0.5.0.zip" }
       ]
     }
     """;
@@ -63,7 +63,7 @@ public class UpdateTests
         Assert.Equal("v0.5.0", release!.TagName);
         Assert.Equal("AudioRoute v0.5.0", release.Name);
         Assert.Equal("## 更新\n- 示例内容", release.Body);
-        Assert.Equal("https://gitee.com/liuxcfreddy/audio-route/releases/tag/v0.5.0", release.HtmlUrl);
+        Assert.Equal("https://gitee.com/liuxcfreddy/AudioRoute/releases/tag/v0.5.0", release.HtmlUrl);
         Assert.False(release.Prerelease);
         Assert.Equal(4, release.Assets.Count);
         Assert.Equal(60600000, release.Assets[1].Size);
@@ -113,7 +113,7 @@ public class UpdateTests
         Assert.Equal(UpdateCheckOutcome.UpdateAvailable, result.Outcome);
         Assert.Equal(new Version(0, 5, 0, 0), result.LatestVersion);
         Assert.Equal("AudioRoute-0.5.0-x64.msi", result.Asset?.Name);
-        Assert.Equal("https://gitee.com/liuxcfreddy/audio-route/releases/tag/v0.5.0", result.ReleasePageUrl);
+        Assert.Equal("https://gitee.com/liuxcfreddy/AudioRoute/releases/tag/v0.5.0", result.ReleasePageUrl);
     }
 
     [Fact]

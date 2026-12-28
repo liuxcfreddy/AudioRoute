@@ -1,7 +1,7 @@
 <Project>
   <PropertyGroup>
     <Version>0.4.1</Version>
-    <RepositoryUrl>https://gitee.com/liuxcfreddy/audio-route</RepositoryUrl>
+    <RepositoryUrl>https://github.com/liuxcfreddy/AudioRoute</RepositoryUrl>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
     <Copyright>Copyright (c) 2026 liuxcfreddy</Copyright>
     <LangVersion>latest</LangVersion>

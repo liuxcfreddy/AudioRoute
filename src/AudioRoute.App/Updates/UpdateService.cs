@@ -12,8 +12,8 @@ namespace AudioRoute.App.Updates;
 
 public sealed class GiteeReleaseClient
 {
-    public const string ReleasesPageUrl = "https://gitee.com/liuxcfreddy/audio-route/releases";
-    public const string LatestReleaseApiUrl = "https://gitee.com/api/v5/repos/liuxcfreddy/audio-route/releases/latest";
+    public const string ReleasesPageUrl = "https://gitee.com/liuxcfreddy/AudioRoute/releases";
+    public const string LatestReleaseApiUrl = "https://gitee.com/api/v5/repos/liuxcfreddy/AudioRoute/releases/latest";
     private static string UserAgent => "AudioRoute/" + AppVersion.Display;
 
     private static readonly HttpClient SharedHttp = CreateHttpClient();

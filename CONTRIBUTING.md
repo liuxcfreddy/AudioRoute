@@ -3,7 +3,7 @@
 感谢你关注 AudioRoute！无论是问题反馈、文档改进、Bug 修复还是新功能，都欢迎参与。
 
 - 主仓库（GitHub）：<https://github.com/liuxcfreddy/AudioRoute>
-- 镜像仓库（Gitee，仅作同步）：<https://gitee.com/liuxcfreddy/audio-route>
+- 镜像仓库（Gitee，仅作同步）：<https://gitee.com/liuxcfreddy/AudioRoute>
 - 问题反馈与 PR：<https://github.com/liuxcfreddy/AudioRoute/issues>
 
 ## 项目范围

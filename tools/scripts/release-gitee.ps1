@@ -1,7 +1,7 @@
 param(
     [string]$Token = $env:GITEE_TOKEN,
     [string]$Owner = 'liuxcfreddy',
-    [string]$Repo = 'audio-route',
+    [string]$Repo = 'AudioRoute',
     [string]$Tag = '',
     [string]$Name = '',
     [string]$NotesFile = '',

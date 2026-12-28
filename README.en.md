@@ -9,8 +9,8 @@
 [简体中文](README.md) | **English**
 
 - **Website**: <https://liuxcfreddy.github.io/AudioRoute/>
-- **Downloads**: [GitHub Releases](https://github.com/liuxcfreddy/AudioRoute/releases) (mirror: [Gitee Releases](https://gitee.com/liuxcfreddy/audio-route/releases))
-- **Source**: [GitHub (primary)](https://github.com/liuxcfreddy/AudioRoute) · [Gitee (mirror)](https://gitee.com/liuxcfreddy/audio-route)
+- **Downloads**: [GitHub Releases](https://github.com/liuxcfreddy/AudioRoute/releases) (mirror: [Gitee Releases](https://gitee.com/liuxcfreddy/AudioRoute/releases))
+- **Source**: [GitHub (primary)](https://github.com/liuxcfreddy/AudioRoute) · [Gitee (mirror)](https://gitee.com/liuxcfreddy/AudioRoute)
 - **Version**: v0.4.1 · [Release notes](docs/releases/v0.4.1.md) · [CHANGELOG](CHANGELOG.md)
 - **License**: MIT · Local-first, no account, no telemetry, no ads
 
@@ -58,7 +58,7 @@ More screenshots are available in [`docs/screenshots/`](docs/screenshots/).
 
 - **Upgrades**: running a newer MSI upgrades the installed edition while preserving settings. From v0.4.1 onward, you can also update manually via **Settings → Check for updates**. For v0.4.0, download v0.4.1 manually. For the portable edition, close the app and extract the new ZIP over the old folder.
 - **Unsigned binaries**: releases are not code-signed yet, so Windows may show an "Unknown publisher" or SmartScreen prompt. Verify downloads against `SHA256SUMS.txt` on the release page (`Get-FileHash <file> -Algorithm SHA256`).
-- **Download source**: primary downloads are hosted on GitHub Releases. If direct GitHub downloads are slow on your network, the [Gitee mirror release](https://gitee.com/liuxcfreddy/audio-route/releases/tag/v0.4.1) hosts identical files with the same SHA-256 hashes.
+- **Download source**: primary downloads are hosted on GitHub Releases. If direct GitHub downloads are slow on your network, the [Gitee mirror release](https://gitee.com/liuxcfreddy/AudioRoute/releases/tag/v0.4.1) hosts identical files with the same SHA-256 hashes.
 - **Data & uninstalling**: settings, rules and logs live in `%LOCALAPPDATA%\AudioRoute` and are kept when uninstalling. Both editions share this folder — do not run both at the same time.
 - **Start at login**: controlled in Settings (writes the per-user `Run` registry value). When switching from portable to installed, toggle start-at-login once more so it points to the new executable path.
 

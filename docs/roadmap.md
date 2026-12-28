@@ -120,5 +120,5 @@ P1      追加发送 / 场景 / 设备别名 / 全局快捷键 …
 ### 参与方式
 
 - 阅读 [CONTRIBUTING.md](../CONTRIBUTING.md) 了解开发环境、代码约定与提交要求；
-- 在 [Gitee Issues](https://gitee.com/liuxcfreddy/audio-route/issues) 反馈问题或建议；提交问题时请附 Windows 版本、音频设备类型、复现步骤与诊断包（如方便）；
+- 在 [GitHub Issues](https://github.com/liuxcfreddy/AudioRoute/issues) 反馈问题或建议；提交问题时请附 Windows 版本、音频设备类型、复现步骤与诊断包（如方便）；
 - 如果 Windows 更新导致接口失效：先运行 `tools\PolicyProbe` 确认接口状态，再修改 `Routing/PolicyAdapter.cs` 或 `Routing/DefaultDeviceAdapter.cs` 并更新 [测试与验收](testing.md)。

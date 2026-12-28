@@ -9,8 +9,8 @@
 **简体中文** | [English](README.en.md)
 
 - **官网**：<https://liuxcfreddy.github.io/AudioRoute/>
-- **下载**：[GitHub Releases](https://github.com/liuxcfreddy/AudioRoute/releases)（镜像：[Gitee Releases](https://gitee.com/liuxcfreddy/audio-route/releases)）
-- **源码**：[GitHub（主仓库）](https://github.com/liuxcfreddy/AudioRoute) · [Gitee（镜像）](https://gitee.com/liuxcfreddy/audio-route)
+- **下载**：[GitHub Releases](https://github.com/liuxcfreddy/AudioRoute/releases)（镜像：[Gitee Releases](https://gitee.com/liuxcfreddy/AudioRoute/releases)）
+- **源码**：[GitHub（主仓库）](https://github.com/liuxcfreddy/AudioRoute) · [Gitee（镜像）](https://gitee.com/liuxcfreddy/AudioRoute)
 - **版本**：v0.4.1 · [发行说明](docs/releases/v0.4.1.md) · [CHANGELOG](CHANGELOG.md)
 - **许可**：MIT · 本地优先，无登录、无遥测、无广告
 
@@ -56,7 +56,7 @@
 
 - **升级与更新**：直接运行新版 MSI 可自动升级安装版；从 v0.4.1 起也可在「设置 → 检查更新」中手动更新。0.4.0 请手动下载 v0.4.1 升级。便携版退出后解压覆盖原目录即可。
 - **代码签名**：安装包暂未签名，Windows 可能提示「未知发布者」或 SmartScreen；请核对发布页提供的 `SHA256SUMS.txt`（`Get-FileHash <文件> -Algorithm SHA256`）。
-- **下载源**：主下载源为 GitHub Releases；国内网络直连下载较慢时，也可在 [Gitee 镜像发行页](https://gitee.com/liuxcfreddy/audio-route/releases/tag/v0.4.1) 获取完全相同的文件（SHA-256 一致）。
+- **下载源**：主下载源为 GitHub Releases；国内网络直连下载较慢时，也可在 [Gitee 镜像发行页](https://gitee.com/liuxcfreddy/AudioRoute/releases/tag/v0.4.1) 获取完全相同的文件（SHA-256 一致）。
 - **数据与卸载**：配置、规则与日志保存在 `%LOCALAPPDATA%\AudioRoute`。卸载程序不会删除该目录；两个版本共用这份配置，请不要同时运行。
 - **开机自启**：在设置页或首次引导中开关（写入当前用户 `Run` 键）。若从便携版换到安装版，请重新开关一次自启，让路径指向新的程序位置。
 
