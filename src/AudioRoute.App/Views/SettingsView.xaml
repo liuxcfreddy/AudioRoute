@@ -126,7 +126,7 @@
             <Border Style="{StaticResource AR.Card}" Padding="20,16" Margin="0,12,0,0">
                 <StackPanel>
                     <TextBlock Text="检查更新" Style="{StaticResource AR.TextStyle.Section}" />
-                    <TextBlock Text="从 Gitee Releases 查询最新版本；只有点击「检查更新」或下载时才会联网。" FontSize="12" Foreground="{DynamicResource AR.Text.Secondary}" Margin="0,4,0,14" TextWrapping="Wrap" />
+                    <TextBlock Text="优先检测 GitHub（测速 ≥ 1 MB/s 使用），不达标时自动改用 Gitee 镜像（测速 ≥ 500 KB/s 使用）；均不达标则提示检查失败。仅在手动点击时联网。" FontSize="12" Foreground="{DynamicResource AR.Text.Secondary}" Margin="0,4,0,14" TextWrapping="Wrap" />
 
                     <Grid>
                         <Grid.ColumnDefinitions>
@@ -134,7 +134,7 @@
                             <ColumnDefinition Width="Auto" />
                         </Grid.ColumnDefinitions>
                         <StackPanel>
-                            <TextBlock x:Name="UpdateCurrentVersionText" Text="当前版本 v0.4.1" FontSize="13.5" FontWeight="Medium" />
+                            <TextBlock x:Name="UpdateCurrentVersionText" Text="当前版本 v0.4.2 · 安装版" FontSize="13.5" FontWeight="Medium" />
                             <TextBlock x:Name="UpdateStatusText" Text="尚未检查更新。" FontSize="12" Foreground="{DynamicResource AR.Text.Secondary}" Margin="0,3,12,0" TextWrapping="Wrap" LineHeight="18" />
                         </StackPanel>
                         <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
@@ -180,7 +180,7 @@
             <Border Style="{StaticResource AR.Card}" Padding="20,16" Margin="0,12,0,0">
                 <StackPanel>
                     <TextBlock Text="关于" Style="{StaticResource AR.TextStyle.Section}" />
-                    <TextBlock x:Name="VersionText" Text="AudioRoute 0.4.1" FontSize="13" Foreground="{DynamicResource AR.Text.Primary}" Margin="0,10,0,0" />
+                    <TextBlock x:Name="VersionText" Text="AudioRoute 0.4.2" FontSize="13" Foreground="{DynamicResource AR.Text.Primary}" Margin="0,10,0,0" />
                     <TextBlock Text="MIT 开源 · 本地运行 · 无登录 · 无遥测 · 不自动更新（仅手动检查）" FontSize="12" Foreground="{DynamicResource AR.Text.Secondary}" Margin="0,4,0,0" />
                     <TextBlock Text="音频组件：NAudio 3.4（MIT）· 界面：.NET 10 / WPF。按应用播放端点与默认麦克风切换使用 Windows 系统内部接口，系统更新后如失效会退化为手动指引。" FontSize="12" Foreground="{DynamicResource AR.Text.Tertiary}" Margin="0,8,0,0" TextWrapping="Wrap" LineHeight="19" />
                 </StackPanel>

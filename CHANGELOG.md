@@ -2,6 +2,18 @@
 
 本项目遵循 [Semantic Versioning](https://semver.org/lang/zh-CN/)；所有重要改动记录在此文件。
 
+## 0.4.2 — 2026-12-29
+
+### 更新：检查更新双源测速选择（GitHub 优先，Gitee 镜像兜底）
+
+- **GitHub 优先**：先请求 GitHub Releases API 检查连通性，再对当前版本类型对应的更新包下载地址做分段测速（最多采样 4 MB、最长采样 6 秒），实测速度 **≥ 1 MB/s（1,048,576 B/s）** 时选用 GitHub 进行版本检查与后续下载。
+- **Gitee 镜像回退**：GitHub API 失败、超时、被限流或测速低于 1 MB/s 时自动改用 Gitee 镜像（`liuxcfreddy/AudioRoute`）；同样测速要求 **≥ 500 KB/s（512,000 B/s）** 才选用。
+- **明确失败报错**：两端均不可用、无对应更新包或速度低于阈值时，设置页以警示色显示 **`检查失败：…`**，列出 GitHub 与 Gitee 各自的速度或失败原因。
+- **界面与交互**：卡片说明写明两档阈值；检查过程实时显示当前正在检测哪个源；结果和更新卡片显示所选源与实测速度，回退时注明「GitHub 未达标，已自动切换」；「打开发布页」打开所选源（未检查时默认 GitHub Releases）；设置页显示当前版本类型（安装版/便携版）。
+- **架构与脚本**：更新客户端拆分为通用 `ReleaseApiClient`（支持 GitHub `api.github.com` 与 Gitee `api/v5` 两个源），`UpdateService` 支持注入 `IUpdateReleaseClient` 便于确定性测试；`release-gitee.ps1` 默认仓库名改为 `AudioRoute`（用于同步 Gitee 镜像）。
+- **仓库角色**：GitHub（`liuxcfreddy/AudioRoute`）为主仓库与主发布源，Gitee（`liuxcfreddy/AudioRoute`）为镜像；安装器 ARP 链接与 `RepositoryUrl` 指向 GitHub 主库；v0.4.2 安装包与便携包同时上传到 GitHub Releases 与 Gitee Releases（文件与 SHA-256 一致）。
+- **测试**：`UpdateTests` 扩充双源选择、阈值边界、回退顺序、用户取消与资产 URL 归属测试；单元测试总数由 57 增至 **76 个**。
+
 ## 0.4.1 — 2026-12-27
 
 ### 修复

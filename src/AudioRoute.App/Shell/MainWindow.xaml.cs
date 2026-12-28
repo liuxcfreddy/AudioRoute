@@ -34,9 +34,7 @@ public partial class MainWindow : Window
     {
         _controller = controller;
         InitializeComponent();
-        var version = typeof(MainWindow).Assembly.GetName().Version;
-        if (version is not null) SidebarVersionText.Text = $"v{version.Major}.{version.Minor}.{version.Build} · MIT";
-        else SidebarVersionText.Text = "v0.4.1 · MIT";
+        SidebarVersionText.Text = $"{AppVersion.DisplayWithV} · MIT";
 
         _pages["playback"] = new PlaybackRoutesView(controller);
         _pages["microphone"] = new MicrophoneView(controller);

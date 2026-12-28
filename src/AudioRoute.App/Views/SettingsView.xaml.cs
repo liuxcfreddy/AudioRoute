@@ -47,7 +47,7 @@ public partial class SettingsView : UserControl, IAudioRoutePage
             DataDirTextBox.ToolTip = _controller.Paths.Root;
 
             VersionText.Text = $"AudioRoute {AppVersion.Display}";
-            UpdateCurrentVersionText.Text = $"当前版本 {AppVersion.DisplayWithV}";
+            UpdateCurrentVersionText.Text = $"当前版本 {AppVersion.DisplayWithV} · {(GetUpdateService().IsInstalledEdition ? "安装版" : "便携版")}";
 
             UpdateLogButtons(ui.LogLevel);
         }
@@ -136,12 +136,13 @@ public partial class SettingsView : UserControl, IAudioRoutePage
         _downloadedUpdatePath = null;
         UpdateAvailablePanel.Visibility = Visibility.Collapsed;
         UpdateProgressPanel.Visibility = Visibility.Collapsed;
-        SetUpdateStatus("正在检查 Gitee Releases…");
+        SetUpdateStatus("正在检测 GitHub 连通性与下载速度（要求 ≥ 1 MB/s）…");
         ApplyUpdateControlState();
+        var statusProgress = new Progress<string>(msg => SetUpdateStatus(msg));
 
         try
         {
-            var result = await GetUpdateService().CheckForUpdatesAsync(cts.Token);
+            var result = await GetUpdateService().CheckForUpdatesAsync(cts.Token, statusProgress);
             if (cts.Token.IsCancellationRequested) return;
             _updateResult = result;
             ApplyUpdateResult(result);
@@ -152,13 +153,16 @@ public partial class SettingsView : UserControl, IAudioRoutePage
         }
         catch (OperationCanceledException)
         {
-            SetUpdateStatus("检查更新超时，请检查网络后重试。", warning: true);
-            _controller.AddEvent("WARN", "update", "检查更新超时。");
+            SetUpdateStatus("检查失败：检测过程超时，请检查网络后重试。", danger: true);
+            _controller.AddEvent("WARN", "update", "检查失败：检测过程超时。");
         }
         catch (Exception ex)
         {
-            SetUpdateStatus("检查更新失败：" + ex.Message, warning: true);
-            _controller.AddEvent("WARN", "update", "检查更新失败：" + ex.Message);
+            var message = ex.Message.StartsWith("检查失败", StringComparison.Ordinal)
+                ? ex.Message
+                : "检查更新失败：" + ex.Message;
+            SetUpdateStatus(message, danger: true);
+            _controller.AddEvent("WARN", "update", message);
         }
         finally
         {
@@ -178,18 +182,18 @@ public partial class SettingsView : UserControl, IAudioRoutePage
         switch (result.Outcome)
         {
             case UpdateCheckOutcome.NoRelease:
-                SetUpdateStatus("Gitee Releases 暂无已发布的版本。");
-                _controller.AddEvent("INFO", "update", "Gitee Releases 暂无已发布的版本。");
+                SetUpdateStatus($"{result.SourceDisplayName} 暂无已发布的版本。");
+                _controller.AddEvent("INFO", "update", $"{result.SourceDisplayName} 暂无已发布的版本。");
                 break;
 
             case UpdateCheckOutcome.UpToDate:
-                SetUpdateStatus($"当前已是最新版本（Gitee 最新发布 {UpdateVersion.FormatDisplay(result.LatestVersion)}）。", accent: true);
-                _controller.AddEvent("INFO", "update", $"检查更新：已是最新版本 {UpdateVersion.FormatDisplay(result.LatestVersion)}。");
+                SetUpdateStatus($"当前已是最新版本（最新发布 {UpdateVersion.FormatDisplay(result.LatestVersion)}）。\n{BuildSourceSummary(result)}", accent: true);
+                _controller.AddEvent("INFO", "update", $"检查更新：已是最新版本 {UpdateVersion.FormatDisplay(result.LatestVersion)}（{result.SourceDisplayName}）。");
                 break;
 
             case UpdateCheckOutcome.NewerThanLatest:
-                SetUpdateStatus($"当前版本高于 Gitee 最新发布（{UpdateVersion.FormatDisplay(result.LatestVersion)}），无需更新。", accent: true);
-                _controller.AddEvent("INFO", "update", $"当前版本 {AppVersion.Display} 高于 Gitee 最新发布 {UpdateVersion.FormatDisplay(result.LatestVersion)}。");
+                SetUpdateStatus($"当前版本高于最新发布（{UpdateVersion.FormatDisplay(result.LatestVersion)}），无需更新。\n{BuildSourceSummary(result)}", accent: true);
+                _controller.AddEvent("INFO", "update", $"当前版本 {AppVersion.Display} 高于 {result.SourceDisplayName} 最新发布 {UpdateVersion.FormatDisplay(result.LatestVersion)}。");
                 break;
 
             case UpdateCheckOutcome.UpdateAvailable:
@@ -209,7 +213,7 @@ public partial class SettingsView : UserControl, IAudioRoutePage
         if (result.Asset is not null)
         {
             var size = result.Asset.Size is > 0 ? $" · {FormatBytes(result.Asset.Size.Value)}" : string.Empty;
-            UpdateLatestMetaText.Text = $"当前 {AppVersion.DisplayWithV} → 最新 {UpdateVersion.FormatDisplay(result.LatestVersion)} · {editionText}更新包：{result.Asset.Name}{size}";
+            UpdateLatestMetaText.Text = $"当前 {AppVersion.DisplayWithV} → 最新 {UpdateVersion.FormatDisplay(result.LatestVersion)} · {editionText}\n{BuildSourceSummary(result)} · {result.Asset.Name}{size}";
             DownloadUpdateButton.Visibility = Visibility.Visible;
         }
         else
@@ -223,7 +227,7 @@ public partial class SettingsView : UserControl, IAudioRoutePage
         if (notes.Length > 4000) notes = notes[..4000] + "\n…";
         UpdateNotesText.Text = notes;
         UpdateNotesBox.Visibility = string.IsNullOrWhiteSpace(notes) ? Visibility.Collapsed : Visibility.Visible;
-        SetUpdateStatus($"发现新版本 {UpdateVersion.FormatDisplay(result.LatestVersion)}，可在下方下载。", accent: true);
+        SetUpdateStatus($"发现新版本 {UpdateVersion.FormatDisplay(result.LatestVersion)}，可在下方下载。\n{BuildSourceSummary(result)}", accent: true);
         _controller.AddEvent("INFO", "update", $"发现新版本 {UpdateVersion.FormatDisplay(result.LatestVersion)}（当前 {AppVersion.DisplayWithV}）。");
         ApplyUpdateControlState();
     }
@@ -248,7 +252,7 @@ public partial class SettingsView : UserControl, IAudioRoutePage
         UpdateProgressPanel.Visibility = Visibility.Visible;
         UpdateProgressBar.Value = 0;
         UpdateProgressText.Text = "正在准备下载…";
-        SetUpdateStatus($"正在下载 {asset.Name}…");
+        SetUpdateStatus($"正在从 {result.SourceDisplayName} 下载 {asset.Name}…");
         ApplyUpdateControlState();
 
         var progress = new Progress<UpdateDownloadProgress>(p =>
@@ -355,7 +359,7 @@ public partial class SettingsView : UserControl, IAudioRoutePage
     private void UpdateReleasePage_Click(object sender, RoutedEventArgs e)
     {
         var url = _updateResult?.ReleasePageUrl;
-        if (string.IsNullOrWhiteSpace(url)) url = GiteeReleaseClient.ReleasesPageUrl;
+        if (string.IsNullOrWhiteSpace(url)) url = ReleaseApiClient.GetReleasesPageUrl(_updateResult?.Source ?? UpdateSource.GitHub);
         try
         {
             UpdateService.OpenUrl(url);
@@ -398,10 +402,17 @@ public partial class SettingsView : UserControl, IAudioRoutePage
         }
     }
 
-    private void SetUpdateStatus(string message, bool warning = false, bool accent = false)
+    private void SetUpdateStatus(string message, bool warning = false, bool accent = false, bool danger = false)
     {
         UpdateStatusText.Text = message;
-        UpdateStatusText.Foreground = (Brush)FindResource(warning ? "AR.Warning" : accent ? "AR.Accent" : "AR.Text.Secondary");
+        UpdateStatusText.Foreground = (Brush)FindResource(danger ? "AR.Danger" : warning ? "AR.Warning" : accent ? "AR.Accent" : "AR.Text.Secondary");
+    }
+
+    private static string BuildSourceSummary(UpdateCheckResult result)
+    {
+        var text = $"更新源：{result.SourceDisplayName} · 测速 {UpdateService.FormatSpeed(result.SpeedBps)}";
+        if (result.Source == UpdateSource.Gitee) text += "（GitHub 未达标，已自动切换）";
+        return text;
     }
 
     private static string FormatBytes(long bytes)

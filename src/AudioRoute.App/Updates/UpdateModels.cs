@@ -1,5 +1,36 @@
 namespace AudioRoute.App.Updates;
 
+public enum UpdateSource
+{
+    GitHub,
+    Gitee
+}
+
+public static class UpdateSources
+{
+    // 1 MB/s = 1,048,576 B/s; 500 KB/s = 512,000 B/s (binary KiB-based units).
+    public const double GitHubMinSpeedBps = 1024.0 * 1024.0;
+    public const double GiteeMinSpeedBps = 500.0 * 1024.0;
+
+    public static string DisplayName(UpdateSource source)
+        => source == UpdateSource.GitHub ? "GitHub" : "Gitee 镜像";
+
+    public static double MinSpeedBps(UpdateSource source)
+        => source == UpdateSource.GitHub ? GitHubMinSpeedBps : GiteeMinSpeedBps;
+
+    public static string ThresholdLabel(UpdateSource source)
+        => source == UpdateSource.GitHub ? "1 MB/s" : "500 KB/s";
+}
+
+public sealed class SourceProbeResult
+{
+    public UpdateSource Source { get; init; }
+    public string DisplayName => UpdateSources.DisplayName(Source);
+    public bool Success { get; init; }
+    public double SpeedBps { get; init; }
+    public string Message { get; init; } = string.Empty;
+}
+
 public sealed class ReleaseAsset
 {
     public string Name { get; init; } = string.Empty;
@@ -45,6 +76,10 @@ public sealed class UpdateCheckResult
     public ReleaseAsset? Asset { get; init; }
     public bool IsInstalledEdition { get; init; }
     public string ReleasePageUrl { get; init; } = string.Empty;
+    public UpdateSource Source { get; init; }
+    public string SourceDisplayName => UpdateSources.DisplayName(Source);
+    public double SpeedBps { get; init; }
+    public IReadOnlyList<SourceProbeResult> ProbeResults { get; init; } = Array.Empty<SourceProbeResult>();
 }
 
 public static class UpdateVersion

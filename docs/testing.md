@@ -12,7 +12,7 @@
 | 层级 | 内容 | 运行方式 |
 | --- | --- | --- |
 | 构建 | `dotnet build AudioRoute.sln -c Debug`：0 警告 / 0 错误 | `tools\scripts\build.ps1` |
-| 单元测试（57 个，全部通过） | 快控状态机（10）；配置原子写/备份恢复/损坏回退/归一化（13）；端点 ID 打包、短设备名、路径规范化、应用身份、默认输出切换排序 `PlaybackOutputList.ForSwitcher`（13）；诊断包脱敏与无音频校验（1）；检查更新（版本 Tag 解析/比较、Gitee Release JSON 解析、更新包选择、结果评估，20） | `tools\scripts\test.ps1` |
+| 单元测试（76 个，全部通过） | 快控状态机（10）；配置原子写/备份恢复/损坏回退/归一化（13）；端点 ID 打包、短设备名、路径规范化、应用身份、默认输出切换排序 `PlaybackOutputList.ForSwitcher`（13）；诊断包脱敏与无音频校验（1）；检查更新（版本解析、Release JSON、双源测速阈值与回退选择、结果评估，39） | `tools\scripts\test.ps1` |
 | 系统接口探针 | `PolicyProbe`：`list`、`app-output`、`default-output`、`default-mic`、`endpoint-volume`、`snapshot`、`capture`、`session-volume` | `dotnet tools\PolicyProbe\bin\Debug\net10.0-windows\PolicyProbe.dll <command>` |
 | 回环测试音 | `LoopbackTone` 向指定/默认端点播放正弦测试音（可调频率、音量、时长），配合 `PolicyProbe capture` 验证声音实际到达哪个端点 | `tools\LoopbackTone\bin\Debug\net10.0-windows\LoopbackTone.exe` |
 | 界面验证 | UI Automation（`InvokePattern` / `RangeValuePattern` 等）+ Win32 `PrintWindow` 截图 + 应用日志 | 隔离数据目录下对发布版实测 |
@@ -95,7 +95,7 @@
 | 设置：自动回退开关、日志级别 | 通过 | 自动回退切换写入 `ui.json`；日志级别按钮（调试/信息）切换写入 `ui.json` 并立即影响日志输出。 |
 | 主窗口侧栏与版本号 | 通过 | 侧栏显示「系统默认输出 / 系统默认麦克风」摘要与动态版本号（v0.4.1 起读取 `AppVersion`，显示 `v0.4.1 · MIT`）；设置页与诊断包版本号同步读取程序集版本。 |
 | 截图 | 通过 | 主窗口各页与快控小窗截图位于 [screenshots](screenshots/)，使用隔离数据目录与 `PrintWindow`/置顶截图捕获。 |
-| 单元测试 | 通过 | `dotnet test`：**57 通过 / 0 失败**（构建 0 警告 / 0 错误）。 |
+| 单元测试 | 通过 | `dotnet test`：7657 通过 / 0 失败**（构建 0 警告 / 0 错误）。 |
 
 ---
 

@@ -1,8 +1,4 @@
 using System.Diagnostics;
-using System.Net;
-using System.Net.Http;
-using System.Text.Json;
-using System.Text.Json.Serialization;
 using AudioRoute.App.Core;
 using AudioRoute.App.Diagnostics;
 using AudioRoute.App.Storage;
@@ -10,200 +6,104 @@ using Microsoft.Win32;
 
 namespace AudioRoute.App.Updates;
 
-public sealed class GiteeReleaseClient
-{
-    public const string ReleasesPageUrl = "https://gitee.com/liuxcfreddy/AudioRoute/releases";
-    public const string LatestReleaseApiUrl = "https://gitee.com/api/v5/repos/liuxcfreddy/AudioRoute/releases/latest";
-    private static string UserAgent => "AudioRoute/" + AppVersion.Display;
-
-    private static readonly HttpClient SharedHttp = CreateHttpClient();
-
-    private static HttpClient CreateHttpClient()
-    {
-        var handler = new SocketsHttpHandler
-        {
-            AllowAutoRedirect = true,
-            AutomaticDecompression = DecompressionMethods.GZip | DecompressionMethods.Deflate | DecompressionMethods.Brotli,
-            ConnectTimeout = TimeSpan.FromSeconds(15)
-        };
-        return new HttpClient(handler) { Timeout = Timeout.InfiniteTimeSpan };
-    }
-
-    public async Task<ReleaseInfo?> GetLatestAsync(CancellationToken cancellationToken = default)
-    {
-        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
-        timeout.CancelAfter(TimeSpan.FromSeconds(20));
-        using var request = new HttpRequestMessage(HttpMethod.Get, LatestReleaseApiUrl);
-        request.Headers.UserAgent.ParseAdd(UserAgent);
-        request.Headers.Accept.ParseAdd("application/json");
-        using var response = await SharedHttp.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, timeout.Token).ConfigureAwait(false);
-        if (response.StatusCode == HttpStatusCode.NotFound) return null;
-        if (response.StatusCode is HttpStatusCode.Forbidden || (int)response.StatusCode == 429)
-        {
-            throw new UpdateException("Gitee API 请求过于频繁（未登录时每小时限制 60 次），请稍后再试。");
-        }
-
-        if (!response.IsSuccessStatusCode)
-        {
-            throw new UpdateException($"Gitee API 返回错误（HTTP {(int)response.StatusCode}）。");
-        }
-
-        var json = await response.Content.ReadAsStringAsync(timeout.Token).ConfigureAwait(false);
-        return ParseRelease(json);
-    }
-
-    public static ReleaseInfo? ParseRelease(string json)
-    {
-        if (string.IsNullOrWhiteSpace(json)) return null;
-        try
-        {
-            var dto = JsonSerializer.Deserialize<ReleaseDto>(json, JsonOptions);
-            if (dto is null || string.IsNullOrWhiteSpace(dto.TagName)) return null;
-
-            var assets = (dto.Assets ?? new List<AssetDto>())
-                .Where(a => !string.IsNullOrWhiteSpace(a.Name) && !string.IsNullOrWhiteSpace(a.BrowserDownloadUrl))
-                .Select(a => new ReleaseAsset
-                {
-                    Name = a.Name!.Trim(),
-                    DownloadUrl = a.BrowserDownloadUrl!.Trim(),
-                    Size = a.Size
-                })
-                .ToList();
-            var tag = dto.TagName.Trim();
-            var htmlUrl = string.IsNullOrWhiteSpace(dto.HtmlUrl)
-                ? $"{ReleasesPageUrl}/tag/{Uri.EscapeDataString(tag)}"
-                : dto.HtmlUrl.Trim();
-            return new ReleaseInfo
-            {
-                TagName = tag,
-                Name = string.IsNullOrWhiteSpace(dto.Name) ? tag : dto.Name.Trim(),
-                Body = dto.Body ?? string.Empty,
-                HtmlUrl = htmlUrl,
-                Prerelease = dto.Prerelease,
-                CreatedAt = dto.CreatedAt,
-                Assets = assets
-            };
-        }
-        catch (JsonException)
-        {
-            return null;
-        }
-    }
-
-    public async Task DownloadAsync(ReleaseAsset asset, string destinationPath, IProgress<UpdateDownloadProgress>? progress, CancellationToken cancellationToken = default)
-    {
-        if (!Uri.TryCreate(asset.DownloadUrl, UriKind.Absolute, out var uri) || uri.Scheme != Uri.UriSchemeHttps)
-        {
-            throw new UpdateException("更新包下载地址无效。");
-        }
-
-        var directory = Path.GetDirectoryName(destinationPath);
-        if (!string.IsNullOrEmpty(directory)) Directory.CreateDirectory(directory);
-        var tempPath = destinationPath + ".download";
-
-        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
-        timeout.CancelAfter(TimeSpan.FromMinutes(30));
-        using var request = new HttpRequestMessage(HttpMethod.Get, uri);
-        request.Headers.UserAgent.ParseAdd(UserAgent);
-        using var response = await SharedHttp.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, timeout.Token).ConfigureAwait(false);
-        response.EnsureSuccessStatusCode();
-
-        var total = response.Content.Headers.ContentLength ?? asset.Size;
-        long received = 0;
-        var lastReport = 0L;
-        var stopwatch = Stopwatch.StartNew();
-        try
-        {
-            await using (var input = await response.Content.ReadAsStreamAsync(timeout.Token).ConfigureAwait(false))
-            await using (var output = new FileStream(tempPath, FileMode.Create, FileAccess.Write, FileShare.None, 81920, useAsync: true))
-            {
-                var buffer = new byte[81920];
-                while (true)
-                {
-                    var read = await input.ReadAsync(buffer.AsMemory(0, buffer.Length), timeout.Token).ConfigureAwait(false);
-                    if (read <= 0) break;
-                    await output.WriteAsync(buffer.AsMemory(0, read), timeout.Token).ConfigureAwait(false);
-                    received += read;
-                    if (progress is not null && (received - lastReport >= 256 * 1024 || stopwatch.ElapsedMilliseconds >= 100))
-                    {
-                        lastReport = received;
-                        stopwatch.Restart();
-                        progress.Report(new UpdateDownloadProgress { ReceivedBytes = received, TotalBytes = total });
-                    }
-                }
-
-                await output.FlushAsync(timeout.Token).ConfigureAwait(false);
-            }
-
-            File.Move(tempPath, destinationPath, overwrite: true);
-            progress?.Report(new UpdateDownloadProgress { ReceivedBytes = received, TotalBytes = total ?? received });
-        }
-        catch
-        {
-            try { if (File.Exists(tempPath)) File.Delete(tempPath); } catch { }
-            throw;
-        }
-    }
-
-    private static readonly JsonSerializerOptions JsonOptions = new()
-    {
-        PropertyNameCaseInsensitive = true
-    };
-
-    private sealed class ReleaseDto
-    {
-        [JsonPropertyName("tag_name")] public string? TagName { get; set; }
-        [JsonPropertyName("name")] public string? Name { get; set; }
-        [JsonPropertyName("body")] public string? Body { get; set; }
-        [JsonPropertyName("html_url")] public string? HtmlUrl { get; set; }
-        [JsonPropertyName("prerelease")] public bool Prerelease { get; set; }
-        [JsonPropertyName("created_at")] public DateTimeOffset? CreatedAt { get; set; }
-        [JsonPropertyName("assets")] public List<AssetDto>? Assets { get; set; }
-    }
-
-    private sealed class AssetDto
-    {
-        [JsonPropertyName("name")] public string? Name { get; set; }
-        [JsonPropertyName("browser_download_url")] public string? BrowserDownloadUrl { get; set; }
-        [JsonPropertyName("size")] public long? Size { get; set; }
-    }
-}
-
-public sealed class UpdateException : Exception
-{
-    public UpdateException(string message) : base(message) { }
-}
-
 public sealed class UpdateService
 {
     private readonly AppPaths _paths;
     private readonly AppLog _log;
-    private readonly GiteeReleaseClient _client;
+    private readonly IUpdateReleaseClient _client;
 
-    public UpdateService(AppPaths paths, AppLog log, GiteeReleaseClient? client = null, bool? installedEdition = null)
+    public UpdateService(AppPaths paths, AppLog log, bool? installedEdition = null)
+        : this(paths, log, new ReleaseApiClient(), installedEdition)
+    {
+    }
+
+    public UpdateService(AppPaths paths, AppLog log, IUpdateReleaseClient client, bool? installedEdition = null)
     {
         _paths = paths;
         _log = log;
-        _client = client ?? new GiteeReleaseClient();
+        _client = client;
         IsInstalledEdition = installedEdition ?? DetectInstalledEdition();
     }
 
     public bool IsInstalledEdition { get; }
 
-    public async Task<UpdateCheckResult> CheckForUpdatesAsync(CancellationToken cancellationToken = default)
+    public async Task<UpdateCheckResult> CheckForUpdatesAsync(CancellationToken cancellationToken = default, IProgress<string>? status = null)
     {
-        _log.Info("update", "开始检查更新。");
-        var release = await _client.GetLatestAsync(cancellationToken).ConfigureAwait(false);
-        var result = Evaluate(AppVersion.Current, release, IsInstalledEdition);
-        var summary = result.Outcome switch
+        _log.Info("update", $"开始检查更新（当前版本 {AppVersion.Display}，{(IsInstalledEdition ? "安装版" : "便携版")}）。");
+        var probes = new List<SourceProbeResult>();
+        var candidates = new[] { UpdateSource.GitHub, UpdateSource.Gitee };
+
+        foreach (var source in candidates)
         {
-            UpdateCheckOutcome.NoRelease => "Gitee Releases 暂无已发布版本。",
-            UpdateCheckOutcome.UpToDate => $"已是最新版本（{UpdateVersion.FormatDisplay(result.LatestVersion)}）。",
-            UpdateCheckOutcome.NewerThanLatest => $"当前版本 {AppVersion.Display} 高于 Gitee 最新发布 {UpdateVersion.FormatDisplay(result.LatestVersion)}。",
-            _ => $"发现新版本 {UpdateVersion.FormatDisplay(result.LatestVersion)}。"
-        };
-        _log.Info("update", summary);
-        return result;
+            var name = UpdateSources.DisplayName(source);
+            var threshold = UpdateSources.MinSpeedBps(source);
+            status?.Report(source == UpdateSource.GitHub
+                ? "正在检测 GitHub 连通性与下载速度（要求 ≥ 1 MB/s）…"
+                : "GitHub 未达标，正在检测 Gitee 镜像（要求 ≥ 500 KB/s）…");
+
+            try
+            {
+                var release = await _client.GetLatestAsync(source, cancellationToken).ConfigureAwait(false);
+                if (release is null)
+                {
+                    var reason = "暂无已发布版本，无法测速";
+                    probes.Add(new SourceProbeResult { Source = source, Success = false, SpeedBps = 0, Message = reason });
+                    _log.Warn("update", $"{name} 未达标：{reason}");
+                    continue;
+                }
+
+                var asset = UpdateAssetSelector.Select(release.Assets, IsInstalledEdition);
+                if (asset is null)
+                {
+                    var reason = "未找到适合当前版本的更新包，无法测速";
+                    probes.Add(new SourceProbeResult { Source = source, Success = false, SpeedBps = 0, Message = reason });
+                    _log.Warn("update", $"{name} 未达标：{reason}");
+                    continue;
+                }
+
+                status?.Report($"{name} 可访问，正在实测下载速度…");
+                var speed = await _client.MeasureDownloadSpeedBpsAsync(source, asset.DownloadUrl, cancellationToken).ConfigureAwait(false);
+                if (IsSourceSpeedAcceptable(source, speed))
+                {
+                    probes.Add(new SourceProbeResult
+                    {
+                        Source = source,
+                        Success = true,
+                        SpeedBps = speed,
+                        Message = $"测速 {FormatSpeed(speed)}，达标"
+                    });
+                    _log.Info("update", $"选用更新源 {name}，测速 {FormatSpeed(speed)}（阈值 ≥ {UpdateSources.ThresholdLabel(source)}）。");
+                    var result = Evaluate(AppVersion.Current, release, IsInstalledEdition, source, speed, probes);
+                    _log.Info("update", result.Outcome switch
+                    {
+                        UpdateCheckOutcome.UpToDate => $"已是最新版本（{UpdateVersion.FormatDisplay(result.LatestVersion)}，源：{result.SourceDisplayName}）。",
+                        UpdateCheckOutcome.NewerThanLatest => $"当前版本 {AppVersion.Display} 高于 {result.SourceDisplayName} 最新发布 {UpdateVersion.FormatDisplay(result.LatestVersion)}。",
+                        _ => $"发现新版本 {UpdateVersion.FormatDisplay(result.LatestVersion)}（源：{result.SourceDisplayName}）。"
+                    });
+                    return result;
+                }
+
+                var failReason = speed <= 0
+                    ? $"测速失败（未获得有效速度，要求 ≥ {UpdateSources.ThresholdLabel(source)}）"
+                    : $"下载速度 {FormatSpeed(speed)}，低于要求的 {UpdateSources.ThresholdLabel(source)}";
+                probes.Add(new SourceProbeResult { Source = source, Success = false, SpeedBps = speed, Message = failReason });
+                _log.Warn("update", $"{name} 未达标：{failReason}");
+            }
+            catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+            {
+                throw;
+            }
+            catch (Exception ex)
+            {
+                var message = ex is OperationCanceledException ? "连接或测速超时" : ex.Message;
+                probes.Add(new SourceProbeResult { Source = source, Success = false, SpeedBps = 0, Message = message });
+                _log.Warn("update", $"{name} 检测失败：{message}");
+            }
+        }
+
+        var summary = string.Join("；", probes.Select(p => $"{p.DisplayName}：{p.Message}"));
+        _log.Warn("update", "检查失败：" + summary);
+        throw new UpdateException("检查失败：" + summary);
     }
 
     public async Task<string> DownloadUpdateAsync(UpdateCheckResult result, IProgress<UpdateDownloadProgress>? progress, CancellationToken cancellationToken = default)
@@ -213,13 +113,19 @@ public sealed class UpdateService
         if (string.IsNullOrWhiteSpace(fileName)) throw new UpdateException("更新包文件名无效。");
         Directory.CreateDirectory(_paths.UpdatesDir);
         var destination = Path.Combine(_paths.UpdatesDir, fileName);
-        _log.Info("update", $"开始下载更新包：{fileName}");
+        _log.Info("update", $"开始下载更新包（源：{result.SourceDisplayName}）：{fileName}");
         await _client.DownloadAsync(asset, destination, progress, cancellationToken).ConfigureAwait(false);
         _log.Info("update", $"更新包下载完成：{destination}");
         return destination;
     }
 
-    public static UpdateCheckResult Evaluate(Version currentVersion, ReleaseInfo? release, bool installedEdition)
+    public static UpdateCheckResult Evaluate(
+        Version currentVersion,
+        ReleaseInfo? release,
+        bool installedEdition,
+        UpdateSource source = UpdateSource.Gitee,
+        double speedBps = 0,
+        IReadOnlyList<SourceProbeResult>? probes = null)
     {
         var current = UpdateVersion.Normalize(currentVersion);
         if (release is null)
@@ -229,16 +135,19 @@ public sealed class UpdateService
                 Outcome = UpdateCheckOutcome.NoRelease,
                 CurrentVersion = current,
                 IsInstalledEdition = installedEdition,
-                ReleasePageUrl = GiteeReleaseClient.ReleasesPageUrl
+                ReleasePageUrl = ReleaseApiClient.GetReleasesPageUrl(source),
+                Source = source,
+                SpeedBps = speedBps,
+                ProbeResults = probes ?? Array.Empty<SourceProbeResult>()
             };
         }
 
         if (!UpdateVersion.TryParseTag(release.TagName, out var latest))
         {
-            throw new UpdateException($"无法识别 Gitee Release 的版本号：{release.TagName}");
+            throw new UpdateException($"无法识别更新源的 Release 版本号：{release.TagName}");
         }
 
-        var pageUrl = string.IsNullOrWhiteSpace(release.HtmlUrl) ? GiteeReleaseClient.ReleasesPageUrl : release.HtmlUrl;
+        var pageUrl = string.IsNullOrWhiteSpace(release.HtmlUrl) ? ReleaseApiClient.GetReleasesPageUrl(source) : release.HtmlUrl;
         var comparison = current.CompareTo(latest);
         if (comparison < 0)
         {
@@ -250,7 +159,10 @@ public sealed class UpdateService
                 Release = release,
                 Asset = UpdateAssetSelector.Select(release.Assets, installedEdition),
                 IsInstalledEdition = installedEdition,
-                ReleasePageUrl = pageUrl
+                ReleasePageUrl = pageUrl,
+                Source = source,
+                SpeedBps = speedBps,
+                ProbeResults = probes ?? Array.Empty<SourceProbeResult>()
             };
         }
 
@@ -261,8 +173,22 @@ public sealed class UpdateService
             LatestVersion = latest,
             Release = release,
             IsInstalledEdition = installedEdition,
-            ReleasePageUrl = pageUrl
+            ReleasePageUrl = pageUrl,
+            Source = source,
+            SpeedBps = speedBps,
+            ProbeResults = probes ?? Array.Empty<SourceProbeResult>()
         };
+    }
+
+    public static bool IsSourceSpeedAcceptable(UpdateSource source, double speedBps)
+        => speedBps > 0 && speedBps >= UpdateSources.MinSpeedBps(source);
+
+    public static string FormatSpeed(double bytesPerSecond)
+    {
+        var value = Math.Max(0, bytesPerSecond);
+        return value < 1024.0 * 1024.0
+            ? $"{value / 1024.0:0} KB/s"
+            : $"{value / (1024.0 * 1024.0):0.00} MB/s";
     }
 
     public static bool DetectInstalledEdition()
