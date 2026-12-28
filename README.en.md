@@ -9,8 +9,8 @@
 [简体中文](README.md) | **English**
 
 - **Website**: <https://liuxcfreddy.github.io/AudioRoute/>
-- **Downloads**: [Gitee Releases](https://gitee.com/liuxcfreddy/audio-route/releases)
-- **Source**: [Gitee (primary)](https://gitee.com/liuxcfreddy/audio-route) · [GitHub (mirror)](https://github.com/liuxcfreddy/AudioRoute)
+- **Downloads**: [GitHub Releases](https://github.com/liuxcfreddy/AudioRoute/releases) (mirror: [Gitee Releases](https://gitee.com/liuxcfreddy/audio-route/releases))
+- **Source**: [GitHub (primary)](https://github.com/liuxcfreddy/AudioRoute) · [Gitee (mirror)](https://gitee.com/liuxcfreddy/audio-route)
 - **Version**: v0.4.1 · [Release notes](docs/releases/v0.4.1.md) · [CHANGELOG](CHANGELOG.md)
 - **License**: MIT · Local-first, no account, no telemetry, no ads
 
@@ -25,7 +25,7 @@
 - **Default microphone & input volume**: switches Windows default input and default communications input together, with input volume and mute controls for the active microphone.
 - **Master output volume**: controls the master volume and mute of the current default output device, syncing automatically with external changes from keyboard volume keys or system settings.
 - **Tray & compact flyout**: left-click the tray icon for the bottom-right quick control panel; right-click for the context menu. Supports auto-hide on focus loss, close-to-tray, optional start-at-login and single-instance operation.
-- **Manual updates & diagnostics**: check Gitee Releases manually from Settings and download the matching update package (no background auto-update). The Diagnostics page exports sanitized diagnostic archives, reapplies routes or restores per-app output overrides.
+- **Manual updates & diagnostics**: check for updates manually from Settings and download the matching package (reads the synchronized release mirror) (no background auto-update). The Diagnostics page exports sanitized diagnostic archives, reapplies routes or restores per-app output overrides.
 
 ---
 
@@ -53,11 +53,12 @@ More screenshots are available in [`docs/screenshots/`](docs/screenshots/).
 
 | Edition | Download | Details |
 | --- | --- | --- |
-| **Installer (MSI)** | [`AudioRoute-0.4.1-x64.msi`](https://gitee.com/liuxcfreddy/audio-route/releases/download/v0.4.1/AudioRoute-0.4.1-x64.msi) | Windows Installer wizard. Installs to `C:\Program Files\AudioRoute\` by default with a Start Menu shortcut and uninstall entry. Requires UAC elevation to install/upgrade. |
-| **Portable (ZIP)** | [`AudioRoute-0.4.1-win-x64-portable.zip`](https://gitee.com/liuxcfreddy/audio-route/releases/download/v0.4.1/AudioRoute-0.4.1-win-x64-portable.zip) | Extract anywhere and run `AudioRoute\AudioRoute.exe`. No admin rights required; no Start Menu or uninstall registry entries. |
+| **Installer (MSI)** | [`AudioRoute-0.4.1-x64.msi`](https://github.com/liuxcfreddy/AudioRoute/releases/download/v0.4.1/AudioRoute-0.4.1-x64.msi) | Windows Installer wizard. Installs to `C:\Program Files\AudioRoute\` by default with a Start Menu shortcut and uninstall entry. Requires UAC elevation to install/upgrade. |
+| **Portable (ZIP)** | [`AudioRoute-0.4.1-win-x64-portable.zip`](https://github.com/liuxcfreddy/AudioRoute/releases/download/v0.4.1/AudioRoute-0.4.1-win-x64-portable.zip) | Extract anywhere and run `AudioRoute\AudioRoute.exe`. No admin rights required; no Start Menu or uninstall registry entries. |
 
 - **Upgrades**: running a newer MSI upgrades the installed edition while preserving settings. From v0.4.1 onward, you can also update manually via **Settings → Check for updates**. For v0.4.0, download v0.4.1 manually. For the portable edition, close the app and extract the new ZIP over the old folder.
 - **Unsigned binaries**: releases are not code-signed yet, so Windows may show an "Unknown publisher" or SmartScreen prompt. Verify downloads against `SHA256SUMS.txt` on the release page (`Get-FileHash <file> -Algorithm SHA256`).
+- **Download source**: primary downloads are hosted on GitHub Releases. If direct GitHub downloads are slow on your network, the [Gitee mirror release](https://gitee.com/liuxcfreddy/audio-route/releases/tag/v0.4.1) hosts identical files with the same SHA-256 hashes.
 - **Data & uninstalling**: settings, rules and logs live in `%LOCALAPPDATA%\AudioRoute` and are kept when uninstalling. Both editions share this folder — do not run both at the same time.
 - **Start at login**: controlled in Settings (writes the per-user `Run` registry value). When switching from portable to installed, toggle start-at-login once more so it points to the new executable path.
 
@@ -123,7 +124,7 @@ See [docs/development.md](docs/development.md) (in Chinese) for packaging script
   - [Development guide](docs/development.md)
   - [Roadmap & risks](docs/roadmap.md)
   - [Documentation index](docs/README.md)
-- **Contributing**: read [CONTRIBUTING.md](CONTRIBUTING.md) or open an issue in [Gitee Issues](https://gitee.com/liuxcfreddy/audio-route/issues). Run the unit tests before submitting a pull request.
+- **Contributing**: read [CONTRIBUTING.md](CONTRIBUTING.md) or open an issue in [GitHub Issues](https://github.com/liuxcfreddy/AudioRoute/issues). Run the unit tests before submitting a pull request.
 
 ---
 

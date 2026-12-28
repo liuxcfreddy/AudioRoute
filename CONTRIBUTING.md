@@ -2,8 +2,9 @@
 
 感谢你关注 AudioRoute！无论是问题反馈、文档改进、Bug 修复还是新功能，都欢迎参与。
 
-- 仓库地址：<https://gitee.com/liuxcfreddy/audio-route>
-- 问题反馈：<https://gitee.com/liuxcfreddy/audio-route/issues>
+- 主仓库（GitHub）：<https://github.com/liuxcfreddy/AudioRoute>
+- 镜像仓库（Gitee，仅作同步）：<https://gitee.com/liuxcfreddy/audio-route>
+- 问题反馈与 PR：<https://github.com/liuxcfreddy/AudioRoute/issues>
 
 ## 项目范围
 
@@ -82,9 +83,10 @@ $env:AUDIOROUTE_DATA_DIR = "$env:TEMP\audioroute-dev"
 
 - 版本号唯一来源是 `Directory.Build.props` 的 `<Version>`；发布前在 `CHANGELOG.md` 与 `docs\releases\v<version>.md` 写好发行说明。
 - 运行 `tools\scripts\package.ps1` 生成 `dist\release\` 下的资产（MSI、便携 ZIP、发行说明、`SHA256SUMS.txt`），并用真实 Windows 账户验证 MSI 的安装、开始菜单启动与卸载。
-- 发布到 Gitee 需要一个有仓库发行版权限的 [Gitee 私人令牌](https://gitee.com/profile/personal_access_tokens)。推荐先运行一次 `tools\scripts\set-gitee-token.ps1`（隐藏输入，保存到当前用户的 Windows 凭据管理器，DPAPI 加密；`-Remove` 可删除），之后 `tools\scripts\release-gitee.ps1` 会自动读取，无需每次提供；也仍支持 `GITEE_TOKEN` 环境变量或 `-Token` 参数。令牌不要写入 git config、仓库或提交到 Git。没有令牌时也可以在 Gitee 网页「发行版 → 新建发行版」手动上传 `dist\release\` 中的文件。
+- 正式发布以 GitHub Releases 为主：在 GitHub 主仓库创建 `v<version>` 标签对应的 Release 并上传 `dist\release\` 中的 MSI、便携 ZIP、发行说明与 `SHA256SUMS.txt`。
+- Gitee 仅作为镜像：`tools\scripts\release-gitee.ps1` 用于同步 Gitee 镜像 Release（令牌可提前用 `tools\scripts\set-gitee-token.ps1` 存入 Windows 凭据管理器，或临时用 `GITEE_TOKEN` / `-Token` 提供；令牌不要写入 git config、仓库或提交到 Git）。当前客户端「检查更新」仍读取 Gitee 镜像 Release，因此每次正式发布后请同步 Gitee Release，直到客户端更新源切换为 GitHub。
 - 发布标签约定为 `v<version>`（例如 `v0.4.1`）。
-- 检查更新（设置页）只在用户手动点击时访问 Gitee API；客户端中不得写入任何 Token/凭证。修改更新逻辑或发布资产命名（`AudioRoute-<ver>-x64.msi`、`AudioRoute-<ver>-win-x64-portable.zip`）时，请同步更新 `Updates/` 单元测试与发行说明。
+- 检查更新（设置页）只在用户手动点击时访问更新接口；客户端中不得写入任何 Token/凭证。修改更新逻辑或发布资产命名（`AudioRoute-<ver>-x64.msi`、`AudioRoute-<ver>-win-x64-portable.zip`）时，请同步更新 `Updates/` 单元测试与发行说明。
 
 ## 提交 Pull Request
 
