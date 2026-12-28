@@ -13,4 +13,4 @@ AudioRoute 的完整文档都在这里。建议先读 [README](../README.md) 了
 
 界面截图位于 [screenshots/](screenshots/)。
 
-> 文档以中文为主。代码注释与提交信息可使用中文或英文；Issue / PR 欢迎使用中文或英文。
+> 文档以中文为主。项目英文主页见 [README.en.md](../README.en.md)。代码注释与提交信息可使用中文或英文；Issue / PR 欢迎使用中文或英文。
