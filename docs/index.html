@@ -1,0 +1,1592 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="AudioRoute — 开源的 Windows 11 音频控制台：按应用路由播放设备、一键切换默认输出与默认麦克风、调节总输出与麦克风输入音量。无需驱动、无需虚拟声卡，MIT 开源。">
+    <meta name="theme-color" content="#080d16">
+    <title>AudioRoute — 让每个声音，去它该去的地方</title>
+    <style>
+        :root {
+            --bg: #070b13;
+            --bg-soft: #0b1220;
+            --surface: rgba(17, 26, 41, 0.72);
+            --surface-solid: #111a29;
+            --surface-hover: rgba(25, 38, 58, 0.85);
+            --border: rgba(148, 181, 224, 0.13);
+            --border-strong: rgba(102, 198, 255, 0.30);
+            --text: #f3f7fc;
+            --text-2: #aab8cc;
+            --text-3: #74849d;
+            --accent: #5cc8ff;
+            --accent-deep: #2789e8;
+            --mint: #35dfc3;
+            --purple: #8b7cff;
+            --success: #4ade80;
+            --warning: #fbbf24;
+            --danger: #fb7185;
+            --gradient: linear-gradient(135deg, #63ceff 0%, #2eb4f3 52%, #2fe0c5 100%);
+            --font: "Segoe UI Variable Display", "Segoe UI Variable Text", "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei UI", "Microsoft YaHei", system-ui, sans-serif;
+            --mono: "Cascadia Code", "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+            --radius: 24px;
+            --shadow-lg: 0 32px 90px rgba(0, 0, 0, 0.46), 0 0 0 1px rgba(122, 198, 255, 0.08);
+            --shadow-card: 0 20px 50px rgba(0, 0, 0, 0.26);
+        }
+
+        *, *::before, *::after { box-sizing: border-box; }
+        html { scroll-behavior: smooth; scroll-padding-top: 96px; }
+        body {
+            margin: 0;
+            font-family: var(--font);
+            background: var(--bg);
+            color: var(--text);
+            line-height: 1.65;
+            -webkit-font-smoothing: antialiased;
+            overflow-x: hidden;
+        }
+        body::before {
+            content: "";
+            position: fixed;
+            inset: 0;
+            pointer-events: none;
+            z-index: -2;
+            background:
+                radial-gradient(900px 620px at 82% -6%, rgba(48, 169, 255, 0.20), transparent 65%),
+                radial-gradient(760px 580px at 8% 10%, rgba(45, 224, 197, 0.11), transparent 65%),
+                radial-gradient(880px 760px at 50% 46%, rgba(45, 99, 215, 0.10), transparent 70%),
+                radial-gradient(780px 600px at 88% 88%, rgba(45, 224, 197, 0.09), transparent 68%),
+                var(--bg);
+        }
+        body::after {
+            content: "";
+            position: fixed;
+            inset: 0;
+            pointer-events: none;
+            z-index: -1;
+            opacity: 0.28;
+            background-image:
+                linear-gradient(rgba(140, 186, 235, 0.045) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(140, 186, 235, 0.045) 1px, transparent 1px);
+            background-size: 56px 56px;
+            -webkit-mask-image: radial-gradient(ellipse at 50% 0%, #000 15%, transparent 72%);
+            mask-image: radial-gradient(ellipse at 50% 0%, #000 15%, transparent 72%);
+        }
+
+        a { color: inherit; text-decoration: none; }
+        button, input { font: inherit; }
+        button { cursor: pointer; }
+        img { display: block; max-width: 100%; }
+        .container { width: min(1240px, calc(100% - 48px)); margin: 0 auto; }
+        .icon { width: 20px; height: 20px; flex: none; stroke: currentColor; fill: none; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+        .icon-sm { width: 16px; height: 16px; }
+
+        .skip-link {
+            position: fixed; left: 20px; top: -80px; z-index: 1000;
+            background: var(--accent); color: #04111d; font-weight: 700;
+            padding: 10px 16px; border-radius: 10px; transition: top .2s;
+        }
+        .skip-link:focus { top: 14px; }
+
+        /* Navigation */
+        .nav-wrap { position: fixed; top: 16px; left: 0; right: 0; z-index: 100; padding: 0 24px; pointer-events: none; }
+        .nav {
+            pointer-events: auto;
+            max-width: 1240px;
+            margin: 0 auto;
+            height: 68px;
+            padding: 0 14px 0 20px;
+            border-radius: 20px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            background: rgba(10, 17, 28, 0.72);
+            border: 1px solid rgba(149, 190, 235, 0.14);
+            backdrop-filter: blur(22px) saturate(150%);
+            -webkit-backdrop-filter: blur(22px) saturate(150%);
+            box-shadow: 0 12px 40px rgba(0, 0, 0, 0.26);
+            transition: background .25s, border-color .25s, box-shadow .25s;
+        }
+        .nav.scrolled { background: rgba(9, 15, 25, 0.92); border-color: rgba(92, 200, 255, 0.22); box-shadow: 0 16px 46px rgba(0, 0, 0, 0.4); }
+        .brand { display: inline-flex; align-items: center; gap: 11px; font-weight: 750; letter-spacing: -0.02em; font-size: 18px; }
+        .brand-logo { width: 34px; height: 34px; filter: drop-shadow(0 4px 14px rgba(57, 190, 255, 0.34)); }
+        .brand-badge {
+            font-size: 11px; font-weight: 600; color: var(--accent);
+            padding: 2px 8px; border-radius: 99px;
+            background: rgba(92, 200, 255, 0.12); border: 1px solid rgba(92, 200, 255, 0.22);
+            margin-left: 2px;
+        }
+        .nav-links { display: flex; align-items: center; gap: 4px; }
+        .nav-links a.nav-link {
+            font-size: 14px; color: var(--text-2); padding: 8px 12px; border-radius: 10px;
+            transition: color .2s, background .2s;
+        }
+        .nav-links a.nav-link:hover, .nav-links a.nav-link.active { color: var(--text); background: rgba(255, 255, 255, 0.055); }
+        .nav-actions { display: flex; align-items: center; gap: 10px; }
+        .nav-cta {
+            display: inline-flex; align-items: center; gap: 7px;
+            padding: 9px 15px; border-radius: 11px; font-size: 13.5px; font-weight: 650;
+            color: #051724; background: var(--gradient);
+            box-shadow: 0 6px 20px rgba(62, 194, 255, 0.24);
+            transition: transform .2s, box-shadow .2s;
+        }
+        .nav-cta:hover { transform: translateY(-1px); box-shadow: 0 10px 26px rgba(62, 194, 255, 0.36); }
+        .menu-btn {
+            display: none; align-items: center; justify-content: center;
+            width: 42px; height: 42px; border-radius: 11px;
+            background: rgba(255, 255, 255, 0.05); color: var(--text);
+            border: 1px solid var(--border);
+        }
+
+        /* Shared buttons & pills */
+        .btn {
+            display: inline-flex; align-items: center; justify-content: center; gap: 9px;
+            padding: 14px 24px; border-radius: 14px; font-size: 15px; font-weight: 700;
+            border: 1px solid transparent; transition: transform .2s, box-shadow .2s, background .2s, border-color .2s;
+            text-align: center;
+        }
+        .btn-primary {
+            background: var(--gradient); color: #041624;
+            box-shadow: 0 14px 34px rgba(56, 187, 255, 0.30), inset 0 1px 0 rgba(255, 255, 255, 0.38);
+        }
+        .btn-primary:hover { transform: translateY(-2px); box-shadow: 0 20px 44px rgba(56, 187, 255, 0.42); }
+        .btn-secondary {
+            background: rgba(20, 30, 47, 0.76); color: var(--text); border-color: rgba(155, 196, 238, 0.20);
+            backdrop-filter: blur(12px);
+        }
+        .btn-secondary:hover { transform: translateY(-2px); border-color: rgba(92, 200, 255, 0.45); background: rgba(28, 42, 64, 0.88); }
+        .btn-sm { padding: 11px 17px; font-size: 13.5px; border-radius: 11px; }
+        .eyebrow {
+            display: inline-flex; align-items: center; gap: 8px;
+            color: var(--accent); font-size: 12.5px; font-weight: 700; letter-spacing: 0.12em;
+            text-transform: uppercase; margin-bottom: 14px;
+        }
+        .eyebrow::before { content: ""; width: 20px; height: 2px; border-radius: 2px; background: var(--gradient); }
+        .section { padding: 112px 0 32px; position: relative; }
+        .section-head { max-width: 720px; margin-bottom: 42px; }
+        .section-head.center { text-align: center; margin-left: auto; margin-right: auto; max-width: 860px; }
+        .section-head.center .eyebrow::before { display: none; }
+        .section-head h2 {
+            margin: 0 0 16px; font-size: clamp(30px, 3.6vw, 46px); line-height: 1.2;
+            letter-spacing: -0.03em; font-weight: 780; text-wrap: balance;
+        }
+        .section-head p { margin: 0; color: var(--text-2); font-size: 16.5px; line-height: 1.8; text-wrap: pretty; }
+        .card h3, .scenario-card h3 { text-wrap: balance; }
+        .nowrap { white-space: nowrap; }
+        .grad-text { background: var(--gradient); -webkit-background-clip: text; background-clip: text; color: transparent; }
+
+        /* Hero */
+        .hero { position: relative; padding: 152px 0 56px; }
+        .hero-grid { display: grid; grid-template-columns: 0.92fr 1.08fr; gap: 36px; align-items: center; }
+        .release-pill {
+            display: inline-flex; align-items: center; gap: 9px;
+            padding: 7px 13px; border-radius: 99px; margin-bottom: 24px;
+            background: rgba(53, 223, 195, 0.08); border: 1px solid rgba(53, 223, 195, 0.23);
+            color: #b8f7eb; font-size: 12.5px; font-weight: 600;
+        }
+        .release-pill .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--mint); box-shadow: 0 0 0 5px rgba(53, 223, 195, 0.13); }
+        .hero h1 {
+            margin: 0 0 22px;
+            font-size: clamp(42px, 4.65vw, 66px);
+            line-height: 1.13;
+            letter-spacing: -0.045em;
+            font-weight: 800;
+        }
+        .hero-sub { margin: 0 0 32px; color: var(--text-2); font-size: 17px; line-height: 1.85; max-width: 560px; }
+        .hero-ctas { display: flex; flex-wrap: wrap; gap: 13px; margin-bottom: 18px; }
+        .hero-caption { font-size: 12.5px; color: var(--text-3); margin-bottom: 30px; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; }
+        .hero-caption a { color: var(--accent); }
+        .trust-row { display: flex; flex-wrap: wrap; gap: 14px 22px; padding-top: 22px; border-top: 1px solid rgba(148, 181, 224, 0.10); }
+        .trust-item { display: inline-flex; align-items: center; gap: 7px; color: #c8d5e6; font-size: 12.5px; }
+        .trust-item .icon { color: var(--mint); width: 16px; height: 16px; }
+
+        .hero-visual { position: relative; min-height: 570px; display: flex; align-items: center; justify-content: center; }
+        .hero-glow {
+            position: absolute; width: 88%; height: 72%; border-radius: 50%;
+            background: radial-gradient(circle, rgba(50, 187, 255, 0.22), rgba(44, 222, 194, 0.08) 45%, transparent 70%);
+            filter: blur(28px); pointer-events: none;
+        }
+        .wave-orbit {
+            position: absolute; left: -16px; top: 8px; z-index: 4;
+            display: flex; align-items: center; gap: 11px;
+            padding: 10px 14px; border-radius: 14px;
+            background: rgba(15, 25, 40, 0.90); border: 1px solid rgba(92, 200, 255, 0.28);
+            box-shadow: 0 14px 32px rgba(0, 0, 0, 0.35); backdrop-filter: blur(12px);
+            font-size: 12px; color: #d9e7f8; font-weight: 650;
+        }
+        .eq { display: flex; align-items: flex-end; gap: 2.5px; height: 20px; }
+        .eq span { width: 3px; border-radius: 3px; background: var(--gradient); animation: eqPulse 1.2s ease-in-out infinite alternate; }
+        .eq span:nth-child(1) { height: 9px; animation-delay: -.2s; }
+        .eq span:nth-child(2) { height: 18px; animation-delay: -.5s; }
+        .eq span:nth-child(3) { height: 12px; animation-delay: -.8s; }
+        .eq span:nth-child(4) { height: 16px; animation-delay: -.35s; }
+        .eq span:nth-child(5) { height: 8px; animation-delay: -.65s; }
+        @keyframes eqPulse { from { transform: scaleY(.45); } to { transform: scaleY(1); } }
+
+        .hero-window {
+            position: relative; z-index: 2; width: 100%;
+            border-radius: 18px; overflow: hidden;
+            background: #0e1521; border: 1px solid rgba(131, 196, 255, 0.22);
+            box-shadow: 0 38px 100px rgba(0, 0, 0, 0.58), 0 0 60px rgba(58, 182, 255, 0.12);
+            transform: perspective(1600px) rotateY(-5deg) rotateX(2deg);
+            transform-origin: center right;
+        }
+        .window-bar {
+            height: 36px; padding: 0 14px; display: flex; align-items: center; justify-content: space-between;
+            background: rgba(255, 255, 255, 0.025); border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+            font-size: 11px; color: var(--text-3);
+        }
+        .window-dots { display: flex; gap: 6px; }
+        .window-dots span { width: 9px; height: 9px; border-radius: 50%; background: #28364c; }
+        .window-dots span:nth-child(1) { background: #fb7185; }
+        .window-dots span:nth-child(2) { background: #fbbf24; }
+        .window-dots span:nth-child(3) { background: #4ade80; }
+
+        .flyout-float {
+            position: absolute; right: -16px; bottom: -30px; z-index: 5; width: 236px;
+            padding: 10px; border-radius: 22px;
+            background: rgba(13, 21, 34, 0.92); border: 1px solid rgba(92, 200, 255, 0.34);
+            box-shadow: 0 30px 70px rgba(0, 0, 0, 0.58), 0 0 36px rgba(62, 194, 255, 0.16);
+            backdrop-filter: blur(16px);
+        }
+        .flyout-float-tag {
+            display: flex; align-items: center; justify-content: space-between;
+            padding: 3px 5px 9px; font-size: 11px; color: #cde9ff;
+        }
+        .flyout-float-tag span:last-child { color: var(--mint); font-size: 10px; }
+        .flyout-float img { border-radius: 13px; border: 1px solid rgba(255, 255, 255, 0.08); }
+
+        .hero-metrics {
+            margin-top: 68px; display: grid; grid-template-columns: repeat(4, 1fr);
+            background: linear-gradient(180deg, rgba(23, 34, 52, 0.62), rgba(14, 22, 35, 0.62));
+            border: 1px solid var(--border); border-radius: 22px; overflow: hidden;
+            backdrop-filter: blur(12px);
+        }
+        .metric { padding: 24px 26px; position: relative; }
+        .metric + .metric::before { content: ""; position: absolute; left: 0; top: 24%; height: 52%; width: 1px; background: var(--border); }
+        .metric strong { display: block; font-size: 28px; line-height: 1.2; font-weight: 780; margin-bottom: 6px; }
+        .metric span { font-size: 13px; color: var(--text-2); }
+
+        /* Scenario cards */
+        .scenario-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; }
+        .scenario-card {
+            position: relative; padding: 28px 26px; border-radius: var(--radius);
+            background: linear-gradient(160deg, rgba(24, 36, 56, 0.72), rgba(12, 19, 31, 0.80));
+            border: 1px solid var(--border); overflow: hidden;
+            transition: transform .25s, border-color .25s;
+        }
+        .scenario-card:hover { transform: translateY(-4px); border-color: var(--border-strong); }
+        .scenario-icon {
+            width: 48px; height: 48px; border-radius: 14px; display: flex; align-items: center; justify-content: center;
+            background: rgba(92, 200, 255, 0.11); color: var(--accent); border: 1px solid rgba(92, 200, 255, 0.20);
+            margin-bottom: 20px;
+        }
+        .scenario-icon .icon { width: 24px; height: 24px; }
+        .scenario-card:nth-child(2) .scenario-icon { background: rgba(53, 223, 195, 0.10); color: var(--mint); border-color: rgba(53, 223, 195, 0.22); }
+        .scenario-card:nth-child(3) .scenario-icon { background: rgba(139, 124, 255, 0.11); color: #a99cff; border-color: rgba(139, 124, 255, 0.24); }
+        .scenario-card h3 { margin: 0 0 10px; font-size: 20px; letter-spacing: -0.02em; }
+        .scenario-card p { margin: 0 0 22px; color: var(--text-2); font-size: 14.5px; line-height: 1.8; }
+        .flow-box {
+            padding: 14px; border-radius: 14px; background: rgba(4, 9, 17, 0.55); border: 1px solid rgba(255, 255, 255, 0.06);
+            display: flex; flex-direction: column; gap: 9px; font-size: 12.5px;
+        }
+        .flow-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; color: #cbd8e9; }
+        .flow-pill { padding: 3px 8px; border-radius: 7px; background: rgba(92, 200, 255, 0.11); color: #8ed8ff; font-size: 11.5px; white-space: nowrap; }
+        .flow-arrow { color: var(--text-3); }
+
+        /* Bento features */
+        .bento { display: grid; grid-template-columns: repeat(12, 1fr); gap: 20px; }
+        .card {
+            --mx: 50%; --my: 0%;
+            position: relative; padding: 28px; border-radius: var(--radius);
+            background: linear-gradient(155deg, rgba(24, 36, 56, 0.76), rgba(11, 18, 30, 0.88));
+            border: 1px solid var(--border); overflow: hidden; isolation: isolate;
+            box-shadow: var(--shadow-card);
+        }
+        .card::before {
+            content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none; opacity: 0;
+            background: radial-gradient(420px circle at var(--mx) var(--my), rgba(92, 200, 255, 0.11), transparent 65%);
+            transition: opacity .3s;
+        }
+        .card:hover::before { opacity: 1; }
+        .span-7 { grid-column: span 7; }
+        .span-5 { grid-column: span 5; }
+        .span-4 { grid-column: span 4; }
+        .span-12 { grid-column: span 12; }
+        .card-tag {
+            display: inline-flex; align-items: center; gap: 6px; padding: 5px 10px; border-radius: 8px;
+            font-size: 11.5px; font-weight: 700; color: var(--accent);
+            background: rgba(92, 200, 255, 0.10); margin-bottom: 15px;
+        }
+        .card h3 { margin: 0 0 9px; font-size: 22px; line-height: 1.32; letter-spacing: -0.02em; }
+        .card-desc { margin: 0 0 20px; color: var(--text-2); font-size: 14px; line-height: 1.8; }
+        .card-note { margin: 12px 0 0; color: var(--text-3); font-size: 12px; }
+
+        /* Interactive routing demo */
+        .demo-panel { border-radius: 16px; background: rgba(6, 11, 19, 0.62); border: 1px solid rgba(148, 181, 224, 0.12); padding: 14px; }
+        .demo-head { display: flex; align-items: center; justify-content: space-between; font-size: 11.5px; color: var(--text-3); padding: 0 2px 10px; }
+        .live-chip { display: inline-flex; align-items: center; gap: 6px; color: var(--mint); }
+        .live-chip::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--mint); }
+        .route-row {
+            display: grid; grid-template-columns: 1.25fr 1fr; gap: 12px; align-items: center;
+            padding: 11px 10px; border-top: 1px solid rgba(255, 255, 255, 0.06);
+        }
+        .app-cell { display: flex; align-items: center; gap: 10px; min-width: 0; }
+        .app-tile {
+            width: 34px; height: 34px; border-radius: 10px; flex: none;
+            display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 14px;
+            color: white;
+        }
+        .app-cell strong { display: block; font-size: 13px; font-weight: 650; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .mini-meter { display: flex; align-items: center; gap: 2px; height: 12px; margin-top: 3px; }
+        .mini-meter i { display: block; width: 3px; background: rgba(74, 222, 128, 0.75); border-radius: 2px; }
+        .route-btn {
+            justify-self: stretch; display: flex; align-items: center; justify-content: space-between; gap: 6px;
+            padding: 8px 11px; border-radius: 10px; font-size: 12px;
+            background: rgba(255, 255, 255, 0.045); color: var(--text);
+            border: 1px solid rgba(148, 181, 224, 0.16); transition: background .2s, border-color .2s;
+        }
+        .route-btn:hover { background: rgba(92, 200, 255, 0.10); border-color: rgba(92, 200, 255, 0.32); }
+        .route-btn.is-default { color: var(--text-2); }
+        .route-btn .chev { color: var(--text-3); font-size: 10px; }
+
+        /* Default output demo */
+        .device-options { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+        .choice-pill {
+            padding: 7px 11px; border-radius: 10px; font-size: 12px; font-weight: 600;
+            background: rgba(255, 255, 255, 0.04); color: var(--text-2);
+            border: 1px solid rgba(148, 181, 224, 0.16); transition: all .2s;
+        }
+        .choice-pill:hover { border-color: rgba(92, 200, 255, 0.36); color: var(--text); }
+        .choice-pill.active { background: rgba(92, 200, 255, 0.15); color: #8edbff; border-color: rgba(92, 200, 255, 0.45); }
+        .role-list { display: flex; flex-direction: column; gap: 8px; }
+        .role-item {
+            display: flex; align-items: center; justify-content: space-between; gap: 10px;
+            padding: 10px 12px; border-radius: 11px; background: rgba(255, 255, 255, 0.035);
+            border: 1px solid rgba(255, 255, 255, 0.06); font-size: 12px;
+        }
+        .role-item span:first-child { color: var(--text-2); }
+        .role-item strong { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; color: #dff4ff; }
+        .role-item strong::before { content: "✓"; color: var(--success); font-weight: 800; }
+        .entry-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 14px; }
+        .entry-chips span { font-size: 11px; color: var(--text-3); padding: 4px 8px; border-radius: 6px; background: rgba(255, 255, 255, 0.03); }
+
+        /* Mic demo */
+        .mic-status-box {
+            padding: 12px; border-radius: 12px; background: rgba(53, 223, 195, 0.06);
+            border: 1px solid rgba(53, 223, 195, 0.20); margin-bottom: 12px;
+        }
+        .mic-status-box small { display: block; font-size: 11px; color: var(--mint); margin-bottom: 3px; }
+        .mic-status-box strong { font-size: 13px; font-weight: 650; display: block; }
+        .mic-list { display: flex; flex-direction: column; gap: 7px; }
+        .mic-btn {
+            display: flex; align-items: center; justify-content: space-between; width: 100%;
+            padding: 10px 11px; border-radius: 10px; font-size: 12.5px; text-align: left;
+            background: rgba(255, 255, 255, 0.035); color: #cbd7e8;
+            border: 1px solid rgba(255, 255, 255, 0.07); transition: all .2s;
+        }
+        .mic-btn .dot { width: 9px; height: 9px; border-radius: 50%; border: 2px solid #5a6b84; }
+        .mic-btn.active { background: rgba(92, 200, 255, 0.10); color: #fff; border-color: rgba(92, 200, 255, 0.34); }
+        .mic-btn.active .dot { background: var(--accent); border-color: var(--accent); box-shadow: 0 0 0 3px rgba(92, 200, 255, 0.16); }
+
+        /* Volume demo */
+        .vol-card { padding: 13px; border-radius: 12px; background: rgba(255, 255, 255, 0.035); margin-bottom: 10px; }
+        .vol-top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; font-size: 12px; }
+        .vol-top span { color: var(--text-2); display: inline-flex; align-items: center; gap: 6px; }
+        .vol-top strong { font-variant-numeric: tabular-nums; font-size: 13px; }
+        .vol-controls { display: flex; align-items: center; gap: 10px; }
+        .mute-btn {
+            width: 30px; height: 30px; border-radius: 8px; flex: none; display: flex; align-items: center; justify-content: center;
+            background: rgba(255, 255, 255, 0.05); color: #c9d7e8; border: 1px solid rgba(255, 255, 255, 0.08);
+        }
+        .mute-btn.muted { background: rgba(251, 113, 133, 0.15); color: var(--danger); border-color: rgba(251, 113, 133, 0.35); }
+        input[type="range"] {
+            -webkit-appearance: none; appearance: none; width: 100%; height: 5px; border-radius: 99px;
+            background: linear-gradient(to right, var(--accent) var(--pct, 50%), rgba(255, 255, 255, 0.13) var(--pct, 50%));
+            outline: none; cursor: pointer;
+        }
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none; width: 16px; height: 16px; border-radius: 50%;
+            background: #f5fbff; border: 3px solid var(--accent); box-shadow: 0 0 0 4px rgba(92, 200, 255, 0.16);
+        }
+        input[type="range"]::-moz-range-thumb {
+            width: 13px; height: 13px; border-radius: 50%; background: #f5fbff; border: 3px solid var(--accent);
+        }
+        input[type="range"]:disabled { opacity: 0.35; cursor: not-allowed; }
+
+        /* Follow default demo */
+        .follow-box { border-radius: 14px; background: rgba(6, 11, 19, 0.6); border: 1px solid rgba(255, 255, 255, 0.08); padding: 15px; }
+        .follow-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
+        .follow-name { font-size: 13px; font-weight: 650; }
+        .follow-badge { font-size: 11px; padding: 3px 8px; border-radius: 7px; background: rgba(92, 200, 255, 0.13); color: #8edbff; }
+        .follow-badge.fixed { background: rgba(139, 124, 255, 0.14); color: #c2b9ff; }
+        .switch-big {
+            width: 100%; display: flex; align-items: center; justify-content: space-between;
+            padding: 11px 13px; border-radius: 11px; font-size: 12.5px; font-weight: 650;
+            color: #e9f7ff; background: rgba(92, 200, 255, 0.14); border: 1px solid rgba(92, 200, 255, 0.34);
+            transition: all .2s;
+        }
+        .switch-big.fixed { background: rgba(139, 124, 255, 0.13); border-color: rgba(139, 124, 255, 0.34); color: #d9d4ff; }
+
+        /* Update chain */
+        .update-card {
+            display: grid; grid-template-columns: 0.85fr 1.15fr; gap: 32px; align-items: center;
+            background: linear-gradient(130deg, rgba(26, 50, 76, 0.78), rgba(14, 34, 38, 0.78));
+            border-color: rgba(92, 200, 255, 0.24);
+        }
+        .update-steps { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; position: relative; }
+        .u-step {
+            padding: 16px 12px; border-radius: 14px; text-align: center;
+            background: rgba(7, 14, 24, 0.55); border: 1px solid rgba(148, 181, 224, 0.14);
+        }
+        .u-step-num {
+            width: 28px; height: 28px; margin: 0 auto 10px; border-radius: 9px; display: flex; align-items: center; justify-content: center;
+            background: rgba(92, 200, 255, 0.14); color: var(--accent); font-size: 12px; font-weight: 800;
+        }
+        .u-step strong { display: block; font-size: 13px; margin-bottom: 5px; }
+        .u-step span { font-size: 11px; color: var(--text-3); line-height: 1.5; display: block; }
+
+        /* Gallery */
+        .tabs { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 20px; }
+        .tab-btn {
+            display: inline-flex; align-items: center; gap: 7px;
+            padding: 10px 16px; border-radius: 12px; font-size: 13.5px; font-weight: 650;
+            background: rgba(255, 255, 255, 0.035); color: var(--text-2);
+            border: 1px solid var(--border); transition: all .2s;
+        }
+        .tab-btn:hover { color: var(--text); border-color: rgba(92, 200, 255, 0.3); }
+        .tab-btn.active {
+            background: linear-gradient(135deg, rgba(92, 200, 255, 0.20), rgba(53, 223, 195, 0.13));
+            color: #e5f8ff; border-color: rgba(92, 200, 255, 0.45);
+            box-shadow: 0 6px 22px rgba(92, 200, 255, 0.12);
+        }
+        .gallery-shell {
+            border-radius: 26px; border: 1px solid rgba(130, 184, 235, 0.17); overflow: hidden;
+            background: linear-gradient(145deg, rgba(20, 30, 46, 0.88), rgba(9, 15, 25, 0.95));
+            box-shadow: var(--shadow-lg);
+        }
+        .gallery-body { display: grid; grid-template-columns: 1.55fr 1fr; min-height: 540px; }
+        .gallery-stage {
+            position: relative; padding: 24px; display: flex; align-items: center; justify-content: center;
+            background:
+                radial-gradient(circle at 50% 50%, rgba(53, 180, 255, 0.13), transparent 70%),
+                rgba(4, 9, 17, 0.42);
+            border-right: 1px solid rgba(255, 255, 255, 0.06); min-height: 520px;
+        }
+        .shot-frame {
+            width: 100%; border-radius: 14px; overflow: hidden;
+            border: 1px solid rgba(139, 193, 242, 0.20);
+            box-shadow: 0 24px 60px rgba(0, 0, 0, 0.5);
+            background: #0b111c;
+        }
+        .shot-frame { text-decoration: none; }
+        .shot-frame-link img, .shot-frame img { width: 100%; height: auto; transition: opacity .2s; }
+        .shot-frame.flyout { width: min(330px, 88%); }
+        .gallery-info { padding: 38px 32px; display: flex; flex-direction: column; justify-content: center; }
+        .gallery-count { font-family: var(--mono); font-size: 12px; color: var(--accent); letter-spacing: .1em; margin-bottom: 12px; }
+        .gallery-info h3 { margin: 0 0 12px; font-size: 26px; letter-spacing: -0.02em; line-height: 1.3; }
+        .gallery-info p { margin: 0 0 22px; color: var(--text-2); font-size: 14.5px; line-height: 1.8; }
+        .point-list { list-style: none; padding: 0; margin: 0 0 24px; display: flex; flex-direction: column; gap: 12px; }
+        .point-list li { display: flex; gap: 10px; align-items: flex-start; font-size: 13.5px; color: #d3deed; }
+        .point-list li .icon { color: var(--mint); width: 17px; height: 17px; margin-top: 3px; }
+        .shot-caption-note { font-size: 12px; color: var(--text-3); padding-top: 16px; border-top: 1px solid rgba(255, 255, 255, 0.07); }
+
+        /* How it works */
+        .how-grid { display: grid; grid-template-columns: 1.08fr 0.92fr; gap: 24px; align-items: stretch; }
+        .arch-panel { padding: 30px; border-radius: var(--radius); background: rgba(14, 23, 37, 0.78); border: 1px solid var(--border); }
+        .arch-panel h3 { margin: 0 0 24px; font-size: 19px; }
+        .arch-stack { display: flex; flex-direction: column; align-items: center; gap: 12px; }
+        .arch-node {
+            width: 100%; padding: 13px 16px; border-radius: 13px; text-align: center;
+            background: rgba(255, 255, 255, 0.035); border: 1px solid rgba(148, 181, 224, 0.15);
+            font-size: 13px;
+        }
+        .arch-node small { display: block; color: var(--text-3); font-size: 11.5px; margin-top: 3px; }
+        .arch-node.primary { background: rgba(92, 200, 255, 0.12); border-color: rgba(92, 200, 255, 0.32); font-weight: 700; }
+        .arch-link { width: 2px; height: 16px; background: linear-gradient(var(--accent), var(--mint)); position: relative; }
+        .arch-fan { width: 100%; display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 4px; }
+        .arch-fan .arch-node { padding: 11px 8px; font-size: 12px; }
+        .principle-list { display: grid; grid-template-columns: 1fr; gap: 14px; }
+        .principle {
+            padding: 19px 20px; border-radius: 18px; background: rgba(18, 28, 44, 0.66);
+            border: 1px solid var(--border); display: flex; gap: 15px; align-items: flex-start;
+        }
+        .principle-icon { width: 38px; height: 38px; border-radius: 11px; flex: none; display: flex; align-items: center; justify-content: center; background: rgba(53, 223, 195, 0.10); color: var(--mint); }
+        .principle h4 { margin: 0 0 4px; font-size: 15.5px; }
+        .principle p { margin: 0; color: var(--text-2); font-size: 13px; line-height: 1.72; }
+
+        /* Download */
+        .download-band {
+            position: relative; padding: 54px; border-radius: 32px; overflow: hidden;
+            background:
+                radial-gradient(800px 420px at 12% 0%, rgba(57, 185, 255, 0.18), transparent 65%),
+                radial-gradient(700px 420px at 92% 100%, rgba(53, 223, 195, 0.14), transparent 68%),
+                linear-gradient(150deg, #132238 0%, #0c1726 58%, #0d1f27 100%);
+            border: 1px solid rgba(107, 204, 255, 0.25);
+            box-shadow: 0 36px 100px rgba(0, 0, 0, 0.36);
+        }
+        .download-head { text-align: center; max-width: 680px; margin: 0 auto 36px; }
+        .download-head h2 { margin: 0 0 14px; font-size: clamp(30px, 3.5vw, 44px); letter-spacing: -0.03em; line-height: 1.22; }
+        .download-head p { margin: 0; color: var(--text-2); font-size: 16px; }
+        .edition-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+        .edition-card {
+            position: relative; padding: 30px; border-radius: 24px;
+            background: rgba(7, 13, 23, 0.64); border: 1px solid rgba(158, 198, 236, 0.16);
+            display: flex; flex-direction: column; backdrop-filter: blur(10px);
+        }
+        .edition-card.recommended { border-color: rgba(92, 200, 255, 0.45); box-shadow: 0 0 40px rgba(56, 187, 255, 0.09); }
+        .edition-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
+        .edition-top h3 { margin: 0; font-size: 23px; }
+        .rec-pill { font-size: 11.5px; padding: 4px 10px; border-radius: 99px; background: var(--gradient); color: #051624; font-weight: 800; }
+        .file-name { font-family: var(--mono); font-size: 12.5px; color: var(--accent); margin-bottom: 10px; word-break: break-all; }
+        .file-meta { font-size: 13px; color: var(--text-2); margin-bottom: 18px; }
+        .check-list { list-style: none; padding: 0; margin: 0 0 26px; display: flex; flex-direction: column; gap: 10px; }
+        .check-list li { display: flex; align-items: flex-start; gap: 9px; font-size: 13.5px; color: #d2dfef; }
+        .check-list li .icon { color: var(--mint); width: 17px; height: 17px; margin-top: 3px; }
+        .edition-actions { margin-top: auto; display: flex; flex-wrap: wrap; gap: 10px; }
+        .edition-note { font-size: 12px; color: var(--text-3); margin-top: 14px; margin-bottom: 0; }
+
+        .steps-strip { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-top: 20px; }
+        .step-note { padding: 18px; border-radius: 16px; background: rgba(7, 13, 23, 0.48); border: 1px solid rgba(255, 255, 255, 0.08); }
+        .step-note strong { display: block; font-size: 13.5px; margin-bottom: 6px; }
+        .step-note p { margin: 0; font-size: 12.5px; color: var(--text-2); line-height: 1.72; }
+
+        .verify-details { margin-top: 20px; border-radius: 18px; background: rgba(6, 12, 21, 0.6); border: 1px solid rgba(255, 255, 255, 0.10); }
+        .verify-details summary { cursor: pointer; list-style: none; padding: 16px 20px; display: flex; align-items: center; justify-content: space-between; font-size: 13.5px; font-weight: 650; color: #d5e7f8; }
+        .verify-details summary::-webkit-details-marker { display: none; }
+        .verify-details summary::after { content: "+"; color: var(--accent); font-size: 20px; font-weight: 400; }
+        .verify-details[open] summary::after { content: "−"; }
+        .verify-body { padding: 0 20px 20px; }
+        .hash-row {
+            display: grid; grid-template-columns: 1fr auto; gap: 12px; align-items: center;
+            padding: 10px 0; border-top: 1px solid rgba(255, 255, 255, 0.07);
+        }
+        .hash-row code { font-family: var(--mono); font-size: 11.5px; color: var(--text-2); word-break: break-all; line-height: 1.7; display: block; }
+        .hash-row small { display: block; color: var(--text-3); font-size: 11px; margin-bottom: 3px; }
+        .copy-btn {
+            padding: 7px 11px; border-radius: 9px; font-size: 12px; font-weight: 600;
+            color: var(--accent); background: rgba(92, 200, 255, 0.10); border: 1px solid rgba(92, 200, 255, 0.22);
+            white-space: nowrap;
+        }
+        .copy-btn:hover { background: rgba(92, 200, 255, 0.18); }
+        .powershell-cmd {
+            margin-top: 12px; padding: 12px 14px; border-radius: 11px; background: #050a12;
+            font-family: var(--mono); font-size: 11.5px; color: #a8dcff; overflow-x: auto; white-space: nowrap;
+        }
+
+        /* FAQ */
+        .faq-grid { display: grid; grid-template-columns: 0.78fr 1.22fr; gap: 44px; align-items: start; }
+        .faq-side { position: sticky; top: 112px; }
+        .faq-side h2 { margin: 0 0 14px; font-size: clamp(28px, 3vw, 40px); letter-spacing: -0.03em; line-height: 1.22; }
+        .faq-side p { margin: 0 0 24px; color: var(--text-2); font-size: 15px; line-height: 1.8; }
+        .support-card { padding: 20px; border-radius: 18px; background: rgba(20, 32, 50, 0.64); border: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; gap: 14px; }
+        .support-card strong { display: block; font-size: 14px; margin-bottom: 3px; }
+        .support-card span { font-size: 12px; color: var(--text-3); }
+        .faq-list { display: flex; flex-direction: column; gap: 12px; }
+        .faq-item { border-radius: 18px; background: rgba(18, 28, 44, 0.64); border: 1px solid var(--border); overflow: hidden; }
+        .faq-item summary {
+            cursor: pointer; list-style: none; padding: 19px 22px; display: flex; align-items: center; justify-content: space-between; gap: 16px;
+            font-size: 15px; font-weight: 650;
+        }
+        .faq-item summary::-webkit-details-marker { display: none; }
+        .faq-item summary::after { content: "+"; font-size: 22px; font-weight: 300; color: var(--accent); transition: transform .2s; }
+        .faq-item[open] { border-color: rgba(92, 200, 255, 0.28); }
+        .faq-item[open] summary::after { transform: rotate(45deg); }
+        .faq-item p { margin: 0; padding: 0 22px 20px; color: var(--text-2); font-size: 14px; line-height: 1.85; }
+
+        /* Final CTA & Footer */
+        .final-cta { text-align: center; padding: 44px 24px 8px; }
+        .final-cta h2 { margin: 0 0 14px; font-size: clamp(28px, 3.2vw, 40px); letter-spacing: -0.03em; }
+        .final-cta p { margin: 0 0 24px; color: var(--text-2); }
+        footer { margin-top: 72px; border-top: 1px solid var(--border); background: rgba(5, 9, 16, 0.55); }
+        .footer-inner { padding: 36px 0 40px; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 24px; }
+        .footer-brand p { margin: 6px 0 0; color: var(--text-3); font-size: 12.5px; }
+        .footer-links { display: flex; flex-wrap: wrap; gap: 10px 22px; font-size: 13px; color: var(--text-2); }
+        .footer-links a:hover { color: var(--accent); }
+
+        .back-top {
+            position: fixed; right: 24px; bottom: 24px; z-index: 80;
+            width: 44px; height: 44px; border-radius: 13px; display: flex; align-items: center; justify-content: center;
+            background: rgba(14, 24, 39, 0.88); color: var(--accent); border: 1px solid rgba(92, 200, 255, 0.30);
+            box-shadow: 0 12px 30px rgba(0, 0, 0, 0.34); backdrop-filter: blur(12px);
+            opacity: 0; pointer-events: none; transform: translateY(8px); transition: all .25s;
+        }
+        .back-top.visible { opacity: 1; pointer-events: auto; transform: translateY(0); }
+
+        @media (max-width: 1120px) {
+            .nav-links a.nav-link { padding: 8px 9px; font-size: 13px; }
+            .hero-grid { grid-template-columns: 1fr; gap: 34px; }
+            .hero-left { text-align: center; max-width: 760px; margin: 0 auto; }
+            .hero-sub { margin-left: auto; margin-right: auto; }
+            .hero-ctas, .hero-caption, .trust-row { justify-content: center; }
+            .hero-visual { max-width: 900px; margin: 0 auto; width: 100%; min-height: 560px; }
+            .span-7, .span-5 { grid-column: span 12; }
+            .span-4 { grid-column: span 6; }
+            .card-follow { grid-column: span 12 !important; }
+            .update-card { grid-template-columns: 1fr; gap: 22px; }
+            .gallery-body { grid-template-columns: 1fr; }
+            .gallery-stage { border-right: none; border-bottom: 1px solid rgba(255, 255, 255, 0.06); min-height: 0; }
+            .gallery-info { padding: 28px; }
+            .how-grid { grid-template-columns: 1fr; }
+            .faq-grid { grid-template-columns: 1fr; gap: 26px; }
+            .faq-side { position: static; }
+        }
+
+        @media (max-width: 860px) {
+            .container { width: min(100% - 32px, 1240px); }
+            .nav-wrap { top: 10px; padding: 0 12px; }
+            .nav { height: 62px; padding-left: 14px; position: relative; }
+            .nav-links {
+                display: none; position: absolute; left: 0; right: 0; top: 70px;
+                flex-direction: column; align-items: stretch; gap: 4px; padding: 10px;
+                background: rgba(9, 15, 26, 0.97); border: 1px solid var(--border-strong);
+                border-radius: 18px; box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45);
+            }
+            .nav-links.open { display: flex; }
+            .nav-links a.nav-link { padding: 11px 14px; font-size: 14px; }
+            .menu-btn { display: inline-flex; }
+            .nav-cta .nav-cta-text { display: none; }
+            .hero { padding-top: 118px; }
+            .scenario-grid, .edition-grid, .steps-strip { grid-template-columns: 1fr; }
+            .hero-metrics { grid-template-columns: repeat(2, 1fr); margin-top: 50px; }
+            .metric:nth-child(3)::before { display: none; }
+            .metric:nth-child(n+3) { border-top: 1px solid var(--border); }
+            .section { padding-top: 82px; }
+            .span-4 { grid-column: span 12; }
+            .download-band { padding: 30px 20px; border-radius: 26px; }
+            .update-steps { grid-template-columns: repeat(2, 1fr); }
+        }
+
+        @media (max-width: 600px) {
+            .brand { font-size: 16px; gap: 8px; }
+            .brand-logo { width: 30px; height: 30px; }
+            .brand-badge { display: none; }
+            .hero h1 { font-size: 38px; }
+            .hero-sub { font-size: 15.5px; }
+            .hero-visual { min-height: auto; padding-bottom: 88px; }
+            .hero-window { transform: none; }
+            .window-bar { height: 28px; font-size: 10px; }
+            .flyout-float { width: 176px; right: -6px; bottom: 0; padding: 7px; border-radius: 16px; }
+            .flyout-float-tag { font-size: 10px; padding-bottom: 5px; }
+            .wave-orbit { top: -18px; left: 4px; padding: 7px 10px; font-size: 11px; }
+            .hero-metrics { margin-top: 24px; }
+            .metric { padding: 18px; }
+            .metric strong { font-size: 23px; }
+            .metric span { font-size: 12px; }
+            .card { padding: 22px 18px; }
+            .route-row { grid-template-columns: 1fr; gap: 8px; }
+            .tabs { display: grid; grid-template-columns: repeat(2, 1fr); }
+            .tab-btn { justify-content: center; padding: 10px 10px; font-size: 13px; }
+            .gallery-stage { padding: 14px; }
+            .gallery-info { padding: 22px 20px; }
+            .gallery-info h3 { font-size: 22px; }
+            .arch-fan { grid-template-columns: 1fr; }
+            .arch-link { display: none; }
+            .hash-row { grid-template-columns: 1fr; }
+            .copy-btn { justify-self: start; }
+            .edition-actions .btn { width: 100%; }
+            .footer-inner { flex-direction: column; align-items: flex-start; }
+            .back-top { right: 16px; bottom: 16px; }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            html { scroll-behavior: auto; }
+            *, *::before, *::after { animation: none !important; transition: none !important; }
+        }
+        :focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+    </style>
+</head>
+<body>
+    <a href="#main" class="skip-link">跳转到主要内容</a>
+
+    <!-- Shared SVG symbols (offline, zero external requests) -->
+    <svg width="0" height="0" style="position:absolute;overflow:hidden" aria-hidden="true">
+        <defs>
+            <linearGradient id="brandGrad" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0%" stop-color="#35a4ff"/>
+                <stop offset="100%" stop-color="#1fd7b5"/>
+            </linearGradient>
+            <symbol id="i-volume" viewBox="0 0 24 24">
+                <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/>
+                <path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M19 5a10 10 0 0 1 0 14"/>
+            </symbol>
+            <symbol id="i-mic" viewBox="0 0 24 24">
+                <rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0"/><line x1="12" y1="17" x2="12" y2="22"/><line x1="8" y1="22" x2="16" y2="22"/>
+            </symbol>
+            <symbol id="i-headphones" viewBox="0 0 24 24">
+                <path d="M3 18v-6a9 9 0 0 1 18 0v6"/><path d="M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3zM3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3z"/>
+            </symbol>
+            <symbol id="i-sliders" viewBox="0 0 24 24">
+                <line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="1" y1="14" x2="7" y2="14"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="17" y1="16" x2="23" y2="16"/>
+            </symbol>
+            <symbol id="i-route" viewBox="0 0 24 24">
+                <circle cx="6" cy="5" r="3"/><circle cx="18" cy="19" r="3"/><path d="M6 8v4a4 4 0 0 0 4 4h5"/><path d="M14 12l3 4-3 4"/><path d="M9 5h9"/>
+            </symbol>
+            <symbol id="i-zap" viewBox="0 0 24 24">
+                <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/>
+            </symbol>
+            <symbol id="i-shield" viewBox="0 0 24 24">
+                <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="M9 12l2 2 4-4"/>
+            </symbol>
+            <symbol id="i-download" viewBox="0 0 24 24">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/>
+            </symbol>
+            <symbol id="i-arrow" viewBox="0 0 24 24">
+                <line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/>
+            </symbol>
+            <symbol id="i-check" viewBox="0 0 24 24">
+                <polyline points="20 6 9 17 4 12"/>
+            </symbol>
+            <symbol id="i-layers" viewBox="0 0 24 24">
+                <polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/>
+            </symbol>
+            <symbol id="i-monitor" viewBox="0 0 24 24">
+                <rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/>
+            </symbol>
+            <symbol id="i-grid" viewBox="0 0 24 24">
+                <rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>
+            </symbol>
+            <symbol id="i-refresh" viewBox="0 0 24 24">
+                <polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.5 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.5 15"/>
+            </symbol>
+            <symbol id="i-external" viewBox="0 0 24 24">
+                <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/>
+            </symbol>
+            <symbol id="i-code" viewBox="0 0 24 24">
+                <polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/>
+            </symbol>
+            <symbol id="i-lock" viewBox="0 0 24 24">
+                <rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>
+            </symbol>
+            <symbol id="i-box" viewBox="0 0 24 24">
+                <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/>
+            </symbol>
+            <symbol id="i-activity" viewBox="0 0 24 24">
+                <polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/>
+            </symbol>
+        </defs>
+    </svg>
+
+    <!-- Navbar -->
+    <div class="nav-wrap">
+        <nav class="nav" id="navbar" aria-label="主导航">
+            <a href="#top" class="brand" aria-label="AudioRoute 首页">
+                <svg class="brand-logo" viewBox="0 0 64 64" aria-hidden="true">
+                    <rect x="4" y="4" width="56" height="56" rx="15" fill="url(#brandGrad)"/>
+                    <rect x="16" y="25" width="5" height="15" rx="2.5" fill="#fff"/>
+                    <rect x="25" y="15" width="5" height="34" rx="2.5" fill="#fff"/>
+                    <rect x="34" y="21" width="5" height="22" rx="2.5" fill="#fff"/>
+                    <rect x="43" y="17" width="5" height="30" rx="2.5" fill="#fff"/>
+                </svg>
+                <span>AudioRoute</span>
+                <span class="brand-badge">开源版</span>
+            </a>
+            <div class="nav-links" id="navLinks">
+                <a class="nav-link" href="#scenarios">使用场景</a>
+                <a class="nav-link" href="#features">核心功能</a>
+                <a class="nav-link" href="#showcase">界面预览</a>
+                <a class="nav-link" href="#how">工作原理</a>
+                <a class="nav-link" href="#download">下载安装</a>
+                <a class="nav-link" href="#faq">常见问题</a>
+            </div>
+            <div class="nav-actions">
+                <a class="nav-cta" href="https://gitee.com/liuxcfreddy/audio-route/releases/tag/v0.4.1" target="_blank" rel="noopener noreferrer">
+                    <svg class="icon icon-sm"><use href="#i-download"/></svg>
+                    <span class="nav-cta-text">下载 v0.4.1</span>
+                </a>
+                <button class="menu-btn" id="menuBtn" aria-label="打开导航菜单" aria-expanded="false" aria-controls="navLinks">
+                    <svg class="icon"><use href="#i-grid"/></svg>
+                </button>
+            </div>
+        </nav>
+    </div>
+
+    <main id="main">
+        <!-- Hero -->
+        <header class="hero" id="top">
+            <div class="container">
+                <div class="hero-grid">
+                    <div class="hero-left">
+                        <div class="release-pill"><span class="dot"></span> v0.4.1 现已发布 · MIT 开源 · Windows 11</div>
+                        <h1>让每个声音，<br><span class="grad-text">去它该去的地方。</span></h1>
+                        <p class="hero-sub">
+                            按应用分配播放输出、一键切换默认扬声器与麦克风、直调总输出与麦克风输入音量——把 Windows 音频分散在各处的控制，收进一个常驻托盘与右下角快控小窗。
+                        </p>
+                        <div class="hero-ctas">
+                            <a class="btn btn-primary" href="https://gitee.com/liuxcfreddy/audio-route/releases/tag/v0.4.1" target="_blank" rel="noopener noreferrer">
+                                <svg class="icon"><use href="#i-download"/></svg>
+                                免费下载 AudioRoute
+                            </a>
+                            <a class="btn btn-secondary" href="#features">
+                                <svg class="icon"><use href="#i-grid"/></svg>
+                                看看它能做什么
+                            </a>
+                        </div>
+                        <div class="hero-caption">
+                            <span>提供安装版 MSI 与便携版 ZIP</span>
+                            <span>·</span>
+                            <span>自包含 .NET 10 运行库</span>
+                            <span>·</span>
+                            <a href="#download">SHA-256 校验</a>
+                        </div>
+                        <div class="trust-row">
+                            <span class="trust-item"><svg class="icon"><use href="#i-shield"/></svg>无需驱动与虚拟声卡</span>
+                            <span class="trust-item"><svg class="icon"><use href="#i-lock"/></svg>无遥测、无后台自动联网</span>
+                            <span class="trust-item"><svg class="icon"><use href="#i-code"/></svg>源码公开 · MIT 许可</span>
+                        </div>
+                    </div>
+
+                    <div class="hero-visual" aria-label="AudioRoute 主窗口与托盘快控小窗预览">
+                        <div class="hero-glow"></div>
+                        <div class="wave-orbit">
+                            <div class="eq" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span></div>
+                            <span>实时电平同步</span>
+                        </div>
+                        <div class="hero-window">
+                            <div class="window-bar">
+                                <div class="window-dots" aria-hidden="true"><span></span><span></span><span></span></div>
+                                <span>AudioRoute · 播放路由控制台</span>
+                                <span>托盘常驻</span>
+                            </div>
+                            <img src="screenshots/main-playback.png" alt="AudioRoute 播放路由主窗口：按应用选择输出设备、音量与默认输出">
+                        </div>
+                        <div class="flyout-float">
+                            <div class="flyout-float-tag"><span>快控小窗</span><span>一键即达</span></div>
+                            <img src="screenshots/flyout-playback-clean.png" alt="AudioRoute 托盘右下角快控小窗">
+                        </div>
+                    </div>
+                </div>
+
+                <div class="hero-metrics">
+                    <div class="metric"><strong class="grad-text">按应用</strong><span>精细分配播放输出设备</span></div>
+                    <div class="metric"><strong class="grad-text">× 3 角色</strong><span>默认输出三角色统一同步</span></div>
+                    <div class="metric"><strong class="grad-text">两步之内</strong><span>主窗口 / 托盘小窗完成切换</span></div>
+                    <div class="metric"><strong class="grad-text">零驱动</strong><span>不装驱动、不注入、不改二进制</span></div>
+                </div>
+            </div>
+        </header>
+
+        <!-- Scenarios -->
+        <section class="section" id="scenarios">
+            <div class="container">
+                <div class="section-head center">
+                    <div class="eyebrow">Everyday Scenarios</div>
+                    <h2>为每天都要重复的音频切换而设计</h2>
+                    <p>不用在「系统设置」与「音量合成器」之间来回翻找，也不用打断正在进行的游戏、会议或音乐。</p>
+                </div>
+                <div class="scenario-grid">
+                    <article class="scenario-card">
+                        <div class="scenario-icon"><svg class="icon"><use href="#i-headphones"/></svg></div>
+                        <h3>音乐走音箱，游戏走耳机</h3>
+                        <p>给不同应用指定不同的播放输出。切一首歌、开一局游戏，各自的声音只去它该去的设备。</p>
+                        <div class="flow-box">
+                            <div class="flow-row"><span>音乐播放器</span><span class="flow-arrow">→</span><span class="flow-pill">JBL 音箱</span></div>
+                            <div class="flow-row"><span>游戏 / 语音</span><span class="flow-arrow">→</span><span class="flow-pill">头戴耳机</span></div>
+                            <div class="flow-row"><span style="color:var(--text-3)">浏览器</span><span class="flow-arrow">→</span><span style="color:var(--accent);font-size:11.5px">跟随系统默认</span></div>
+                        </div>
+                    </article>
+
+                    <article class="scenario-card">
+                        <div class="scenario-icon"><svg class="icon"><use href="#i-mic"/></svg></div>
+                        <h3>开会前，一键换好麦克风</h3>
+                        <p>同时更新 Windows 默认输入与默认通信输入，还附带输入音量与静音控制；不用进控制面板点四下。</p>
+                        <div class="flow-box">
+                            <div class="flow-row"><span>选择新麦克风</span><span class="flow-arrow">→</span><span class="flow-pill" style="background:rgba(53,223,195,.12);color:#74f2d8">一次完成</span></div>
+                            <div class="flow-row"><span>默认输入设备</span><span class="flow-pill" style="background:rgba(74,222,128,.10);color:#86efac">已同步 ✓</span></div>
+                            <div class="flow-row"><span>默认通信输入</span><span class="flow-pill" style="background:rgba(74,222,128,.10);color:#86efac">已同步 ✓</span></div>
+                        </div>
+                    </article>
+
+                    <article class="scenario-card">
+                        <div class="scenario-icon"><svg class="icon"><use href="#i-zap"/></svg></div>
+                        <h3>想切换时，托盘里点一下</h3>
+                        <p>托盘左键呼出右下角快控小窗；常用开关、滑杆和设备列表都在手边。不需要时安静驻留托盘，不占任务栏。</p>
+                        <div class="flow-box">
+                            <div class="flow-row"><span>左键托盘图标</span><span class="flow-arrow">→</span><span class="flow-pill" style="background:rgba(139,124,255,.15);color:#c5bcff">快控小窗</span></div>
+                            <div class="flow-row"><span>默认输出 · 应用 · 麦克风</span><span class="flow-pill" style="background:rgba(139,124,255,.15);color:#c5bcff">一站调节</span></div>
+                            <div class="flow-row"><span style="color:var(--text-3)">点击其他窗口自动收回</span><span style="color:var(--text-3);font-size:11px">干净利落</span></div>
+                        </div>
+                    </article>
+                </div>
+            </div>
+        </section>
+
+        <!-- Features Bento -->
+        <section class="section" id="features">
+            <div class="container">
+                <div class="section-head">
+                    <div class="eyebrow">Core Features</div>
+                    <h2>小巧，但不简陋。<br><span class="grad-text">每个细节都为顺手打磨。</span></h2>
+                    <p>下面的示意控件可以直接点击体验；真实功能在本地即时生效，并与 Windows 状态保持同步。</p>
+                </div>
+
+                <div class="bento">
+                    <!-- Per-app routing -->
+                    <article class="card span-7 spot">
+                        <div class="card-tag"><svg class="icon icon-sm"><use href="#i-route"/></svg> 按应用播放路由</div>
+                        <h3>同一台电脑，不同应用走<span class="nowrap">不同设备</span></h3>
+                        <p class="card-desc">与 Windows 音量合成器同源。点一下「设为主输出」即可定向到目标音箱、耳机或显示器音频；每应用音量、静音与实时电平一目了然。</p>
+                        <div class="demo-panel" aria-label="按应用路由示意控件">
+                            <div class="demo-head"><span class="live-chip">示意交互 · 点击右侧按钮切换输出</span><span>应用 / 主输出</span></div>
+                            <div class="route-row">
+                                <div class="app-cell">
+                                    <div class="app-tile" style="background:linear-gradient(135deg,#ec4141,#ff6b5b)">♫</div>
+                                    <div>
+                                        <strong>音乐播放器</strong>
+                                        <div class="mini-meter" aria-hidden="true"><i style="height:6px"></i><i style="height:10px"></i><i style="height:8px"></i><i style="height:12px"></i><i style="height:5px"></i></div>
+                                    </div>
+                                </div>
+                                <button class="route-btn demo-route-btn" data-index="1" data-label="JBL PS3300 音箱" type="button" aria-label="切换音乐播放器输出">
+                                    <span class="route-label">JBL PS3300 音箱</span><span class="chev">▾</span>
+                                </button>
+                            </div>
+                            <div class="route-row">
+                                <div class="app-cell">
+                                    <div class="app-tile" style="background:linear-gradient(135deg,#2563eb,#4cc2ff)">E</div>
+                                    <div>
+                                        <strong>浏览器</strong>
+                                        <div class="mini-meter" aria-hidden="true"><i style="height:4px"></i><i style="height:9px"></i><i style="height:6px"></i><i style="height:11px"></i><i style="height:7px"></i></div>
+                                    </div>
+                                </div>
+                                <button class="route-btn demo-route-btn is-default" data-index="0" data-label="跟随系统默认" type="button" aria-label="切换浏览器输出">
+                                    <span class="route-label">跟随系统默认</span><span class="chev">▾</span>
+                                </button>
+                            </div>
+                            <div class="route-row">
+                                <div class="app-cell">
+                                    <div class="app-tile" style="background:linear-gradient(135deg,#7c3aed,#a855f7)">G</div>
+                                    <div>
+                                        <strong>游戏客户端</strong>
+                                        <div class="mini-meter" aria-hidden="true"><i style="height:8px"></i><i style="height:6px"></i><i style="height:11px"></i><i style="height:5px"></i><i style="height:10px"></i></div>
+                                    </div>
+                                </div>
+                                <button class="route-btn demo-route-btn" data-index="2" data-label="头戴式耳机" type="button" aria-label="切换游戏客户端输出">
+                                    <span class="route-label">头戴式耳机</span><span class="chev">▾</span>
+                                </button>
+                            </div>
+                        </div>
+                        <div class="entry-chips"><span>音量 / 静音同步</span><span>实时电平</span><span>断开自动回退</span><span>「重开生效」诚实提示</span></div>
+                    </article>
+
+                    <!-- Global default output -->
+                    <article class="card span-5 spot">
+                        <div class="card-tag"><svg class="icon icon-sm"><use href="#i-volume"/></svg> 全局默认输出</div>
+                        <h3>三个默认角色，一次全部切齐</h3>
+                        <p class="card-desc">Windows 设置有时只改「默认输出」，通信软件仍留在旧设备。AudioRoute 一次设置并逐一回读校验。</p>
+                        <div class="device-options" role="group" aria-label="选择默认输出设备（示意）">
+                            <button type="button" class="choice-pill default-choice active" data-device="扬声器 (XIBERIA K03S)">XIBERIA K03S</button>
+                            <button type="button" class="choice-pill default-choice" data-device="扬声器 (JBL PS3300)">JBL PS3300</button>
+                            <button type="button" class="choice-pill default-choice" data-device="显示器音频 Q27G2SD">Q27G2SD</button>
+                        </div>
+                        <div class="role-list" aria-live="polite">
+                            <div class="role-item"><span>默认输出（媒体主设备）</span><strong class="default-role-value">扬声器 (XIBERIA K03S)</strong></div>
+                            <div class="role-item"><span>默认多媒体输出</span><strong class="default-role-value">扬声器 (XIBERIA K03S)</strong></div>
+                            <div class="role-item"><span>默认通信输出</span><strong class="default-role-value">扬声器 (XIBERIA K03S)</strong></div>
+                        </div>
+                        <div class="entry-chips"><span>主窗口设备条</span><span>快控小窗</span><span>设备管理页</span><span>托盘右键菜单</span></div>
+                    </article>
+
+                    <!-- Microphone -->
+                    <article class="card span-4 spot">
+                        <div class="card-tag"><svg class="icon icon-sm"><use href="#i-mic"/></svg> 默认麦克风切换</div>
+                        <h3>点一下，输入与通信输入一起换</h3>
+                        <p class="card-desc">等同于在 Windows 声音设置中更改默认麦克风，跟随系统默认输入的应用会自动跟随。</p>
+                        <div class="mic-status-box" aria-live="polite">
+                            <small>当前默认输入 · 默认通信输入</small>
+                            <strong class="mic-current">XIBERIA K03S</strong>
+                        </div>
+                        <div class="mic-list">
+                            <button type="button" class="mic-btn demo-mic-btn active" data-mic="XIBERIA K03S"><span>XIBERIA K03S</span><span class="dot"></span></button>
+                            <button type="button" class="mic-btn demo-mic-btn" data-mic="机身麦克风"><span>机身麦克风</span><span class="dot"></span></button>
+                            <button type="button" class="mic-btn demo-mic-btn" data-mic="蓝牙耳麦麦克风"><span>蓝牙耳麦麦克风</span><span class="dot"></span></button>
+                        </div>
+                        <p class="card-note">仅影响跟随系统默认输入的应用；应用内锁定的麦克风需在该应用内修改。</p>
+                    </article>
+
+                    <!-- Volume -->
+                    <article class="card span-4 spot">
+                        <div class="card-tag"><svg class="icon icon-sm"><use href="#i-sliders"/></svg> 端点音量与静音</div>
+                        <h3>输出音量与麦音，抬手即调</h3>
+                        <p class="card-desc">直接控制当前默认输出主音量和默认麦克风输入音量，通过公开的端点音量接口读写，与系统合成器同步。</p>
+                        <div class="vol-card">
+                            <div class="vol-top"><span><svg class="icon icon-sm"><use href="#i-volume"/></svg>总体输出音量</span><strong class="vol-value" data-for="outVol">46%</strong></div>
+                            <div class="vol-controls">
+                                <button type="button" class="mute-btn demo-mute-btn" aria-label="切换输出静音" title="静音 / 取消静音"><svg class="icon icon-sm"><use href="#i-volume"/></svg></button>
+                                <input id="outVol" class="demo-range" type="range" min="0" max="100" value="46" aria-label="总体输出音量示意">
+                            </div>
+                        </div>
+                        <div class="vol-card">
+                            <div class="vol-top"><span><svg class="icon icon-sm"><use href="#i-mic"/></svg>默认麦克风输入</span><strong class="vol-value" data-for="inVol">80%</strong></div>
+                            <div class="vol-controls">
+                                <button type="button" class="mute-btn demo-mute-btn" aria-label="切换麦克风静音" title="静音 / 取消静音"><svg class="icon icon-sm"><use href="#i-mic"/></svg></button>
+                                <input id="inVol" class="demo-range" type="range" min="0" max="100" value="80" aria-label="麦克风输入音量示意">
+                            </div>
+                        </div>
+                        <p class="card-note">外部用键盘音量键或系统设置改动后，界面自动同步。</p>
+                    </article>
+
+                    <!-- Follow default -->
+                    <article class="card span-4 card-follow spot">
+                        <div class="card-tag"><svg class="icon icon-sm"><use href="#i-refresh"/></svg> 每应用「系统默认」</div>
+                        <h3>既给自由，也留退路</h3>
+                        <p class="card-desc">专属定向用久了想反悔？一键切回「系统默认」，清除固定策略，重新跟随 Windows 当前默认输出。</p>
+                        <div class="follow-box">
+                            <div class="follow-row">
+                                <span class="follow-name">浏览器</span>
+                                <span class="follow-badge" id="followBadge">系统默认</span>
+                            </div>
+                            <button type="button" class="switch-big" id="followBtn">
+                                <span id="followBtnText">✓ 跟随系统默认输出</span>
+                                <span id="followTarget">切换示意</span>
+                            </button>
+                        </div>
+                        <div class="entry-chips"><span>播放矩阵固定「系统默认」列</span><span>小窗选择器置顶项</span></div>
+                    </article>
+
+                    <!-- Update banner -->
+                    <article class="card span-12 update-card">
+                        <div>
+                            <div class="card-tag"><svg class="icon icon-sm"><use href="#i-download"/></svg> v0.4.1 新功能</div>
+                            <h3>检查更新，干净透明</h3>
+                            <p class="card-desc" style="margin-bottom:10px">在「设置 → 检查更新」手动查询 Gitee Releases，按你的版本类型匹配更新包：安装版下载 MSI 并启动安装向导；便携版下载 ZIP 并打开所在目录。</p>
+                            <p class="card-note">不做后台自动检查、不自动安装、不上传任何数据；更新时才联网。进度可查看，下载可随时取消。</p>
+                        </div>
+                        <div class="update-steps" aria-label="手动检查更新流程">
+                            <div class="u-step"><div class="u-step-num">01</div><strong>手动检查</strong><span>读取 Gitee Releases</span></div>
+                            <div class="u-step"><div class="u-step-num">02</div><strong>查看说明</strong><span>对比版本与发布说明</span></div>
+                            <div class="u-step"><div class="u-step-num">03</div><strong>按需下载</strong><span>MSI 或便携 ZIP</span></div>
+                            <div class="u-step"><div class="u-step-num">04</div><strong>确认更新</strong><span>安装向导或覆盖解压</span></div>
+                        </div>
+                    </article>
+                </div>
+            </div>
+        </section>
+
+        <!-- Gallery -->
+        <section class="section" id="showcase">
+            <div class="container">
+                <div class="section-head center">
+                    <div class="eyebrow">Interface Gallery</div>
+                    <h2>深色 Fluent 质感，原生般顺手</h2>
+                    <p>真实界面截图，不做概念图。无边框圆角主窗口、紧凑的小窗与克制的高亮配色。</p>
+                </div>
+
+                <div class="tabs" role="tablist" aria-label="界面截图切换">
+                    <button class="tab-btn active" type="button" role="tab" aria-selected="true" data-tab="playback">播放路由</button>
+                    <button class="tab-btn" type="button" role="tab" aria-selected="false" data-tab="mic">麦克风</button>
+                    <button class="tab-btn" type="button" role="tab" aria-selected="false" data-tab="devices">设备管理</button>
+                    <button class="tab-btn" type="button" role="tab" aria-selected="false" data-tab="diagnostics">诊断与还原</button>
+                    <button class="tab-btn" type="button" role="tab" aria-selected="false" data-tab="settings">设置与更新</button>
+                    <button class="tab-btn" type="button" role="tab" aria-selected="false" data-tab="flyout">快控小窗</button>
+                </div>
+
+                <div class="gallery-shell">
+                    <div class="gallery-body">
+                        <div class="gallery-stage">
+                            <a class="shot-frame" id="shotFrameLink" href="screenshots/main-playback.png" target="_blank" rel="noopener noreferrer" style="display:block" title="点击在新标签页查看原尺寸截图">
+                                <img id="galleryImg" src="screenshots/main-playback.png" alt="AudioRoute 播放路由界面">
+                            </a>
+                        </div>
+                        <div class="gallery-info" aria-live="polite">
+                            <div class="gallery-count" id="galleryCount">01 / 06</div>
+                            <h3 id="galleryTitle">播放路由矩阵</h3>
+                            <p id="galleryDesc">一眼看清每个应用当前从哪台设备发声。矩阵里点选目标输出即可定向，「系统默认」列随时把应用切回跟随 Windows。</p>
+                            <ul class="point-list" id="galleryPoints"></ul>
+                            <div class="shot-caption-note" id="galleryNote">实际运行截图 · 深色 Fluent 主题 · 尺寸随窗口自适应</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- How it works -->
+        <section class="section" id="how">
+            <div class="container">
+                <div class="section-head">
+                    <div class="eyebrow">How It Works</div>
+                    <h2>不装驱动，也能把声音安排明白</h2>
+                    <p>利用 Windows 自身的 Core Audio、端点音量接口与系统内按应用策略能力。音频流仍由 Windows 原生直连硬件，不经过软件中转。</p>
+                </div>
+                <div class="how-grid">
+                    <div class="arch-panel">
+                        <h3>单进程直通 · 零音频链路中转</h3>
+                        <div class="arch-stack">
+                            <div class="arch-node primary">AudioRoute.exe（普通用户权限 · 单实例）<small>WPF 主窗口 · 托盘快控小窗 · 托盘菜单</small></div>
+                            <div class="arch-link"></div>
+                            <div class="arch-fan">
+                                <div class="arch-node">AudioPolicyConfig<small>按应用输出策略</small></div>
+                                <div class="arch-node">IPolicyConfig / Core Audio<small>默认输出与默认麦克风</small></div>
+                                <div class="arch-node">IAudioEndpointVolume<small>端点音量与静音</small></div>
+                            </div>
+                            <div class="arch-link"></div>
+                            <div class="arch-node">Windows 11 原生音频子系统<small>持久化系统设置，程序退出后继续生效</small></div>
+                            <div class="arch-link"></div>
+                            <div class="arch-fan">
+                                <div class="arch-node">音箱 / 声卡<small>播放端点</small></div>
+                                <div class="arch-node">耳机 / 显示器音频<small>播放端点</small></div>
+                                <div class="arch-node">麦克风<small>采集端点</small></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="principle-list">
+                        <div class="principle">
+                            <div class="principle-icon"><svg class="icon"><use href="#i-shield"/></svg></div>
+                            <div><h4>不改音频流，不碰驱动</h4><p>不安装虚拟声卡、不写内核驱动、不向其他进程注入 DLL，也没有多进程回环中转带来的额外延迟。</p></div>
+                        </div>
+                        <div class="principle">
+                            <div class="principle-icon"><svg class="icon"><use href="#i-activity"/></svg></div>
+                            <div><h4>回读校验，异常可降级</h4><p>默认设备与端点切换都会回读确认。若系统更新导致内部接口变化，界面会明确提示并给出「打开系统设置 / 音量合成器」手动入口。</p></div>
+                        </div>
+                        <div class="principle">
+                            <div class="principle-icon"><svg class="icon"><use href="#i-lock"/></svg></div>
+                            <div><h4>本地优先，隐私清晰</h4><p>不录音、不上传音频、无遥测。日志与诊断包对用户目录脱敏；只有手动点击检查更新或下载时才访问 Gitee。</p></div>
+                        </div>
+                        <div class="principle">
+                            <div class="principle-icon"><svg class="icon"><use href="#i-refresh"/></svg></div>
+                            <div><h4>退出保持，随时可还原</h4><p>路由和默认设备与 Windows 原生设置语义一致，退出后继续生效；需要清理时在「诊断」页可重新应用或「还原所有系统修改」。</p></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Download -->
+        <section class="section" id="download">
+            <div class="container">
+                <div class="download-band">
+                    <div class="download-head">
+                        <div class="release-pill"><span class="dot"></span> 当前正式版本 v0.4.1 · 2026-12-27</div>
+                        <h2>选择适合你的方式，<span class="grad-text nowrap">立即开始。</span></h2>
+                        <p>两个版本功能完全相同，共用 <code style="font-family:var(--mono);font-size:13px">%LOCALAPPDATA%\AudioRoute</code> 配置，按习惯选择即可。</p>
+                    </div>
+
+                    <div class="edition-grid">
+                        <article class="edition-card recommended">
+                            <div class="edition-top"><h3>安装版</h3><span class="rec-pill">推荐</span></div>
+                            <div class="file-name">AudioRoute-0.4.1-x64.msi</div>
+                            <div class="file-meta">Windows Installer · per-machine · 约 47.9 MB</div>
+                            <ul class="check-list">
+                                <li><svg class="icon"><use href="#i-check"/></svg>中文标准安装向导（可修改安装目录）</li>
+                                <li><svg class="icon"><use href="#i-check"/></svg><span>默认安装到 <code style="font-family:var(--mono)">C:\Program Files\AudioRoute</code></span></li>
+                                <li><svg class="icon"><use href="#i-check"/></svg>开始菜单彩色图标与「已安装的应用」入口</li>
+                                <li><svg class="icon"><use href="#i-check"/></svg>支持新版本自动替换升级，设置与规则保留</li>
+                                <li><svg class="icon"><use href="#i-check"/></svg>内置「检查更新」可直接下载新版本并安装</li>
+                            </ul>
+                            <div class="edition-actions">
+                                <a class="btn btn-primary" href="https://gitee.com/liuxcfreddy/audio-route/releases/download/v0.4.1/AudioRoute-0.4.1-x64.msi" target="_blank" rel="noopener noreferrer">
+                                    <svg class="icon"><use href="#i-download"/></svg>下载 MSI 安装包
+                                </a>
+                                <a class="btn btn-secondary btn-sm" style="padding:13px 16px" href="https://gitee.com/liuxcfreddy/audio-route/releases/tag/v0.4.1" target="_blank" rel="noopener noreferrer">
+                                    <svg class="icon icon-sm"><use href="#i-external"/></svg>发行说明
+                                </a>
+                            </div>
+                            <p class="edition-note">安装与升级需要管理员权限（UAC）。程序本体始终以普通用户权限运行。</p>
+                        </article>
+
+                        <article class="edition-card">
+                            <div class="edition-top"><h3>便携版</h3><span class="brand-badge" style="font-size:11px">免安装</span></div>
+                            <div class="file-name">AudioRoute-0.4.1-win-x64-portable.zip</div>
+                            <div class="file-meta">自包含绿色版 · ZIP 压缩包 · 约 57.8 MB</div>
+                            <ul class="check-list">
+                                <li><svg class="icon"><use href="#i-check"/></svg><span>解压到任意目录，双击 <code style="font-family:var(--mono)">AudioRoute.exe</code> 即用</span></li>
+                                <li><svg class="icon"><use href="#i-check"/></svg>无需管理员权限，不写开始菜单和卸载列表</li>
+                                <li><svg class="icon"><use href="#i-check"/></svg>内置 .NET 10 运行时，不依赖目标机器环境</li>
+                                <li><svg class="icon"><use href="#i-check"/></svg>开机自启按需开启，移动目录后重新开关一次</li>
+                                <li><svg class="icon"><use href="#i-check"/></svg>检查更新可下载新版 ZIP，退出后解压覆盖</li>
+                            </ul>
+                            <div class="edition-actions">
+                                <a class="btn btn-primary" href="https://gitee.com/liuxcfreddy/audio-route/releases/download/v0.4.1/AudioRoute-0.4.1-win-x64-portable.zip" target="_blank" rel="noopener noreferrer">
+                                    <svg class="icon"><use href="#i-download"/></svg>下载便携 ZIP
+                                </a>
+                                <a class="btn btn-secondary btn-sm" style="padding:13px 16px" href="https://gitee.com/liuxcfreddy/audio-route/releases" target="_blank" rel="noopener noreferrer">
+                                    <svg class="icon icon-sm"><use href="#i-external"/></svg>全部版本
+                                </a>
+                            </div>
+                            <p class="edition-note">便携版同样以普通用户权限运行；不要与安装版同时运行两份。</p>
+                        </article>
+                    </div>
+
+                    <div class="steps-strip">
+                        <div class="step-note">
+                            <strong>系统要求</strong>
+                            <p>Windows 11 24H2（build 26100）及以上，x64。不需要单独安装 .NET、驱动、WDK 或虚拟声卡。</p>
+                        </div>
+                        <div class="step-note">
+                            <strong>未签名提示说明</strong>
+                            <p>安装包暂未使用代码签名证书，Windows 可能提示「未知发布者」或 SmartScreen。请先核对下方 SHA-256 再运行。</p>
+                        </div>
+                        <div class="step-note">
+                            <strong>从 0.4.0 升级</strong>
+                            <p>0.4.0 尚无内置检查更新，请手动下载 v0.4.1 MSI 直接覆盖安装；从 v0.4.1 之后的版本都可在设置页检查更新。</p>
+                        </div>
+                    </div>
+
+                    <details class="verify-details">
+                        <summary>查看 SHA-256 校验值与校验命令</summary>
+                        <div class="verify-body">
+                            <div class="hash-row">
+                                <code><small>AudioRoute-0.4.1-x64.msi</small>b7e2adfc256a492a908e834e072d629321942daba86c9443d89f9f24e7a8b3e8</code>
+                                <button type="button" class="copy-btn" data-copy="b7e2adfc256a492a908e834e072d629321942daba86c9443d89f9f24e7a8b3e8">复制哈希</button>
+                            </div>
+                            <div class="hash-row">
+                                <code><small>AudioRoute-0.4.1-win-x64-portable.zip</small>a1227f38a57c4d3cc585eb42f62dfcc226d98f31f5ebe1781aef7a6759435095</code>
+                                <button type="button" class="copy-btn" data-copy="a1227f38a57c4d3cc585eb42f62dfcc226d98f31f5ebe1781aef7a6759435095">复制哈希</button>
+                            </div>
+                            <div style="display:flex;justify-content:space-between;align-items:center;margin-top:12px;gap:10px">
+                                <span style="font-size:12px;color:var(--text-3)">下载后在文件所在目录的 PowerShell 中运行：</span>
+                                <button type="button" class="copy-btn" data-copy-target="psCmd">复制命令</button>
+                            </div>
+                            <div class="powershell-cmd" id="psCmd">Get-FileHash .\AudioRoute-0.4.1-x64.msi -Algorithm SHA256; Get-FileHash .\AudioRoute-0.4.1-win-x64-portable.zip -Algorithm SHA256</div>
+                            <div style="margin-top:12px;font-size:12px;color:var(--text-3)">也可以下载发行页中的 <a href="https://gitee.com/liuxcfreddy/audio-route/releases/download/v0.4.1/SHA256SUMS.txt" target="_blank" rel="noopener noreferrer" style="color:var(--accent)">SHA256SUMS.txt</a> 对照。</div>
+                        </div>
+                    </details>
+                </div>
+            </div>
+        </section>
+
+        <!-- FAQ -->
+        <section class="section" id="faq">
+            <div class="container">
+                <div class="faq-grid">
+                    <div class="faq-side">
+                        <div class="eyebrow">FAQ</div>
+                        <h2>常见问题，<br>一次说清楚。</h2>
+                        <p>关于使用边界、权限、系统改动和隐私的常见疑问。找不到答案时，欢迎到 Gitee Issues 反馈。</p>
+                        <a class="support-card" href="https://gitee.com/liuxcfreddy/audio-route/issues" target="_blank" rel="noopener noreferrer">
+                            <div><strong>到 Gitee Issues 提问</strong><span>反馈问题、提交建议或参与讨论</span></div>
+                            <svg class="icon" style="color:var(--accent)"><use href="#i-external"/></svg>
+                        </a>
+                    </div>
+                    <div class="faq-list">
+                        <details class="faq-item" open>
+                            <summary>退出 AudioRoute 后，设置好的路由会失效吗？</summary>
+                            <p>不会。按应用输出、默认输出和默认麦克风都是 Windows 自身的持久化设置，退出后继续生效，下次启动会自动对账接管。需要清理时，可在应用行选择「系统默认」，或在「诊断 → 还原所有系统修改」清除按应用覆盖（该操作不会改动默认输出、默认麦克风和系统音量）。</p>
+                        </details>
+                        <details class="faq-item">
+                            <summary>为什么给某些应用指定输出后，声音没有立刻迁过去？</summary>
+                            <p>这取决于应用自身的音频流实现：浏览器等应用通常会立即迁移，部分独立音频客户端不会迁移已经打开的流。AudioRoute 会检测到并如实显示「重开生效」，在该应用重新打开声音或重启后自动应用新输出。</p>
+                        </details>
+                        <details class="faq-item">
+                            <summary>可以给每个应用分别指定不同的麦克风吗？</summary>
+                            <p>当前只支持全局切换系统默认麦克风（同时设置默认输入和默认通信输入），不为每个应用分配独立麦克风。按应用麦克风分配通常需要虚拟声卡或注入式方案，超出本项目轻量无驱动的定位。</p>
+                        </details>
+                        <details class="faq-item">
+                            <summary>软件会不会在后台偷偷联网或自动更新？</summary>
+                            <p>不会。程序不联网上传任何数据、没有遥测，也没有后台自动检查或自动安装。只有你手动在设置页点击「检查更新」或下载更新包时，才会访问 Gitee API 与发布资产下载地址，且客户端不含任何 Token。</p>
+                        </details>
+                        <details class="faq-item">
+                            <summary>切换默认设备、音量或麦克风需要管理员权限吗？</summary>
+                            <p>不需要。AudioRoute 本体始终以普通用户权限运行，开机自启使用当前用户的 Run 注册表项。只有运行安装版 MSI 进行安装、升级或卸载时才需要 UAC 提权。</p>
+                        </details>
+                        <details class="faq-item">
+                            <summary>两个版本可以同时运行吗？配置在哪里？</summary>
+                            <p>不建议同时运行。两个版本使用单实例机制，并共用同一套 <code style="font-family:var(--mono)">%LOCALAPPDATA%\AudioRoute</code> 配置、规则和日志目录（卸载程序也不会删除该目录）。如果从便携版切换到安装版并开着机自启，请在设置页重新开关一次开机自启，使自启路径指向新的程序位置。</p>
+                        </details>
+                    </div>
+                </div>
+
+                <div class="final-cta">
+                    <h2>让声音回到你的掌控。</h2>
+                    <p>免费、开源、无遥测。现在就把 Windows 音频控制收进一个托盘图标。</p>
+                    <div class="hero-ctas" style="justify-content:center;margin-bottom:0">
+                        <a class="btn btn-primary" href="https://gitee.com/liuxcfreddy/audio-route/releases/tag/v0.4.1" target="_blank" rel="noopener noreferrer">
+                            <svg class="icon"><use href="#i-download"/></svg>前往 Gitee Releases 下载
+                        </a>
+                        <a class="btn btn-secondary" href="https://gitee.com/liuxcfreddy/audio-route" target="_blank" rel="noopener noreferrer">
+                            <svg class="icon"><use href="#i-code"/></svg>查看源代码
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <footer>
+        <div class="container footer-inner">
+            <div class="footer-brand">
+                <a href="#top" class="brand">
+                    <svg class="brand-logo" viewBox="0 0 64 64" aria-hidden="true">
+                        <rect x="4" y="4" width="56" height="56" rx="15" fill="url(#brandGrad)"/>
+                        <rect x="16" y="25" width="5" height="15" rx="2.5" fill="#fff"/>
+                        <rect x="25" y="15" width="5" height="34" rx="2.5" fill="#fff"/>
+                        <rect x="34" y="21" width="5" height="22" rx="2.5" fill="#fff"/>
+                        <rect x="43" y="17" width="5" height="30" rx="2.5" fill="#fff"/>
+                    </svg>
+                    <span>AudioRoute</span>
+                </a>
+                <p>Windows 11 音频路由与默认设备控制台 · v0.4.1 · MIT License</p>
+            </div>
+            <div class="footer-links">
+                <a href="https://gitee.com/liuxcfreddy/audio-route" target="_blank" rel="noopener noreferrer">Gitee 仓库</a>
+                <a href="https://gitee.com/liuxcfreddy/audio-route/releases/tag/v0.4.1" target="_blank" rel="noopener noreferrer">下载 v0.4.1</a>
+                <a href="https://gitee.com/liuxcfreddy/audio-route/blob/master/docs/product.md" target="_blank" rel="noopener noreferrer">产品文档</a>
+                <a href="https://gitee.com/liuxcfreddy/audio-route/blob/master/docs/architecture.md" target="_blank" rel="noopener noreferrer">技术架构</a>
+                <a href="https://gitee.com/liuxcfreddy/audio-route/blob/master/LICENSE" target="_blank" rel="noopener noreferrer">MIT 许可证</a>
+            </div>
+        </div>
+    </footer>
+
+    <a href="#top" class="back-top" id="backTop" aria-label="回到顶部">
+        <svg class="icon" style="transform:rotate(-90deg)"><use href="#i-arrow"/></svg>
+    </a>
+
+    <script>
+        (function () {
+            'use strict';
+
+            // Sticky nav + back-to-top + active section highlight
+            var navbar = document.getElementById('navbar');
+            var backTop = document.getElementById('backTop');
+            var menuBtn = document.getElementById('menuBtn');
+            var navLinks = document.getElementById('navLinks');
+            var navAnchors = Array.prototype.slice.call(document.querySelectorAll('.nav-links a.nav-link'));
+
+            function onScroll() {
+                var y = window.scrollY || window.pageYOffset;
+                navbar.classList.toggle('scrolled', y > 24);
+                backTop.classList.toggle('visible', y > 700);
+            }
+            window.addEventListener('scroll', onScroll, { passive: true });
+            onScroll();
+
+            menuBtn.addEventListener('click', function () {
+                var open = navLinks.classList.toggle('open');
+                menuBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+            });
+            navAnchors.forEach(function (a) {
+                a.addEventListener('click', function () {
+                    navLinks.classList.remove('open');
+                    menuBtn.setAttribute('aria-expanded', 'false');
+                });
+            });
+            document.addEventListener('keydown', function (e) {
+                if (e.key === 'Escape' && navLinks.classList.contains('open')) {
+                    navLinks.classList.remove('open');
+                    menuBtn.setAttribute('aria-expanded', 'false');
+                    menuBtn.focus();
+                }
+            });
+
+            if ('IntersectionObserver' in window) {
+                var sections = navAnchors.map(function (a) { return document.querySelector(a.getAttribute('href')); }).filter(Boolean);
+                var spy = new IntersectionObserver(function (entries) {
+                    entries.forEach(function (entry) {
+                        if (entry.isIntersecting) {
+                            var id = '#' + entry.target.id;
+                            navAnchors.forEach(function (a) { a.classList.toggle('active', a.getAttribute('href') === id); });
+                        }
+                    });
+                }, { rootMargin: '-30% 0px -55% 0px', threshold: 0 });
+                sections.forEach(function (s) { spy.observe(s); });
+            }
+
+            // Card cursor spotlight
+            document.querySelectorAll('.spot').forEach(function (card) {
+                card.addEventListener('pointermove', function (e) {
+                    var r = card.getBoundingClientRect();
+                    card.style.setProperty('--mx', ((e.clientX - r.left) / r.width * 100).toFixed(1) + '%');
+                    card.style.setProperty('--my', ((e.clientY - r.top) / r.height * 100).toFixed(1) + '%');
+                });
+            });
+
+            // Demo: per-app routing
+            var demoOutputs = [
+                { name: '跟随系统默认', label: '跟随系统默认', cls: 'is-default' },
+                { name: 'JBL PS3300 音箱', label: 'JBL PS3300 音箱', cls: '' },
+                { name: '头戴式耳机', label: '头戴式耳机', cls: '' },
+                { name: '显示器音频 Q27G2SD', label: '显示器音频 Q27G2SD', cls: '' }
+            ];
+            document.querySelectorAll('.demo-route-btn').forEach(function (btn) {
+                btn.addEventListener('click', function () {
+                    var idx = (parseInt(btn.getAttribute('data-index'), 10) + 1) % demoOutputs.length;
+                    btn.setAttribute('data-index', String(idx));
+                    var o = demoOutputs[idx];
+                    btn.querySelector('.route-label').textContent = o.name;
+                    btn.classList.toggle('is-default', idx === 0);
+                });
+            });
+
+            // Demo: global default output roles
+            document.querySelectorAll('.default-choice').forEach(function (btn) {
+                btn.addEventListener('click', function () {
+                    document.querySelectorAll('.default-choice').forEach(function (b) { b.classList.remove('active'); });
+                    btn.classList.add('active');
+                    var device = btn.getAttribute('data-device');
+                    document.querySelectorAll('.default-role-value').forEach(function (el) { el.textContent = device; });
+                });
+            });
+
+            // Demo: microphone switch
+            document.querySelectorAll('.demo-mic-btn').forEach(function (btn) {
+                btn.addEventListener('click', function () {
+                    document.querySelectorAll('.demo-mic-btn').forEach(function (b) { b.classList.remove('active'); });
+                    btn.classList.add('active');
+                    document.querySelector('.mic-current').textContent = btn.getAttribute('data-mic');
+                });
+            });
+
+            // Demo: volume sliders and mute buttons
+            document.querySelectorAll('.demo-range').forEach(function (range) {
+                function paint() {
+                    range.style.setProperty('--pct', range.value + '%');
+                    var label = document.querySelector('.vol-value[data-for="' + range.id + '"]');
+                    if (label) label.textContent = range.value + '%';
+                }
+                range.addEventListener('input', paint);
+                paint();
+            });
+            document.querySelectorAll('.demo-mute-btn').forEach(function (btn) {
+                btn.addEventListener('click', function () {
+                    var wrap = btn.closest('.vol-card');
+                    var range = wrap.querySelector('.demo-range');
+                    var label = wrap.querySelector('.vol-value');
+                    var muted = btn.classList.toggle('muted');
+                    range.disabled = muted;
+                    btn.title = muted ? '取消静音' : '静音';
+                    btn.setAttribute('aria-label', muted ? '取消静音' : '静音');
+                    if (!btn.dataset.prevValue) btn.dataset.prevValue = range.value;
+                    if (muted) {
+                        range.value = '0';
+                    } else {
+                        range.value = btn.dataset.prevValue || '50';
+                    }
+                    label.textContent = muted ? '已静音' : (range.value + '%');
+                    range.style.setProperty('--pct', range.value + '%');
+                });
+            });
+
+            // Demo: per-app follow default toggle
+            var followFixed = false;
+            var followBtn = document.getElementById('followBtn');
+            followBtn.addEventListener('click', function () {
+                followFixed = !followFixed;
+                followBtn.classList.toggle('fixed', followFixed);
+                document.getElementById('followBadge').classList.toggle('fixed', followFixed);
+                document.getElementById('followBadge').textContent = followFixed ? '固定输出' : '系统默认';
+                document.getElementById('followBtnText').textContent = followFixed ? '已定向到 Q27G2SD' : '✓ 跟随系统默认输出';
+                document.getElementById('followTarget').textContent = followFixed ? '点此恢复默认' : '点此固定示意';
+            });
+
+            // Gallery tabs
+            var gallery = {
+                playback: {
+                    src: 'screenshots/main-playback.png',
+                    alt: 'AudioRoute 播放路由主界面',
+                    title: '播放路由矩阵',
+                    desc: '一眼看清每个应用当前从哪台设备发声。矩阵里点选目标输出即可定向，「系统默认」列随时把应用切回跟随 Windows。',
+                    points: ['按应用设置主输出，音量、静音、实时电平同步', '矩阵列清晰区分「系统默认」与固定输出设备', '目标设备断开自动回退，恢复后自动重应用'],
+                    note: '实际运行截图 · 深色 Fluent 主题 · 尺寸随窗口自适应',
+                    flyout: false
+                },
+                mic: {
+                    src: 'screenshots/main-microphone.png',
+                    alt: 'AudioRoute 麦克风切换与输入音量界面',
+                    title: '麦克风切换与输入音量',
+                    desc: '同时显示 Windows 默认输入与默认通信输入，两枚角色一目了然。点击任一可用麦克风即可双角色同步切换。',
+                    points: ['默认输入与默认通信输入不一致时如实分别展示', '内置默认麦克风输入音量滑杆与静音控制', '跟随系统默认输入的应用自动跟随'],
+                    note: '实际运行截图 · 只修改系统默认输入设备，不处理麦克风音频流',
+                    flyout: false
+                },
+                devices: {
+                    src: 'screenshots/main-devices.png',
+                    alt: 'AudioRoute 设备管理界面',
+                    title: '设备管理：只整理显示，不动系统',
+                    desc: '播放与采集设备分组列出在线、已拔出、已禁用和蓝牙状态。隐藏只在 AudioRoute 内生效，不会禁用或修改 Windows 设备本身。',
+                    points: ['在线播放设备可直接「设为默认」', '隐藏的设备不再占用矩阵与小窗空间', '当前默认设备始终保留在切换入口中'],
+                    note: '实际运行截图 · 蓝牙与 USB 端点状态随系统实时刷新',
+                    flyout: false
+                },
+                diagnostics: {
+                    src: 'screenshots/main-diagnostics.png',
+                    alt: 'AudioRoute 诊断与还原界面',
+                    title: '诊断与还原：出问题时有据可查',
+                    desc: '实时探测关键系统接口状态，保留最近 50 条事件。需要排查时可导出脱敏诊断包；需要回退时可一键还原按应用策略。',
+                    points: ['接口能力、默认输出三角色一致性一眼可查', '导出脱敏诊断包 ZIP（无音频、路径脱敏）', '「还原所有系统修改」只清按应用覆盖，不动默认设备'],
+                    note: '实际运行截图 · 诊断包不上传，完全保存在本机',
+                    flyout: false
+                },
+                settings: {
+                    src: 'screenshots/main-settings.png',
+                    alt: 'AudioRoute 设置页与检查更新卡片',
+                    title: '设置与手动检查更新',
+                    desc: '自启开关、断连回退、日志级别集中管理；底部「检查更新」手动查询 Gitee Releases，按版本类型下载更新包。',
+                    points: ['更新卡片显示当前版本、最新版本与发行说明', '支持下载进度展示与随时取消，临时文件自动清理', '关于区明示 MIT 开源、无遥测、不自动更新'],
+                    note: 'v0.4.1 实际运行截图 · 仅手动点击时才访问网络',
+                    flyout: false
+                },
+                flyout: {
+                    src: 'screenshots/flyout-playback-clean.png',
+                    alt: 'AudioRoute 托盘右下角快控小窗',
+                    title: '右下角快控小窗：两步之内完成切换',
+                    desc: '左键托盘图标即呼出紧凑面板。默认输出卡片、应用播放列表、设备选择覆盖层与麦克风页签都在这一张小窗里。',
+                    points: ['播放 / 麦克风双页签，自动记住上次选择', '默认输出切换卡片 + 总体音量滑杆 + 应用行控制', '失焦自动收回，Esc 逐层关闭，不打断桌面工作流'],
+                    note: '实际运行截图 · 窗口宽 428 DIP · 高随内容自适应',
+                    flyout: true
+                }
+            };
+
+            var tabBtns = Array.prototype.slice.call(document.querySelectorAll('.tab-btn'));
+            var galleryImg = document.getElementById('galleryImg');
+            var shotFrame = document.getElementById('shotFrameLink');
+            var pointList = document.getElementById('galleryPoints');
+
+            function setTab(key) {
+                var data = gallery[key];
+                if (!data) return;
+                tabBtns.forEach(function (btn) {
+                    var active = btn.getAttribute('data-tab') === key;
+                    btn.classList.toggle('active', active);
+                    btn.setAttribute('aria-selected', active ? 'true' : 'false');
+                });
+                galleryImg.src = data.src;
+                galleryImg.alt = data.alt;
+                shotFrame.href = data.src;
+                shotFrame.classList.toggle('flyout', data.flyout);
+                document.getElementById('galleryCount').textContent = String(tabBtns.findIndex(function (b) { return b.getAttribute('data-tab') === key; }) + 1).padStart(2, '0') + ' / 06';
+                document.getElementById('galleryTitle').textContent = data.title;
+                document.getElementById('galleryDesc').textContent = data.desc;
+                document.getElementById('galleryNote').textContent = data.note;
+                pointList.innerHTML = '';
+                data.points.forEach(function (p) {
+                    var li = document.createElement('li');
+                    li.innerHTML = '<svg class="icon"><use href="#i-check"/></svg><span></span>';
+                    li.querySelector('span').textContent = p;
+                    pointList.appendChild(li);
+                });
+            }
+
+            tabBtns.forEach(function (btn, i) {
+                btn.addEventListener('click', function () { setTab(btn.getAttribute('data-tab')); });
+                btn.addEventListener('keydown', function (e) {
+                    var next = null;
+                    if (e.key === 'ArrowRight') next = tabBtns[(i + 1) % tabBtns.length];
+                    if (e.key === 'ArrowLeft') next = tabBtns[(i - 1 + tabBtns.length) % tabBtns.length];
+                    if (next) { e.preventDefault(); next.focus(); setTab(next.getAttribute('data-tab')); }
+                });
+            });
+            setTab('playback');
+
+            // Copy buttons with graceful fallback
+            document.querySelectorAll('.copy-btn').forEach(function (btn) {
+                btn.addEventListener('click', function () {
+                    var text = btn.getAttribute('data-copy');
+                    var targetId = btn.getAttribute('data-copy-target');
+                    if (targetId) text = document.getElementById(targetId).textContent;
+                    var done = function () {
+                        var old = btn.textContent;
+                        btn.textContent = '已复制 ✓';
+                        setTimeout(function () { btn.textContent = old; }, 1600);
+                    };
+                    if (navigator.clipboard && navigator.clipboard.writeText) {
+                        navigator.clipboard.writeText(text).then(done).catch(function () {
+                            btn.textContent = '请手动复制';
+                        });
+                    } else {
+                        btn.textContent = '请手动复制';
+                    }
+                });
+            });
+        })();
+    </script>
+</body>
+</html>
