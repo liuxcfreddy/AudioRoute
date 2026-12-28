@@ -12,7 +12,7 @@
 | 层级 | 内容 | 运行方式 |
 | --- | --- | --- |
 | 构建 | `dotnet build AudioRoute.sln -c Debug`：0 警告 / 0 错误 | `tools\scripts\build.ps1` |
-| 单元测试（76 个，全部通过） | 快控状态机（10）；配置原子写/备份恢复/损坏回退/归一化（13）；端点 ID 打包、短设备名、路径规范化、应用身份、默认输出切换排序 `PlaybackOutputList.ForSwitcher`（13）；诊断包脱敏与无音频校验（1）；检查更新（版本解析、Release JSON、双源测速阈值与回退选择、结果评估，39） | `tools\scripts\test.ps1` |
+| 单元测试（77 个，全部通过） | 快控状态机（10）；配置原子写/备份恢复/损坏回退/归一化（13）；端点 ID 打包、短设备名、路径规范化、应用身份、默认输出切换排序 `PlaybackOutputList.ForSwitcher`、文件大小格式化（14）；诊断包脱敏与无音频校验（1）；检查更新（版本解析、Release JSON、双源测速阈值与回退选择、结果评估，39） | `tools\scripts\test.ps1` |
 | 系统接口探针 | `PolicyProbe`：`list`、`app-output`、`default-output`、`default-mic`、`endpoint-volume`、`snapshot`、`capture`、`session-volume` | `dotnet tools\PolicyProbe\bin\Debug\net10.0-windows\PolicyProbe.dll <command>` |
 | 回环测试音 | `LoopbackTone` 向指定/默认端点播放正弦测试音（可调频率、音量、时长），配合 `PolicyProbe capture` 验证声音实际到达哪个端点 | `tools\LoopbackTone\bin\Debug\net10.0-windows\LoopbackTone.exe` |
 | 界面验证 | UI Automation（`InvokePattern` / `RangeValuePattern` 等）+ Win32 `PrintWindow` 截图 + 应用日志 | 隔离数据目录下对发布版实测 |
@@ -95,7 +95,7 @@
 | 设置：自动回退开关、日志级别 | 通过 | 自动回退切换写入 `ui.json`；日志级别按钮（调试/信息）切换写入 `ui.json` 并立即影响日志输出。 |
 | 主窗口侧栏与版本号 | 通过 | 侧栏显示「系统默认输出 / 系统默认麦克风」摘要与动态版本号（v0.4.1 起读取 `AppVersion`，显示 `v0.4.1 · MIT`）；设置页与诊断包版本号同步读取程序集版本。 |
 | 截图 | 通过 | 主窗口各页与快控小窗截图位于 [screenshots](screenshots/)，使用隔离数据目录与 `PrintWindow`/置顶截图捕获。 |
-| 单元测试 | 通过 | `dotnet test`：7657 通过 / 0 失败**（构建 0 警告 / 0 错误）。 |
+| 单元测试 | 通过 | `dotnet test`：77 通过 / 0 失败**（构建 0 警告 / 0 错误）。 |
 
 ---
 
@@ -143,3 +143,17 @@
 - **安装向导界面视觉**：MSI 的对话框表文本、尺寸与流程来自 WiX 官方 `WixUI_InstallDir`（中文本地化），并通过表数据检查确认；未逐屏人工点击走完整个向导（静默安装/卸载路径已完整实测）。
 - **安装版自动更新端到端**：v0.4.1 发布时线上最新 Release 为 v0.4.0，低于当前版本，无法用真实更高版本演练「下载 MSI→启动 msiexec→退出旧进程→升级完成」；该路径的资产选择/版本比较/安装版识别已在单测与手工环境验证，`msiexec /i` 与 UAC 提权已单独实测。后续发布 v0.5.0+ 时建议补一次端到端验证。
 - **检查更新预览**：检查更新卡片中的发行说明以纯文本显示 Markdown 原文（截断至 4000 字并滚动），未做富文本渲染；Gitee Release 正文较长时可在「打开发布页」查看完整排版。
+
+## 9. 双源测速检查更新与 v0.4.2 发布验证（2026-12-29）
+
+| 项目 | 状态 | 结果与证据 |
+| --- | --- | --- |
+| 双源阈值与回退逻辑（单元测试） | 通过 | `dotnet test`：**77 通过 / 0 失败**（构建 0 警告 / 0 错误）。阈值二进制单位验证：GitHub 恰好 1,048,576 B/s 通过、少 1 B/s 不通过；Gitee 恰好 512,000 B/s 通过、少 1 B/s 不通过。假客户端确定性覆盖：GitHub 达标直选且不请求 Gitee；GitHub 0.8 MB/s（低于 1 MB/s）而 Gitee 0.8 MB/s（高于 500 KB/s）时切到 Gitee；GitHub API 抛异常或超时回退 Gitee；两端低于阈值抛 `检查失败：…` 并含两端速度；用户取消直接抛出异常而不回退 Gitee。 |
+| 文件大小格式化回归 | 通过 | 实测发现自定义数字格式 `0.1` 中 `1` 为字面字符，导致 57.8 MB 显示为 `581 MB`；改为 `0.0`（Invariant Culture）并新增 `FormatBytes_UsesProperDecimalPlaceholder` 回归测试（57.8 MB / 47.9 MB / 500 KB / 512 B 断言通过）。 |
+| GitHub Releases 主发布 | 通过 | `https://github.com/liuxcfreddy/AudioRoute/releases/tag/v0.4.2`（标签指向代码发布提交 `8d1ee25`）：含 MSI、便携 ZIP、发行说明与 `SHA256SUMS.txt` 四个附件。公开 API `/releases/latest` 返回 `v0.4.2`；公开 URL 下载 `SHA256SUMS.txt` 与本地逐字节一致；MSI/ZIP 分段请求返回 `206`（普通 URL 在开启 VPN 时验证通过，未绕参数用正常 GitHub IP 也返回 200/206）。 |
+| Gitee Releases 镜像 | 通过 | `https://gitee.com/liuxcfreddy/AudioRoute/releases/tag/v0.4.2`：包含同样 4 个附件；公开 `/releases/latest` 返回 `v0.4.2`；API 返回的资产 URL 已采用新路径 `/liuxcfreddy/AudioRoute/...`；公开下载 `SHA256SUMS.txt` 与本地逐字节一致（GitHub 与 Gitee 文件完全相同）。 |
+| 模拟旧版本检查与真实下载（便携包 URL） | 通过 | 用同一套 v0.4.2 源码以 `-p:Version=0.4.1` 编 Debug 测试包（隔离数据目录，非发布产物）：点击「检查更新」后真实请求 GitHub API 并对选中 MSI/ZIP 地址做分段测速，显示 `发现新版本 v0.4.2`、`当前 v0.4.1 → 最新 v0.4.2 · 便携版（ZIP）`、`更新源：GitHub · 测速 4.73 MB/s · AudioRoute-0.4.2-win-x64-portable.zip · 57.8 MB`；点击下载后从选中的 GitHub 地址完整下载 `60,589,081` 字节文件，SHA-256 为 `712a17d9…ce5c`，与线上 `SHA256SUMS.txt` 完全一致。 |
+| 安装版 MSI 0.4.1 → 0.4.2 升级安装 | 通过 | 在本机已装 0.4.1 的基础上执行 `AudioRoute-0.4.2-x64.msi /qn`（UAC 提权），返回码 0；Windows Installer Restart Manager 正常关闭旧进程；升级后 `ARP` 仅 1 项且 `DisplayVersion=0.4.2`，exe 文件版本 `0.4.2.0`（`ProductVersion 0.4.2+8d1ee25`），`DisplayIcon` 与开始菜单快捷方式图标路径正常，ARP 的帮助/关于/更新链接已更新为 GitHub 地址。 |
+| 安装版实机检查更新（UpToDate 路径） | 通过 | 安装后的 v0.4.2 分别在隔离数据目录与用户正常数据目录下点击「检查更新」：真实测速 GitHub 分别达 `8.48 MB/s` 与 `7.17 MB/s`（≥ 1 MB/s），选中 GitHub 源并显示 `当前已是最新版本（最新发布 v0.4.2）。` `更新源：GitHub · 测速 …`；页面显示 `当前版本 v0.4.2 · 安装版`、关于区 `AudioRoute 0.4.2`、侧栏 `v0.4.2 · MIT`（设置截图已更新为本次实机截图）。 |
+| Gitee 回退实机路径 | 部分验证（单测全覆盖） | 本机开启 VPN 后 GitHub 实测速度均 ≥1 MB/s，真实网络检查均走 GitHub；GitHub 低速/断连回退到 Gitee 的分支由上述确定性单元测试覆盖，Gitee 的公开 API、镜像 Release 与资产下载地址已单独实测可用。 |
+
