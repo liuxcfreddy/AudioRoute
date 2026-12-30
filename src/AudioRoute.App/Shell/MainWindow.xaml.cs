@@ -9,6 +9,7 @@ using System.Windows.Media.Imaging;
 using AudioRoute.App.Core;
 using AudioRoute.App.Interop;
 using AudioRoute.App.Models;
+using AudioRoute.App.Themes;
 using AudioRoute.App.Views;
 
 namespace AudioRoute.App.Shell;
@@ -48,6 +49,7 @@ public partial class MainWindow : Window
         Loaded += OnLoaded;
         Closing += OnClosing;
         StateChanged += OnWindowStateChanged;
+        ThemeManager.ThemeChanged += OnThemeChanged;
         NavigateTo("playback", persist: false);
     }
 
@@ -74,8 +76,15 @@ public partial class MainWindow : Window
     private void OnSourceInitialized(object? sender, EventArgs e)
     {
         var hwnd = new WindowInteropHelper(this).Handle;
-        NativeMethods.SetDwmAttribute(hwnd, NativeMethods.DWMWA_USE_IMMERSIVE_DARK_MODE, 1);
+        NativeMethods.SetDwmAttribute(hwnd, NativeMethods.DWMWA_USE_IMMERSIVE_DARK_MODE, ThemeManager.IsDark ? 1 : 0);
         NativeMethods.SetDwmAttribute(hwnd, NativeMethods.DWMWA_WINDOW_CORNER_PREFERENCE, NativeMethods.DWMWCP_ROUND);
+    }
+
+    private void OnThemeChanged()
+    {
+        var hwnd = new WindowInteropHelper(this).Handle;
+        NativeMethods.SetDwmAttribute(hwnd, NativeMethods.DWMWA_USE_IMMERSIVE_DARK_MODE, ThemeManager.IsDark ? 1 : 0);
+        if (_loaded) RefreshFromController();
     }
 
     private void RestorePlacement()

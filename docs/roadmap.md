@@ -24,7 +24,7 @@
 | 按应用播放端点 | `Windows.Media.Internal.AudioPolicyConfig` / `IAudioPolicyConfigFactory`（未公开接口，x64 vtable 槽位 25/26/27）在 Windows 11 build 26300 上可用。传入的设备 ID 必须先打包为 `\\?\SWD#MMDEVAPI#<端点ID>#{e6327cad-dcec-4949-ae8a-991e976a79d2}`，回读后解包；写 `eRender` 的 `eConsole` + `eMultimedia` 两个角色；空 HSTRING 清除。Edge 立即迁移音频流，部分应用需重开声音（`PendingActivation`）。 |
 | 默认设备切换 | `PolicyConfigClient`（CLSID `870af99c-171d-4f9e-af0d-e63df40c2bc9`）的 `IPolicyConfig::SetDefaultEndpoint` 可用；`IPolicyConfig` RCW 线程套间绑定，每次调用在当前线程现场创建并释放。默认输出写 `eRender` 三 role（Console/Multimedia/Communications），默认麦克风写 `eCapture` 两 role（Console/Communications），逐一用 `GetDefaultAudioEndpoint` 回读校验。 |
 | 端点音量 | 公开 Core Audio 接口 `IAudioEndpointVolume`（经 NAudio `MMDevice.AudioEndpointVolume`）：`MasterVolumeLevelScalar` / `Mute` 可读写当前默认输出与默认麦克风；Windows 11 设置改默认输出通常只更新 Console + Multimedia，Communications 可能保留旧设备，诊断页会提示角色不一致。 |
-| 托盘与快控小窗 | 未使用 WPF-UI / H.NotifyIcon：自绘 Fluent 深色样式 + 自封装 `Shell_NotifyIcon` 与原生菜单；快控小窗为透明无边框窗口 + 自绘半透明卡片/阴影（未启用 DWM Acrylic）；工作区右下角定位，失焦 120 ms 延迟 + 120 ms 动画收回。 |
+| 托盘与快控小窗 | 未使用 WPF-UI / H.NotifyIcon：自绘 Fluent 深色/浅色双主题样式（浅色强调色 `#0078D4`）+ 自封装 `Shell_NotifyIcon` 与原生菜单；快控小窗为透明无边框窗口 + 自绘半透明卡片/阴影（未启用 DWM Acrylic）；按点击所在显示器的工作区物理像素定位（混合 DPI 多屏安全），失焦 120 ms 延迟 + 120 ms 动画收回。 |
 | 更新检查（手动） | Gitee Releases API（公开、未登录） | 设置页手动检查最新版本；按安装版/便携版选择 MSI/ZIP 并流式下载（v0.4.1 已实现）；需保证 `releases/latest` 的 tag 与资产命名约定一致 |
 | 配置可靠性 | 原子写入 + 3 份备份轮转 + 损坏隔离与自动回退；配置模型不保存 PID、默认设备或端点音量。 |
 | 进程回环（P1 预备） | 未实现；NAudio 3.4 已提供 `WasapiRecorderBuilder.WithProcessLoopback(...).BuildAsync()`，启用 P1 前需用 `tools/LoopbackTone` 做稳定性探针。 |

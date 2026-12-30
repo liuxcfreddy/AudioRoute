@@ -4,6 +4,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
 using System.Windows.Threading;
+using AudioRoute.App.Controls;
 using AudioRoute.App.Core;
 using AudioRoute.App.Models;
 using AudioRoute.App.Shell;
@@ -172,22 +173,7 @@ public partial class DevicesView : UserControl, IAudioRoutePage
 
     private void ShowFeedback(string message, bool warning = false)
     {
-        FeedbackText.Text = message;
-        if (warning)
-        {
-            FeedbackBanner.Background = (Brush)FindResource("AR.WarningSoft");
-            FeedbackBanner.BorderBrush = new SolidColorBrush(Color.FromArgb(0x44, 0xFB, 0xBF, 0x24));
-            FeedbackText.Foreground = (Brush)FindResource("AR.Warning");
-        }
-        else
-        {
-            FeedbackBanner.Background = (Brush)FindResource("AR.SuccessSoft");
-            FeedbackBanner.BorderBrush = new SolidColorBrush(Color.FromArgb(0x44, 0x4A, 0xDE, 0x80));
-            FeedbackText.Foreground = (Brush)FindResource("AR.Success");
-        }
-
-        FeedbackBanner.BorderThickness = new Thickness(1);
-        FeedbackBanner.Visibility = Visibility.Visible;
+        FeedbackBannerStyler.Show(FeedbackBanner, FeedbackText, message, warning);
         _feedbackUntilUtc = DateTime.UtcNow.AddSeconds(5);
         _feedbackTimer.Stop();
         _feedbackTimer.Start();

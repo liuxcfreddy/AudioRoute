@@ -10,7 +10,6 @@ namespace AudioRoute.App.Shell;
 /// <summary>Owns the flyout window, timers, animations and anchoring to the work-area bottom-right corner.</summary>
 public sealed class FlyoutController : IDisposable
 {
-    private const double WorkAreaMargin = 12;
     private readonly AudioRouteController _controller;
     private readonly AppLog _log;
     private readonly FlyoutWindow _window;
@@ -186,8 +185,8 @@ public sealed class FlyoutController : IDisposable
         _workAreaPx = workPx;
         _targetDpiX = dpiX > 0 ? dpiX : 96u;
         _targetDpiY = dpiY > 0 ? dpiY : 96u;
-        _dpiScaleX = _targetDpiX / 96.0;
-        _dpiScaleY = _targetDpiY / 96.0;
+        _dpiScaleX = FlyoutPlacement.DpiScale(_targetDpiX);
+        _dpiScaleY = FlyoutPlacement.DpiScale(_targetDpiY);
     }
 
     private void KeepAnchoredAfterDpiChange()
@@ -214,9 +213,8 @@ public sealed class FlyoutController : IDisposable
         var dpiMatches = currentDpi == 0
             || Math.Abs((int)currentDpi - (int)_targetDpiX) <= 1;
         var widthPx = rect.Right - rect.Left;
-        var heightPx = rect.Bottom - rect.Top;
-        if (heightPx <= 0) heightPx = (int)Math.Ceiling(_window.ActualHeight * _dpiScaleY);
-        if (heightPx <= 0) return;
+        var rectHeightPx = rect.Bottom - rect.Top;
+        var leftPx = FlyoutPlacement.ComputeLeftPx(_workAreaPx, _dpiScaleX);
 
         if (!dpiMatches)
         {
@@ -225,27 +223,28 @@ public sealed class FlyoutController : IDisposable
             // make WPF relayout at the old DPI and can leave the window straddling two
             // monitors). Windows then sends WM_DPICHANGED; WPF resizes the window and
             // the queued DpiChanged callback anchors it to the final corner.
-            var safeLeft = Math.Clamp(leftTargetPx(), _workAreaPx.Left, Math.Max(_workAreaPx.Left, _workAreaPx.Right - widthPx));
-            var safeTop = Math.Clamp(topTargetPx(heightPx), _workAreaPx.Top, Math.Max(_workAreaPx.Top, _workAreaPx.Bottom - heightPx));
+            var oldHeightPx = rectHeightPx > 0 ? rectHeightPx : (int)Math.Ceiling(_window.ActualHeight * _dpiScaleY);
+            if (oldHeightPx <= 0) return;
+            var safeLeft = FlyoutPlacement.ClampInsideStart(leftPx, _workAreaPx.Left, _workAreaPx.Right, widthPx);
+            var safeTop = FlyoutPlacement.ClampInsideStart(
+                FlyoutPlacement.ComputeTopPx(_workAreaPx, _dpiScaleY, oldHeightPx),
+                _workAreaPx.Top, _workAreaPx.Bottom, oldHeightPx);
             if (rect.Left == safeLeft && rect.Top == safeTop) return;
             NativeMethods.SetWindowPos(hwnd, IntPtr.Zero, safeLeft, safeTop, 0, 0,
                 NativeMethods.SWP_NOSIZE | NativeMethods.SWP_NOZORDER | NativeMethods.SWP_NOACTIVATE);
             return;
         }
 
-        var leftPx = leftTargetPx();
-        var topPx = topTargetPx(heightPx);
+        // SizeChanged fires before the HWND receives its new physical size, so use the
+        // freshly laid-out ActualHeight for bottom anchoring instead of the stale GetWindowRect.
+        var heightPx = (int)Math.Round(_window.ActualHeight * _dpiScaleY);
+        if (heightPx <= 0) heightPx = rectHeightPx;
+        if (heightPx <= 0) return;
+        var topPx = FlyoutPlacement.ComputeTopPx(_workAreaPx, _dpiScaleY, heightPx);
+
         if (rect.Left == leftPx && rect.Top == topPx) return;
         NativeMethods.SetWindowPos(hwnd, IntPtr.Zero, leftPx, topPx, 0, 0,
             NativeMethods.SWP_NOSIZE | NativeMethods.SWP_NOZORDER | NativeMethods.SWP_NOACTIVATE);
-
-        int leftTargetPx() => (int)Math.Round(Math.Max(
-            _workAreaPx.Left - FlyoutWindow.ShadowMargin * _dpiScaleX,
-            _workAreaPx.Right - (WorkAreaMargin + FlyoutWindow.CardWidth + FlyoutWindow.ShadowMargin) * _dpiScaleX));
-
-        int topTargetPx(int height) => (int)Math.Round(Math.Max(
-            _workAreaPx.Top,
-            _workAreaPx.Bottom + (FlyoutWindow.ShadowMargin - WorkAreaMargin) * _dpiScaleY - height));
     }
 
     private void OnShowTimerTick(object? sender, EventArgs e)

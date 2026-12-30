@@ -2,6 +2,27 @@
 
 本项目遵循 [Semantic Versioning](https://semver.org/lang/zh-CN/)；所有重要改动记录在此文件。
 
+## 未发布
+
+### 新增：浅色皮肤（浅蓝白 + Windows 主题蓝）
+
+- 新增深浅双主题资源字典（`Themes/Theme.Dark.xaml` / `Themes/Theme.Light.xaml`）与运行时切换服务 `Themes/ThemeManager.cs`；默认保持原深蓝黑配色。
+- 浅色皮肤使用浅蓝白背景与 Windows 默认强调蓝 `#0078D4`，覆盖主窗口、托盘快控小窗、设备选择浮层、播放矩阵、提示条、滚动条与电平条。
+- 设置 → 新增「外观」卡片，可切换 **深色 / 浅色**；选择写入 `ui.json` 的 `theme` 字段（`dark` / `light`），重启后保持，切换即时生效。
+- 主窗口 DWM 标题栏深浅色属性与主题同步；新增 `AutomationProperties.Name` 便于 UI 自动化测试。
+
+### 修复
+
+- **快控小窗在混合 DPI 双屏上出现在错误屏幕且显示不完整**：改用物理像素 + Win32 `SetWindowPos` 按点击所在显示器的工作区定位；跨 DPI 显示器复用时先移入目标工作区触发 `WM_DPICHANGED` 再锚定。新增 `FlyoutPlacement` 纯函数与单元测试。
+- **快控小窗切换「麦克风 / 播放」页签后错位吸底**：`SizeChanged` 触发时 HWND 仍为旧高度，导致用旧高度计算顶部位置、切回较高页签时窗口越过工作区底部；改为使用已布局完成的 `ActualHeight` 计算底边锚点，页签切回后恢复原始顶部位置。
+- `dotnet format --verify-no-changes` 发现的 `AudioRouteController.cs` UTF-8 BOM 与 `.editorconfig` 冲突已修复。
+
+### 规范与工程化
+
+- 启用 `EnforceCodeStyleInBuild` 与 `AnalysisLevel=latest-minimum`，在 `.editorconfig` 中约束 file-scoped namespace 并记录有意保留的分析器豁免；新增 GitHub Actions CI（format verify + build + test）。
+- 拆出 `FeedbackBannerStyler` 统一 4 个页面的反馈条样式；拆分大型 partial 文件：`AudioRouteController.Refresh.cs` / `.Commands.cs`、`PlaybackRoutesView.Matrix.cs`、`FlyoutWindow.Picker.cs`；托盘 P/Invoke 移入 `Interop/TrayNativeMethods.cs`。
+- 补充核心音频服务非清理路径的调试日志、关键按钮的自动化名称；单元测试由 77 个增至 90 个（主题归一化/主题字典 key 一致性、快控小窗定位）。
+
 ## 0.4.2 — 2026-12-29
 
 ### 更新：检查更新双源测速选择（GitHub 优先，Gitee 镜像兜底）

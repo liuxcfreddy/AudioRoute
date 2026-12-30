@@ -74,6 +74,7 @@ public sealed class UiSettingsStore
         if (cfg.LastFlyoutTab is not ("playback" or "microphone")) cfg.LastFlyoutTab = "playback";
         if (cfg.BufferProfile is not ("stable" or "lowLatency")) cfg.BufferProfile = "stable";
         if (cfg.LogLevel is not ("debug" or "info" or "warn" or "error")) cfg.LogLevel = "info";
+        if (cfg.Theme is not ("dark" or "light")) cfg.Theme = "dark";
         return cfg;
     }
 }

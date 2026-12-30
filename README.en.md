@@ -25,6 +25,7 @@
 - **Default microphone & input volume**: switches Windows default input and default communications input together, with input volume and mute controls for the active microphone.
 - **Master output volume**: controls the master volume and mute of the current default output device, syncing automatically with external changes from keyboard volume keys or system settings.
 - **Tray & compact flyout**: left-click the tray icon for the bottom-right quick control panel; right-click for the context menu. Supports auto-hide on focus loss, close-to-tray, optional start-at-login and single-instance operation.
+- **Light & dark themes**: switch instantly in Settings → Appearance between the original dark navy theme and a light blue-white theme using Windows accent blue `#0078D4`. The choice is saved in `ui.json` and applies to both the main window and the flyout.
 - **Manual updates & diagnostics**: check for updates manually from Settings (tries GitHub first when download speed is at least 1 MB/s, falls back to the Gitee mirror when at least 500 KB/s, and reports an explicit failure when both are too slow) (no background auto-update). The Diagnostics page exports sanitized diagnostic archives, reapplies routes or restores per-app output overrides.
 
 ---

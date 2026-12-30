@@ -18,3 +18,15 @@ trim_trailing_whitespace = false
 dotnet_sort_system_directives_first = true
 csharp_style_var_for_built_in_types = false:suggestion
 csharp_style_var_when_type_is_apparent = false:suggestion
+csharp_style_namespace_declarations = file_scoped:warning
+dotnet_diagnostic.IDE0161.severity = warning
+
+# Intentional patterns in this Windows desktop app; keep the remaining
+# minimum analyzer set enabled without blocking the build on these.
+dotnet_diagnostic.CA1068.severity = none
+dotnet_diagnostic.CA1401.severity = none
+dotnet_diagnostic.CA1806.severity = none
+dotnet_diagnostic.CA1822.severity = none
+dotnet_diagnostic.CA1859.severity = none
+dotnet_diagnostic.CA1861.severity = none
+dotnet_diagnostic.CA1870.severity = none

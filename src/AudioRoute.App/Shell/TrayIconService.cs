@@ -2,6 +2,7 @@ using System.Runtime.InteropServices;
 using System.Windows.Interop;
 using AudioRoute.App.Diagnostics;
 using AudioRoute.App.Interop;
+using static AudioRoute.App.Interop.TrayNativeMethods;
 
 namespace AudioRoute.App.Shell;
 
@@ -17,26 +18,6 @@ public sealed class TrayIconService : IDisposable
     private const int WmLButtonUp = 0x0202;
     private const int WmRButtonUp = 0x0205;
     private const int WmContextMenu = 0x007B;
-
-    private const uint NifMessage = 0x00000001;
-    private const uint NifIcon = 0x00000002;
-    private const uint NifTip = 0x00000004;
-    private const uint NimAdd = 0x00000000;
-    private const uint NimModify = 0x00000001;
-    private const uint NimDelete = 0x00000002;
-
-    private const uint MfString = 0x00000000;
-    private const uint MfChecked = 0x00000008;
-    private const uint MfSeparator = 0x00000800;
-    private const uint MfGrayed = 0x00000001;
-
-    private const uint TpmRightButton = 0x0002;
-    private const uint TpmReturnCmd = 0x0100;
-    private const uint TpmNonotify = 0x0080;
-
-    private const uint ImageIcon = 1;
-    private const uint LrLoadFromFile = 0x00000010;
-    private const uint LrDefaultSize = 0x00000040;
 
     private readonly AppLog _log;
     private readonly HwndSource _source;
@@ -139,7 +120,7 @@ public sealed class TrayIconService : IDisposable
             switch (notification)
             {
                 case WmLButtonUp:
-                    GetCursorPos(out var pt);
+                    NativeMethods.GetCursorPos(out var pt);
                     handled = true;
                     LeftClick?.Invoke(pt);
                     return IntPtr.Zero;
@@ -150,7 +131,7 @@ public sealed class TrayIconService : IDisposable
                     return IntPtr.Zero;
             }
         }
-        else if (_taskbarCreatedMessage != IntPtr.Zero && msg == (int)_taskbarCreatedMessage)
+        else if (_taskbarCreatedMessage != IntPtr.Zero && msg == _taskbarCreatedMessage.ToInt64())
         {
             _added = false;
             AddIcon();
@@ -197,10 +178,10 @@ public sealed class TrayIconService : IDisposable
             }
 
             // Required so the popup menu closes when clicking elsewhere.
-            SetForegroundWindow(_hwnd);
-            GetCursorPos(out var pt);
+            NativeMethods.SetForegroundWindow(_hwnd);
+            NativeMethods.GetCursorPos(out var pt);
             var command = TrackPopupMenuEx(menu, TpmRightButton | TpmReturnCmd | TpmNonotify, pt.X, pt.Y, _hwnd, IntPtr.Zero);
-            PostMessageW(_hwnd, WmNull, IntPtr.Zero, IntPtr.Zero);
+            NativeMethods.PostMessageW(_hwnd, WmNull, IntPtr.Zero, IntPtr.Zero);
             if (command != 0)
             {
                 var action = _menuActions.FirstOrDefault(a => a.Id == command).Action;
@@ -243,73 +224,4 @@ public sealed class TrayIconService : IDisposable
         try { _source.Dispose(); } catch { }
         if (_icon != IntPtr.Zero) DestroyIcon(_icon);
     }
-
-    [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
-    private struct NOTIFYICONDATAW
-    {
-        public uint cbSize;
-        public IntPtr hWnd;
-        public uint uID;
-        public uint uFlags;
-        public uint uCallbackMessage;
-        public IntPtr hIcon;
-
-        [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 128)]
-        public string szTip;
-
-        public uint dwState;
-        public uint dwStateMask;
-
-        [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 256)]
-        public string szInfo;
-
-        public uint uVersion;
-
-        [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 64)]
-        public string szInfoTitle;
-
-        public uint dwInfoFlags;
-        public Guid guidItem;
-        public IntPtr hBalloonIcon;
-    }
-
-    [DllImport("shell32.dll", CharSet = CharSet.Unicode)]
-    [return: MarshalAs(UnmanagedType.Bool)]
-    private static extern bool Shell_NotifyIconW(uint dwMessage, ref NOTIFYICONDATAW lpData);
-
-    [DllImport("user32.dll", CharSet = CharSet.Unicode)]
-    private static extern IntPtr LoadImageW(IntPtr hInst, string name, uint type, int cx, int cy, uint fuLoad);
-
-    [DllImport("user32.dll", CharSet = CharSet.Unicode)]
-    private static extern IntPtr LoadIconW(IntPtr hInstance, IntPtr lpIconName);
-
-    [DllImport("user32.dll")]
-    [return: MarshalAs(UnmanagedType.Bool)]
-    private static extern bool DestroyIcon(IntPtr hIcon);
-
-    [DllImport("user32.dll")]
-    private static extern IntPtr CreatePopupMenu();
-
-    [DllImport("user32.dll", CharSet = CharSet.Unicode)]
-    [return: MarshalAs(UnmanagedType.Bool)]
-    private static extern bool AppendMenuW(IntPtr hMenu, uint uFlags, UIntPtr uIDNewItem, string? lpNewItem);
-
-    [DllImport("user32.dll")]
-    [return: MarshalAs(UnmanagedType.Bool)]
-    private static extern bool DestroyMenu(IntPtr hMenu);
-
-    [DllImport("user32.dll")]
-    private static extern uint TrackPopupMenuEx(IntPtr hMenu, uint uFlags, int x, int y, IntPtr hwnd, IntPtr lptpm);
-
-    [DllImport("user32.dll")]
-    [return: MarshalAs(UnmanagedType.Bool)]
-    private static extern bool SetForegroundWindow(IntPtr hWnd);
-
-    [DllImport("user32.dll")]
-    [return: MarshalAs(UnmanagedType.Bool)]
-    private static extern bool PostMessageW(IntPtr hWnd, int msg, IntPtr wParam, IntPtr lParam);
-
-    [DllImport("user32.dll")]
-    [return: MarshalAs(UnmanagedType.Bool)]
-    private static extern bool GetCursorPos(out NativeMethods.POINT lpPoint);
 }

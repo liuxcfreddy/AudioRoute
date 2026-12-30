@@ -223,10 +223,12 @@ public sealed class StorageTests : IDisposable
         var cfg = store.Load();
         Assert.False(cfg.OnboardingCompleted);
         Assert.Equal("playback", cfg.LastFlyoutTab);
+        Assert.Equal("dark", cfg.Theme);
 
         cfg.OnboardingCompleted = true;
         cfg.LastFlyoutTab = "microphone";
         cfg.LogLevel = "debug";
+        cfg.Theme = "light";
         cfg.Window.Width = 1280;
         cfg.Window.Height = 800;
         store.Save(cfg);
@@ -235,14 +237,16 @@ public sealed class StorageTests : IDisposable
         Assert.True(loaded.OnboardingCompleted);
         Assert.Equal("microphone", loaded.LastFlyoutTab);
         Assert.Equal("debug", loaded.LogLevel);
+        Assert.Equal("light", loaded.Theme);
         Assert.Equal(1280, loaded.Window.Width);
 
         // Force invalid values in the file and expect normalization.
-        File.WriteAllText(paths.UiPath, """{"onboardingCompleted":true,"lastFlyoutTab":"bogus","logLevel":"nope","bufferProfile":"weird","window":{"width":10,"height":10}}""");
+        File.WriteAllText(paths.UiPath, """{"onboardingCompleted":true,"lastFlyoutTab":"bogus","logLevel":"nope","bufferProfile":"weird","theme":"neon","window":{"width":10,"height":10}}""");
         var normalized = new UiSettingsStore(paths, log).Load();
         Assert.Equal("playback", normalized.LastFlyoutTab);
         Assert.Equal("info", normalized.LogLevel);
         Assert.Equal("stable", normalized.BufferProfile);
+        Assert.Equal("dark", normalized.Theme);
         Assert.Equal(1180, normalized.Window.Width);
         Assert.Equal(760, normalized.Window.Height);
     }

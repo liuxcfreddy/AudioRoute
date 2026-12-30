@@ -16,7 +16,7 @@ public static class DeviceDisplay
         var s = name.Trim();
 
         var idx = s.LastIndexOf(" (", StringComparison.Ordinal);
-        if (idx > 0 && s.EndsWith(")", StringComparison.Ordinal))
+        if (idx > 0 && s.EndsWith(')'))
         {
             var inside = s[(idx + 2)..^1];
             if (GenericTokens.Any(t => inside.Contains(t, StringComparison.OrdinalIgnoreCase)))

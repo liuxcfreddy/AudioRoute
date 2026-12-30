@@ -12,7 +12,7 @@
 | 层级 | 内容 | 运行方式 |
 | --- | --- | --- |
 | 构建 | `dotnet build AudioRoute.sln -c Debug`：0 警告 / 0 错误 | `tools\scripts\build.ps1` |
-| 单元测试（77 个，全部通过） | 快控状态机（10）；配置原子写/备份恢复/损坏回退/归一化（13）；端点 ID 打包、短设备名、路径规范化、应用身份、默认输出切换排序 `PlaybackOutputList.ForSwitcher`、文件大小格式化（14）；诊断包脱敏与无音频校验（1）；检查更新（版本解析、Release JSON、双源测速阈值与回退选择、结果评估，39） | `tools\scripts\test.ps1` |
+| 单元测试（90 个，全部通过） | 快控状态机（10）；快控小窗混合 DPI 物理像素定位与页签高度切换底边锚定（5）；主题归一化与深浅主题资源 key 一致性（8）；配置原子写/备份恢复/损坏回退/归一化（13）；端点 ID 打包、短设备名、路径规范化、应用身份、默认输出切换排序 `PlaybackOutputList.ForSwitcher`、文件大小格式化（14）；诊断包脱敏与无音频校验（1）；检查更新（版本解析、Release JSON、双源测速阈值与回退选择、结果评估，39） | `tools\scripts\test.ps1` |
 | 系统接口探针 | `PolicyProbe`：`list`、`app-output`、`default-output`、`default-mic`、`endpoint-volume`、`snapshot`、`capture`、`session-volume` | `dotnet tools\PolicyProbe\bin\Debug\net10.0-windows\PolicyProbe.dll <command>` |
 | 回环测试音 | `LoopbackTone` 向指定/默认端点播放正弦测试音（可调频率、音量、时长），配合 `PolicyProbe capture` 验证声音实际到达哪个端点 | `tools\LoopbackTone\bin\Debug\net10.0-windows\LoopbackTone.exe` |
 | 界面验证 | UI Automation（`InvokePattern` / `RangeValuePattern` 等）+ Win32 `PrintWindow` 截图 + 应用日志 | 隔离数据目录下对发布版实测 |
@@ -156,4 +156,16 @@
 | 安装版 MSI 0.4.1 → 0.4.2 升级安装 | 通过 | 在本机已装 0.4.1 的基础上执行 `AudioRoute-0.4.2-x64.msi /qn`（UAC 提权），返回码 0；Windows Installer Restart Manager 正常关闭旧进程；升级后 `ARP` 仅 1 项且 `DisplayVersion=0.4.2`，exe 文件版本 `0.4.2.0`（`ProductVersion 0.4.2+8d1ee25`），`DisplayIcon` 与开始菜单快捷方式图标路径正常，ARP 的帮助/关于/更新链接已更新为 GitHub 地址。 |
 | 安装版实机检查更新（UpToDate 路径） | 通过 | 安装后的 v0.4.2 分别在隔离数据目录与用户正常数据目录下点击「检查更新」：真实测速 GitHub 分别达 `8.48 MB/s` 与 `7.17 MB/s`（≥ 1 MB/s），选中 GitHub 源并显示 `当前已是最新版本（最新发布 v0.4.2）。` `更新源：GitHub · 测速 …`；页面显示 `当前版本 v0.4.2 · 安装版`、关于区 `AudioRoute 0.4.2`、侧栏 `v0.4.2 · MIT`（设置截图已更新为本次实机截图）。 |
 | Gitee 回退实机路径 | 部分验证（单测全覆盖） | 本机开启 VPN 后 GitHub 实测速度均 ≥1 MB/s，真实网络检查均走 GitHub；GitHub 低速/断连回退到 Gitee 的分支由上述确定性单元测试覆盖，Gitee 的公开 API、镜像 Release 与资产下载地址已单独实测可用。 |
+
+## 10. 补齐双主题与混合 DPI 多屏定位（未发布，2026-12-30）
+
+测试环境补充：主屏 1920×1080 @100%（96 DPI）位于 `(0,0)`，副屏 3200×2000 @200%（192 DPI）位于 `(1920,-410)`；另在 2026-12-30 核验 `dotnet format --verify-no-changes` 通过（无输出）。
+
+| 项目 | 状态 | 结果与证据 |
+| --- | --- | --- |
+| 深色/浅色运行时可切换 | 通过 | 隔离数据目录启动 `--page settings`，UI Automation 依次点击「浅色」「深色」：`ui.json.theme` 由 `dark` → `light` → `dark`；`PrintWindow` 截图确认浅色为浅蓝白 + `#0078D4`、深色保持原深蓝黑；进程存活无 UI 异常日志。 |
+| 浅色页面与快控小窗截图检查 | 通过 | 浅色下设置页、播放路由页、麦克风页、快控小窗均通过 `PrintWindow`/屏幕捕获检查，资源 key 无缺失；托盘快控小窗浅色卡片与蓝色强调正常。 |
+| 混合 DPI 双屏快控小窗定位 | 通过 | 真实托盘左键消息（`CallbackMessage` + `WM_LBUTTONUP`）触发：主屏点击 → `(1494,630)-(1922,1034)` DPI 96；副屏点击 → `(4268,689)-(5124,1498)` DPI 192；主屏→副屏→主屏反复切换均落在点击屏幕工作区内且完整显示。 |
+| 快控小窗页签切换高度锚定回归 | 通过 | 主屏 96 DPI 弹窗：初始 `(1494,560)-(1922,1034)`（高 474）→ 切「麦克风」`(1494,623)-(1922,1034)`（高 411）→ 切回「播放」`(1494,560)-(1922,1034)`（高 474），底部保持 `1034` 不变、切回后顶部恢复 `560`；重复切换一致。 |
+| 单元测试与格式/构建 | 通过 | `dotnet build`：0 警告 0 错误；`dotnet test`：90 通过 / 0 失败；`dotnet format --verify-no-changes --no-restore`：通过（退出码 0）；主题资源 key 深/浅各 51 个完全一致。 |
 

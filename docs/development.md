@@ -14,7 +14,7 @@
 
 ## 2. 仓库结构
 
-当前结构（v0.4.2，77 个单元测试）：
+当前结构（v0.4.2 + 未发布主题/规范改动，90 个单元测试）：
 
 ```text
 Audio-Routing/
@@ -39,7 +39,7 @@ Audio-Routing/
 │
 ├─ src/AudioRoute.App/                  # 正式应用（WPF，net10.0-windows，单进程）
 │  ├─ AudioRoute.App.csproj · app.manifest（PerMonitorV2 DPI）· App.xaml(.cs) · GlobalUsings.cs
-│  ├─ Core/AudioRouteController.cs      # 状态权威入口：刷新/对账、命令、持久化、事件环；AppVersion.cs 统一版本号
+│  ├─ Core/AudioRouteController.cs      # 状态权威入口（partial：.Refresh.cs / .Commands.cs）：刷新/对账、命令、持久化、事件环；AppVersion.cs 统一版本号
 │  ├─ Updates/                          # GiteeReleaseClient（Release JSON 解析/下载）、UpdateService（版本比较、更新包选择、启动安装）、UpdateModels.cs
 │  ├─ Models/
 │  │  ├─ ConfigModels.cs                # RoutesConfig / PlaybackRule / SceneConfig / UiConfig
@@ -56,19 +56,21 @@ Audio-Routing/
 │  ├─ Storage/AppPaths.cs · AtomicJsonFile.cs · RouteStore.cs · UiSettingsStore.cs
 │  ├─ Diagnostics/AppLog.cs · EventRing.cs · DiagnosticsExporter.cs
 │  ├─ Shell/
-│  │  ├─ TrayIconService.cs             # 自封装 Shell_NotifyIcon + 原生菜单
+│  │  ├─ TrayIconService.cs             # 自封装 Shell_NotifyIcon + 原生菜单（P/Invoke 在 Interop/TrayNativeMethods.cs）
 │  │  ├─ SingleInstanceService.cs · AutostartService.cs
 │  │  ├─ FlyoutStateMachine.cs          # 纯逻辑失焦/托盘状态机（可单测）
-│  │  ├─ FlyoutController.cs · FlyoutWindow.xaml(.cs)
+│  │  ├─ FlyoutController.cs · FlyoutPlacement.cs · FlyoutWindow.xaml(.cs) · FlyoutWindow.Picker.cs
 │  │  └─ MainWindow.xaml(.cs) · IAudioRoutePage.cs
-│  ├─ Views/PlaybackRoutesView · MicrophoneView · DevicesView · SettingsView · DiagnosticsView (.xaml/.cs)
+│  ├─ Views/PlaybackRoutesView(.Matrix.cs) · MicrophoneView · DevicesView · SettingsView · DiagnosticsView (.xaml/.cs)
 │  ├─ ViewModels/MicRowVm.cs · DeviceRowVm.cs
-│  ├─ Controls/MeterBar.cs · FlyoutAppRow.xaml(.cs)
-│  ├─ Themes/Theme.xaml · Controls.xaml # 自绘 Fluent 深色样式（无 WPF-UI）
+│  ├─ Controls/MeterBar.cs · FlyoutAppRow.xaml(.cs) · FeedbackBannerStyler.cs
+│  ├─ Themes/Theme.xaml（字体）· Theme.Dark.xaml · Theme.Light.xaml · ThemeManager.cs · Controls.xaml # 自绘 Fluent 双主题（无 WPF-UI）
 │  └─ Assets/app.ico                    # 多尺寸图标，同时复制到输出目录供托盘加载
 │
-├─ tests/AudioRoute.Tests/              # xUnit（77 个测试）
+├─ tests/AudioRoute.Tests/              # xUnit（90 个测试）
 │  ├─ FlyoutStateMachineTests.cs        # 快控小窗状态机（10）
+│  ├─ FlyoutPlacementTests.cs           # 混合 DPI 多屏物理像素定位与页签高度切换底边锚定（5）
+│  ├─ ThemeTests.cs                     # 主题值归一化、深浅主题 key 一致性（8）
 │  ├─ StorageTests.cs                   # 原子写/备份恢复/损坏回退/配置归一化（13）
 │  ├─ FormattingAndRoutingHelperTests.cs# 短名称/端点打包/路径/应用身份/默认输出切换排序/文件大小格式化（14）
 │  ├─ DiagnosticsExporterTests.cs       # 诊断包脱敏与无音频校验（1）
@@ -100,7 +102,7 @@ Audio-Routing/
 | C# 类型 / 方法 / 属性 | 标准 .NET 约定：PascalCase；异步方法 `Async` 后缀；私有字段 `_camelCase` | `AudioRouteController.SetPrimary`、`SwitchDefaultOutputFromTrayAsync`、`_gate` |
 | 文件 | 一个文件一个主要类型，文件名 = 类型名；XAML 视图 `XxxView.xaml` | `PolicyConfigClient.cs`、`MicrophoneView.xaml` |
 | 界面文案 | 简体中文，直接写在各 View 的 XAML / 代码中（尚未抽取 `.resx` 资源） | 「设为系统默认」「总体输出音量」 |
-| XAML 资源 | `AR.<区域>.<名称>` | `AR.Text.Primary`、`AR.Button.Secondary`、`AR.Slider` |
+| XAML 资源 | `AR.<区域>.<名称>`；主题色/刷集中在 `Theme.Dark.xaml` / `Theme.Light.xaml`，两套 key 必须一致 | `AR.Text.Primary`、`AR.Button.Secondary`、`AR.Slider`、`AR.PanelTint` |
 | JSON | camelCase 字段；时间 ISO 8601 | `primaryEndpointId`、`defaultDeviceId` |
 | 配置文件 | `routes.json`、`ui.json` | `%LOCALAPPDATA%\AudioRoute\config\` |
 | 日志文件 | `<类别>-<yyyy-MM-dd>.log` | `audio-2026-12-26.log`、`app-2026-12-26.log` |
@@ -108,8 +110,8 @@ Audio-Routing/
 | 日志组件名 | 点分小写 | `routing.playback`、`audio.output`、`audio.input`、`audio.mic`、`storage` |
 | 分支（建议） | `master`；`feat/<slug>`、`fix/<slug>`、`docs/<slug>` | `feat/default-output` |
 
-- `.editorconfig`：4 空格、UTF-8、LF；`<Nullable>enable</Nullable>`；`<WarningsAsErrors>nullable</WarningsAsErrors>`（可空性警告按错误处理）；其余编译警告保持为 0。
-- 全局 `using` 仅限 `System.*` 与项目 `GlobalUsings.cs`；P/Invoke 集中并写清 `SetLastError` 与错误码。
+- `.editorconfig`：4 空格、UTF-8（无 BOM）、LF；`<Nullable>enable</Nullable>`；`<WarningsAsErrors>nullable</WarningsAsErrors>`（可空性警告按错误处理）；`EnforceCodeStyleInBuild` + `AnalysisLevel=latest-minimum`；`dotnet format --verify-no-changes` 纳入 CI；其余编译/分析器警告保持为 0。
+- 全局 `using` 仅限 `System.*` 与项目 `GlobalUsings.cs`；P/Invoke 集中在 `Interop/`（`NativeMethods`、`TrayNativeMethods`、`ProcessResolver`、`IconExtractor`、`HString`、`AudioPolicyConfig`），其他层不直接声明，并写清 `SetLastError` 与错误码。
 - 平台相关 API 按需加 `OperatingSystem.IsWindowsVersionAtLeast(...)` 守卫；UI 不直接调用 Core Audio（经 `AudioRouteController`）。
 - 异常处理：UI 层兜底提示；策略/设备错误转成 `OperationResult` / 路由状态并写入事件环；音频回调内异常不得逃逸。
 - COM 约束：`PolicyConfigClient`（`IPolicyConfig`）每次调用在当前线程现场创建并释放，不跨线程缓存 RCW；只做 x64。
@@ -232,10 +234,12 @@ Audio-Routing/
   "playbackFallbackToDefault": true,
   "bufferProfile": "stable",
   "logLevel": "info",
+  "theme": "dark",
   "lastExportDirectory": null
 }
 ```
 
+- `theme` 取值 `dark`（深蓝黑，默认）或 `light`（浅蓝白 + Windows 主题蓝 `#0078D4`）；非法值归一化为 `dark`；设置页「外观」切换后立即生效并写入该字段，重启后保持。
 - 窗口位置还原时校验可见性；宽高小于 960×620 时归一化为默认 1180×760。
 - 开机自启状态不存 `ui.json`，以 `HKCU\...\Run` 为准。
 - 每次保存把旧 `ui.json` 复制为 `ui.json.bak`；`ui.json` 损坏时从 `.bak` 恢复，否则使用默认配置。
@@ -307,7 +311,7 @@ Audio-Routing/
 | --- | --- | --- |
 | `tools\scripts\bootstrap.ps1` | 检查 .NET 10 SDK（自动寻找用户级目录）；缺则打印安装指引 | 控制台报告 |
 | `tools\scripts\build.ps1` | `dotnet build AudioRoute.sln -c Debug`（可 `-Configuration Release`） | 各项目 `bin\...` |
-| `tools\scripts\test.ps1` | `dotnet test AudioRoute.sln -c Debug`（77 个测试）；可 `-NoBuild` | 控制台报告 |
+| `tools\scripts\test.ps1` | `dotnet test AudioRoute.sln -c Debug`（90 个测试）；可 `-NoBuild` | 控制台报告 |
 | `tools\scripts\run.ps1` | 开发运行；`-Autostart` 静默自启、`-Page microphone` 指定页、`-ShowFlyout`、`-ExitOnly` | 启动调试版 |
 | `tools\scripts\publish.ps1` | `dotnet publish src\AudioRoute.App -c Release -r win-x64 --self-contained true -p:DebugType=None -o dist\AudioRoute`，复制 `THIRD_PARTY_NOTICES.txt`、`README.md`、`LICENSE`；`-FrameworkDependent` 可选 | `dist\AudioRoute\`（约 133 MB） |
 | `tools\scripts\package.ps1` | 一键打包：跑测试 → `publish.ps1` → 构建 WiX MSI → 生成便携版 ZIP（正斜杠条目）→ 复制发行说明 → 生成 `SHA256SUMS.txt`；可 `-SkipTests` / `-SkipInstaller` | `dist\release\`：`AudioRoute-<ver>-x64.msi`、`AudioRoute-<ver>-win-x64-portable.zip`、`RELEASE_NOTES-v<ver>.md`、`SHA256SUMS.txt` |
@@ -324,18 +328,18 @@ Audio-Routing/
 
 | 层级 | 内容 | 何时跑 |
 | --- | --- | --- |
-| 单元测试（77 个） | 快控状态机（10）；配置原子写/备份恢复/损坏回退/归一化（13）；端点 ID 打包、短设备名、路径规范化、应用身份、默认输出切换排序 `PlaybackOutputList.ForSwitcher` 与文件大小格式化（14）；诊断包脱敏与无音频校验（1）；检查更新（版本 Tag 解析与比较、Release JSON 解析、双源测速阈值与回退选择、检查结果评估，39） | 每次改动后、提交前 |
+| 单元测试（90 个） | 快控状态机（10）；快控小窗混合 DPI 物理像素定位与页签高度切换底边锚定（5）；主题归一化与深浅主题 key 一致性（8）；配置原子写/备份恢复/损坏回退/归一化（13）；端点 ID 打包、短设备名、路径规范化、应用身份、默认输出切换排序 `PlaybackOutputList.ForSwitcher` 与文件大小格式化（14）；诊断包脱敏与无音频校验（1）；检查更新（版本 Tag 解析与比较、Release JSON 解析、双源测速阈值与回退选择、检查结果评估，39） | 每次改动后、提交前 |
 | 探针（`tools/`） | `PolicyProbe list / app-output / default-output / default-mic / endpoint-volume / snapshot / capture / session-volume`；`LoopbackTone` 验证声音是否真的到达目标端点（回环 RMS） | 改动路由/接口/音频代码后；Windows 大版本更新后 |
 | 手工 + UI Automation | 按 [验收标准](product.md#12-验收标准p0) 的 32 条逐项验证，实际结果与证据见 [测试与验收](testing.md) | 每个版本与改动核心路径后 |
 
-- 当前未配置 CI 流水线；提交前在本地运行 `tools\scripts\test.ps1` 即可。
+- GitHub Actions CI（`.github/workflows/ci.yml`）在 push / PR 时运行 `dotnet format --verify-no-changes`、`dotnet build` 与 `dotnet test`；提交前本地运行 `tools\scripts\test.ps1` 与 `dotnet format --verify-no-changes`。
 - 测试使用的真实端点示例：USB 音箱、显示器音频（HDMI/DP）、蓝牙耳机/免提、板载麦克风等，以贡献者实际硬件为准。
 
 ### 8.4 版本与 CHANGELOG
 
 - SemVer：当前 `0.4.2`；版本号来源 `Directory.Build.props` 的 `<Version>`（主窗口侧栏、设置页、诊断包、程序集与 MSI/发行文件名均通过它或 `AppVersion` 读取）。
 - `CHANGELOG.md` 记录每个版本的改动（0.1.0 – 0.4.2 已记录），新改动请补充对应条目；每个正式版本的发行说明写在 `docs\releases\v<version>.md`。
-- 不做后台自动更新/自动安装，仅提供设置页手动「检查更新」（Gitee Releases API，无 Token、无遥测）；无代码签名、无 CI 发布流水线；`dist/` 不入库。
+- 不做后台自动更新/自动安装，仅提供设置页手动「检查更新」（GitHub / Gitee Releases API，无 Token、无遥测）；无代码签名；GitHub Actions 仅做 format / build / test 检查，不做自动发布流水线；`dist/` 不入库。
 
 ### 8.5 安装版（MSI）与发行流程
 
@@ -367,7 +371,7 @@ Audio-Routing/
 | 路径 | 状态 |
 | --- | --- |
 | `README.md`、`LICENSE`、`CONTRIBUTING.md`、`docs/*`、`docs/screenshots/` | 已按 v0.4.2 更新（含双源测速检查更新与验证记录） |
-| `src/`、`tests/`、`tools/`、`THIRD_PARTY_NOTICES.txt`、`CHANGELOG.md` | `dotnet build` 0 警告 0 错误，77 个单元测试通过 |
+| `src/`、`tests/`、`tools/`、`THIRD_PARTY_NOTICES.txt`、`CHANGELOG.md` | `dotnet build` 0 警告 0 错误，90 个单元测试通过 |
 | `dist/AudioRoute/` | 由 `publish.ps1` 生成的自包含便携目录（0.4.2，约 133 MB） |
 | `dist/installer/` · `dist/release/` | WiX 构建的 `AudioRoute-0.4.2-x64.msi`；`package.ps1` 汇总的 MSI、便携 ZIP、发行说明与 `SHA256SUMS.txt` |
 | `installer/AudioRoute.Installer/` | WiX v6 安装版工程（已实测安装/启动/卸载，见 [测试与验收](testing.md)） |

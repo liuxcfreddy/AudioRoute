@@ -4,7 +4,7 @@
              xmlns:local="clr-namespace:AudioRoute.App.Controls"
              Foreground="{DynamicResource AR.Text.Primary}">
     <Border x:Name="RowBorder" CornerRadius="10" Padding="10,9" Margin="0,0,0,6"
-            Background="#0CFFFFFF" BorderBrush="{DynamicResource AR.Border}" BorderThickness="1">
+            Background="{DynamicResource AR.RowTint}" BorderBrush="{DynamicResource AR.Border}" BorderThickness="1">
         <Grid>
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="32" />
@@ -17,7 +17,7 @@
             </Grid.ColumnDefinitions>
 
             <Grid Grid.Column="0" Width="32" Height="32" VerticalAlignment="Center">
-                <Border x:Name="LetterTile" CornerRadius="8" Background="#26FFFFFF">
+                <Border x:Name="LetterTile" CornerRadius="8" Background="{DynamicResource AR.TileTint}">
                     <TextBlock x:Name="LetterText" FontSize="14" FontWeight="SemiBold"
                                HorizontalAlignment="Center" VerticalAlignment="Center"
                                Foreground="{DynamicResource AR.Text.Primary}" />

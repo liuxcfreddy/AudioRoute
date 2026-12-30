@@ -73,14 +73,14 @@
                 <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center" Margin="16,0,0,0">
                     <Image x:Name="BrandImage" Width="20" Height="20" RenderOptions.BitmapScalingMode="HighQuality" />
                     <TextBlock Text="AudioRoute" FontSize="13" FontWeight="SemiBold" Margin="8,0,0,0" VerticalAlignment="Center" />
-                    <Border Style="{StaticResource AR.Pill}" Padding="7,2" Margin="10,0,0,0" Background="#144CC2FF" BorderBrush="#334CC2FF">
+                    <Border Style="{StaticResource AR.Pill}" Padding="7,2" Margin="10,0,0,0" Background="{DynamicResource AR.AccentFaint}" BorderBrush="{DynamicResource AR.AccentBorder}">
                         <TextBlock Text="开源版" FontSize="10" Foreground="{DynamicResource AR.Accent}" />
                     </Border>
                 </StackPanel>
                 <StackPanel Grid.Column="2" Orientation="Horizontal">
-                    <Button Style="{StaticResource WindowButtonStyle}" Content="&#xE921;" ToolTip="最小化" Click="MinimizeButton_Click" />
-                    <Button x:Name="MaximizeButton" Style="{StaticResource WindowButtonStyle}" Content="&#xE922;" ToolTip="最大化 / 还原" Click="MaximizeButton_Click" />
-                    <Button Style="{StaticResource CloseWindowButtonStyle}" Content="&#xE8BB;" ToolTip="关闭到托盘" Click="CloseButton_Click" />
+                    <Button Style="{StaticResource WindowButtonStyle}" Content="&#xE921;" ToolTip="最小化" Click="MinimizeButton_Click" AutomationProperties.Name="最小化" />
+                    <Button x:Name="MaximizeButton" Style="{StaticResource WindowButtonStyle}" Content="&#xE922;" ToolTip="最大化 / 还原" Click="MaximizeButton_Click" AutomationProperties.Name="最大化或还原" />
+                    <Button Style="{StaticResource CloseWindowButtonStyle}" Content="&#xE8BB;" ToolTip="关闭到托盘" Click="CloseButton_Click" AutomationProperties.Name="关闭到托盘" />
                 </StackPanel>
             </Grid>
 
@@ -92,7 +92,7 @@
                 </Grid.ColumnDefinitions>
 
                 <!-- Sidebar -->
-                <Border Grid.Column="0" Background="#08000000" BorderBrush="{DynamicResource AR.Divider}" BorderThickness="0,1,1,0">
+                <Border Grid.Column="0" Background="{DynamicResource AR.SidebarTint}" BorderBrush="{DynamicResource AR.Divider}" BorderThickness="0,1,1,0">
                     <Grid>
                         <Grid.RowDefinitions>
                             <RowDefinition Height="*" />
@@ -100,16 +100,16 @@
                         </Grid.RowDefinitions>
                         <StackPanel Grid.Row="0" Margin="12,14,12,0">
                             <TextBlock Text="控制台" FontSize="11" Foreground="{DynamicResource AR.Text.Tertiary}" Margin="10,0,0,8" />
-                            <ToggleButton x:Name="NavPlayback" Style="{StaticResource AR.NavButton}" Tag="&#xE767;" Content="播放路由" Click="Nav_Click" Margin="0,0,0,4" />
-                            <ToggleButton x:Name="NavMicrophone" Style="{StaticResource AR.NavButton}" Tag="&#xE720;" Content="麦克风" Click="Nav_Click" Margin="0,0,0,4" />
-                            <ToggleButton x:Name="NavDevices" Style="{StaticResource AR.NavButton}" Tag="&#xE772;" Content="设备管理" Click="Nav_Click" Margin="0,0,0,4" />
-                            <ToggleButton x:Name="NavSettings" Style="{StaticResource AR.NavButton}" Tag="&#xE713;" Content="设置" Click="Nav_Click" Margin="0,0,0,4" />
-                            <ToggleButton x:Name="NavDiagnostics" Style="{StaticResource AR.NavButton}" Tag="&#xE9D9;" Content="诊断" Click="Nav_Click" />
+                            <ToggleButton x:Name="NavPlayback" Style="{StaticResource AR.NavButton}" Tag="&#xE767;" Content="播放路由" Click="Nav_Click" Margin="0,0,0,4" AutomationProperties.Name="播放路由" />
+                            <ToggleButton x:Name="NavMicrophone" Style="{StaticResource AR.NavButton}" Tag="&#xE720;" Content="麦克风" Click="Nav_Click" Margin="0,0,0,4" AutomationProperties.Name="麦克风" />
+                            <ToggleButton x:Name="NavDevices" Style="{StaticResource AR.NavButton}" Tag="&#xE772;" Content="设备管理" Click="Nav_Click" Margin="0,0,0,4" AutomationProperties.Name="设备管理" />
+                            <ToggleButton x:Name="NavSettings" Style="{StaticResource AR.NavButton}" Tag="&#xE713;" Content="设置" Click="Nav_Click" Margin="0,0,0,4" AutomationProperties.Name="设置" />
+                            <ToggleButton x:Name="NavDiagnostics" Style="{StaticResource AR.NavButton}" Tag="&#xE9D9;" Content="诊断" Click="Nav_Click" AutomationProperties.Name="诊断" />
                         </StackPanel>
 
                         <StackPanel Grid.Row="1" Margin="12,0,12,14">
                             <Border Height="1" Background="{DynamicResource AR.Divider}" Margin="6,0,6,12" />
-                            <Button x:Name="SidebarOutputButton" Style="{StaticResource AR.Button.Ghost}" HorizontalContentAlignment="Stretch" Padding="10,9" Click="SidebarOutput_Click" ToolTip="打开播放路由页切换默认输出">
+                            <Button x:Name="SidebarOutputButton" Style="{StaticResource AR.Button.Ghost}" HorizontalContentAlignment="Stretch" Padding="10,9" Click="SidebarOutput_Click" ToolTip="打开播放路由页切换默认输出" AutomationProperties.Name="打开播放路由页切换默认输出">
                                 <StackPanel>
                                     <StackPanel Orientation="Horizontal">
                                         <TextBlock Text="&#xE767;" Style="{StaticResource AR.IconText}" FontSize="12" Foreground="{DynamicResource AR.Text.Tertiary}" />
@@ -118,7 +118,7 @@
                                     <TextBlock x:Name="SidebarOutputText" Text="—" FontSize="12" Foreground="{DynamicResource AR.Text.Secondary}" Margin="0,5,0,0" TextTrimming="CharacterEllipsis" />
                                 </StackPanel>
                             </Button>
-                            <Button x:Name="SidebarMicButton" Style="{StaticResource AR.Button.Ghost}" HorizontalContentAlignment="Stretch" Padding="10,9" Click="SidebarMic_Click" ToolTip="打开麦克风页">
+                            <Button x:Name="SidebarMicButton" Style="{StaticResource AR.Button.Ghost}" HorizontalContentAlignment="Stretch" Padding="10,9" Click="SidebarMic_Click" ToolTip="打开麦克风页" AutomationProperties.Name="打开麦克风页">
                                 <StackPanel>
                                     <StackPanel Orientation="Horizontal">
                                         <TextBlock Text="&#xE720;" Style="{StaticResource AR.IconText}" FontSize="12" Foreground="{DynamicResource AR.Text.Tertiary}" />
@@ -161,8 +161,8 @@
             </Grid>
 
             <!-- First-run onboarding overlay -->
-            <Grid x:Name="OnboardingOverlay" Grid.RowSpan="2" Background="#D9060910" Visibility="Collapsed">
-                <Border Width="540" Style="{StaticResource AR.Card}" Background="#FC1A202B" Padding="28" HorizontalAlignment="Center" VerticalAlignment="Center"
+            <Grid x:Name="OnboardingOverlay" Grid.RowSpan="2" Background="{DynamicResource AR.OverlayModal}" Visibility="Collapsed">
+                <Border Width="540" Style="{StaticResource AR.Card}" Background="{DynamicResource AR.OverlayCard}" Padding="28" HorizontalAlignment="Center" VerticalAlignment="Center"
                         Effect="{StaticResource AR.Shadow.Card}">
                     <StackPanel>
                         <Border Width="48" Height="48" CornerRadius="13" Background="{DynamicResource AR.AccentGradient}" HorizontalAlignment="Left">
@@ -190,8 +190,8 @@
                                   Content="开机自动启动（只驻留托盘，不弹出窗口）" AutomationProperties.Name="开机自动启动" />
 
                         <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,22,0,0">
-                            <Button x:Name="OnboardingSkipButton" Style="{StaticResource AR.Button.Ghost}" Content="先跳过" Click="OnboardingSkip_Click" Margin="0,0,8,0" />
-                            <Button Style="{StaticResource AR.Button.Primary}" Content="开始使用" Click="OnboardingStart_Click" />
+                            <Button x:Name="OnboardingSkipButton" Style="{StaticResource AR.Button.Ghost}" Content="先跳过" Click="OnboardingSkip_Click" Margin="0,0,8,0" AutomationProperties.Name="先跳过" />
+                            <Button Style="{StaticResource AR.Button.Primary}" Content="开始使用" Click="OnboardingStart_Click" AutomationProperties.Name="开始使用" />
                         </StackPanel>
                     </StackPanel>
                 </Border>

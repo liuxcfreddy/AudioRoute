@@ -3,8 +3,10 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
 using System.Windows.Threading;
+using AudioRoute.App.Controls;
 using AudioRoute.App.Core;
 using AudioRoute.App.Shell;
+using AudioRoute.App.Themes;
 using AudioRoute.App.Updates;
 
 namespace AudioRoute.App.Views;
@@ -50,11 +52,37 @@ public partial class SettingsView : UserControl, IAudioRoutePage
             UpdateCurrentVersionText.Text = $"当前版本 {AppVersion.DisplayWithV} · {(GetUpdateService().IsInstalledEdition ? "安装版" : "便携版")}";
 
             UpdateLogButtons(ui.LogLevel);
+            UpdateThemeButtons(ui.Theme);
         }
         finally
         {
             _updating = false;
         }
+    }
+
+    private void UpdateThemeButtons(string theme)
+    {
+        var current = ThemeManager.Normalize(theme);
+        var primary = (Style)FindResource("AR.Button.Primary");
+        var secondary = (Style)FindResource("AR.Button.Secondary");
+        ThemeDarkButton.Style = current == ThemeManager.Dark ? primary : secondary;
+        ThemeLightButton.Style = current == ThemeManager.Light ? primary : secondary;
+    }
+
+    private void Theme_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is not Button { Tag: string theme }) return;
+        var normalized = ThemeManager.Normalize(theme);
+        if (normalized == ThemeManager.Current)
+        {
+            UpdateThemeButtons(normalized);
+            return;
+        }
+
+        _controller.SetUiSettings(ui => ui.Theme = normalized);
+        ThemeManager.Apply(normalized);
+        UpdateThemeButtons(normalized);
+        ShowFeedback(normalized == ThemeManager.Light ? "已切换为浅色皮肤（浅蓝白 · Windows 主题蓝）。" : "已切换为深色皮肤（深蓝黑）。", warning: false);
     }
 
     private void UpdateLogButtons(string level)
@@ -426,22 +454,7 @@ public partial class SettingsView : UserControl, IAudioRoutePage
 
     private void ShowFeedback(string message, bool warning)
     {
-        FeedbackText.Text = message;
-        if (warning)
-        {
-            FeedbackBanner.Background = (Brush)FindResource("AR.WarningSoft");
-            FeedbackBanner.BorderBrush = new SolidColorBrush(Color.FromArgb(0x44, 0xFB, 0xBF, 0x24));
-            FeedbackText.Foreground = (Brush)FindResource("AR.Warning");
-        }
-        else
-        {
-            FeedbackBanner.Background = (Brush)FindResource("AR.SuccessSoft");
-            FeedbackBanner.BorderBrush = new SolidColorBrush(Color.FromArgb(0x44, 0x4A, 0xDE, 0x80));
-            FeedbackText.Foreground = (Brush)FindResource("AR.Success");
-        }
-
-        FeedbackBanner.BorderThickness = new Thickness(1);
-        FeedbackBanner.Visibility = Visibility.Visible;
+        FeedbackBannerStyler.Show(FeedbackBanner, FeedbackText, message, warning);
         _feedbackTimer.Stop();
         _feedbackTimer.Start();
     }

@@ -72,7 +72,7 @@
             <Setter Property="FontSize" Value="12" />
             <Setter Property="FontFamily" Value="{StaticResource AR.Font}" />
             <Setter Property="Foreground" Value="{DynamicResource AR.Text.Secondary}" />
-            <Setter Property="Background" Value="#0AFFFFFF" />
+            <Setter Property="Background" Value="{DynamicResource AR.PanelTint}" />
             <Setter Property="BorderBrush" Value="{DynamicResource AR.Border}" />
             <Setter Property="BorderThickness" Value="1" />
             <Setter Property="FocusVisualStyle" Value="{x:Null}" />
@@ -134,7 +134,7 @@
 
         <StackPanel Grid.Row="0">
             <Border x:Name="PolicyWarningBanner" Visibility="Collapsed" CornerRadius="10" Padding="14,10" Margin="0,0,0,10"
-                    Background="{DynamicResource AR.WarningSoft}" BorderBrush="#44FBBF24" BorderThickness="1">
+                    Background="{DynamicResource AR.WarningSoft}" BorderBrush="{DynamicResource AR.WarningBorder}" BorderThickness="1">
                 <Grid>
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*" />
@@ -148,7 +148,7 @@
                 </Grid>
             </Border>
             <Border x:Name="ConfigWarningBanner" Visibility="Collapsed" CornerRadius="10" Padding="14,10" Margin="0,0,0,10"
-                    Background="{DynamicResource AR.WarningSoft}" BorderBrush="#44FBBF24" BorderThickness="1">
+                    Background="{DynamicResource AR.WarningSoft}" BorderBrush="{DynamicResource AR.WarningBorder}" BorderThickness="1">
                 <TextBlock x:Name="ConfigWarningText" FontSize="12.5" Foreground="{DynamicResource AR.Warning}" TextWrapping="Wrap" />
             </Border>
 
@@ -168,7 +168,7 @@
                         <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                             <TextBlock Text="&#xE767;" Style="{StaticResource AR.IconText}" FontSize="14" Foreground="{DynamicResource AR.Accent}" Margin="0,0,8,0" />
                             <TextBlock Text="系统默认输出" FontSize="12.5" FontWeight="SemiBold" VerticalAlignment="Center" />
-                            <Border x:Name="DefaultOutputBadge" CornerRadius="8" Padding="8,2" Background="#264CC2FF" Margin="8,0,0,0" VerticalAlignment="Center">
+                            <Border x:Name="DefaultOutputBadge" CornerRadius="8" Padding="8,2" Background="{DynamicResource AR.AccentSoft}" Margin="8,0,0,0" VerticalAlignment="Center">
                                 <TextBlock x:Name="DefaultOutputBadgeText" Text="—" FontSize="10.5" FontWeight="SemiBold" Foreground="{DynamicResource AR.Accent}" />
                             </Border>
                         </StackPanel>
@@ -206,12 +206,12 @@
                     <ColumnDefinition Width="Auto" />
                 </Grid.ColumnDefinitions>
                 <Grid Grid.Column="0" Width="250">
-                    <TextBox x:Name="SearchBox" Height="36" Padding="11,8,11,8" TextChanged="SearchBox_TextChanged" />
+                    <TextBox x:Name="SearchBox" Height="36" Padding="11,8,11,8" TextChanged="SearchBox_TextChanged" AutomationProperties.Name="搜索应用" />
                     <TextBlock x:Name="SearchPlaceholder" Text="搜索应用…" FontSize="13" Foreground="{DynamicResource AR.Text.Tertiary}"
                                Margin="13,0,0,0" VerticalAlignment="Center" IsHitTestVisible="False" />
                 </Grid>
                 <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center" Margin="14,0,0,0">
-                    <CheckBox x:Name="OnlyRoutedCheck" Style="{StaticResource AR.ToggleSwitch}" Content="只看已路由" Click="Filter_Changed" />
+                    <CheckBox x:Name="OnlyRoutedCheck" Style="{StaticResource AR.ToggleSwitch}" Content="只看已路由" Click="Filter_Changed" AutomationProperties.Name="只看已路由" />
                 </StackPanel>
                 <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
                     <TextBlock x:Name="SummaryText" FontSize="12" Foreground="{DynamicResource AR.Text.Tertiary}" VerticalAlignment="Center" Margin="0,0,8,0" />

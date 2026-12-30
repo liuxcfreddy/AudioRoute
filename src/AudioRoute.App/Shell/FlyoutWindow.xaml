@@ -111,19 +111,19 @@
                         </StackPanel>
                         <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
                             <Button x:Name="SettingsButton" Style="{StaticResource AR.Button.Icon}" Content="&#xE713;"
-                                    ToolTip="设置" Click="SettingsButton_Click" />
+                                    ToolTip="设置" Click="SettingsButton_Click" AutomationProperties.Name="设置" />
                             <Button x:Name="OpenConsoleButton" Style="{StaticResource AR.Button.Icon}" Content="&#xE8A7;"
-                                    ToolTip="打开完整控制台" Click="OpenConsoleButton_Click" Margin="2,0,0,0" />
+                                    ToolTip="打开完整控制台" Click="OpenConsoleButton_Click" Margin="2,0,0,0" AutomationProperties.Name="打开完整控制台" />
                         </StackPanel>
                     </Grid>
 
                     <!-- Tabs -->
-                    <Border Grid.Row="2" Background="#0AFFFFFF" CornerRadius="9" Padding="3" HorizontalAlignment="Stretch">
+                    <Border Grid.Row="2" Background="{DynamicResource AR.PanelTint}" CornerRadius="9" Padding="3" HorizontalAlignment="Stretch">
                         <UniformGrid Columns="2">
                             <ToggleButton x:Name="PlaybackTabButton" Style="{StaticResource FlyoutTabStyle}" Content="播放"
-                                          Click="PlaybackTab_Click" />
+                                          Click="PlaybackTab_Click" AutomationProperties.Name="播放" />
                             <ToggleButton x:Name="MicrophoneTabButton" Style="{StaticResource FlyoutTabStyle}" Content="麦克风"
-                                          Click="MicrophoneTab_Click" />
+                                          Click="MicrophoneTab_Click" AutomationProperties.Name="麦克风" />
                         </UniformGrid>
                     </Border>
 
@@ -137,7 +137,7 @@
 
                             <!-- Global default output switcher + master volume -->
                             <Border x:Name="DefaultOutputCard" Grid.Row="0" CornerRadius="10" Padding="11,8"
-                                    Background="#0AFFFFFF" BorderBrush="{DynamicResource AR.Divider}" BorderThickness="1" Margin="0,0,0,8">
+                                    Background="{DynamicResource AR.PanelTint}" BorderBrush="{DynamicResource AR.Divider}" BorderThickness="1" Margin="0,0,0,8">
                                 <StackPanel>
                                     <Button x:Name="DefaultOutputButton" Style="{StaticResource FlyoutCardHeaderButtonStyle}"
                                             Click="DefaultOutputButton_Click" AutomationProperties.Name="切换系统默认输出">
@@ -199,7 +199,7 @@
                                       HorizontalScrollBarVisibility="Disabled" Visibility="Collapsed" Focusable="False">
                             <StackPanel>
                                 <!-- Input volume of the current default microphone -->
-                                <Border CornerRadius="10" Padding="11,8" Background="#0AFFFFFF" BorderBrush="{DynamicResource AR.Divider}" BorderThickness="1" Margin="0,0,0,10">
+                                <Border CornerRadius="10" Padding="11,8" Background="{DynamicResource AR.PanelTint}" BorderBrush="{DynamicResource AR.Divider}" BorderThickness="1" Margin="0,0,0,10">
                                     <StackPanel>
                                         <TextBlock Text="系统默认麦克风输入音量" FontSize="10.5" Foreground="{DynamicResource AR.Text.Tertiary}" Margin="2,0,0,0" />
                                         <Grid Margin="0,6,0,0">
@@ -243,9 +243,9 @@
                 </Grid>
 
                 <!-- In-window overlay for device picking -->
-                <Grid x:Name="OverlayLayer" Visibility="Collapsed" Background="#A6060910" MouseLeftButtonDown="OverlayLayer_MouseLeftButtonDown">
+                <Grid x:Name="OverlayLayer" Visibility="Collapsed" Background="{DynamicResource AR.OverlayScrim}" MouseLeftButtonDown="OverlayLayer_MouseLeftButtonDown">
                     <Border VerticalAlignment="Center" Margin="12" CornerRadius="11" Padding="12"
-                            Background="#FC1A202B" BorderBrush="{DynamicResource AR.BorderStrong}" BorderThickness="1"
+                            Background="{DynamicResource AR.OverlayCard}" BorderBrush="{DynamicResource AR.BorderStrong}" BorderThickness="1"
                             MouseLeftButtonDown="OverlayCard_MouseLeftButtonDown">
                         <Grid>
                             <Grid.RowDefinitions>

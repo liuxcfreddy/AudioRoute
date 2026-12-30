@@ -1,3 +1,4 @@
+using AudioRoute.App.Diagnostics;
 using AudioRoute.App.Interop;
 using AudioRoute.App.Models;
 using NAudio.CoreAudioApi;
@@ -51,11 +52,13 @@ public sealed class SessionHandle : IDisposable
 public sealed class CoreAudioService : IDisposable
 {
     private readonly MMDeviceEnumerator _enumerator = new();
+    private readonly AppLog? _log;
     private MMDeviceNotificationClient? _notification;
     private bool _disposed;
 
-    public CoreAudioService()
+    public CoreAudioService(AppLog? log = null)
     {
+        _log = log;
         try
         {
             _notification = _enumerator.CreateNotificationClient(useSynchronizationContext: false);
@@ -70,9 +73,10 @@ public sealed class CoreAudioService : IDisposable
                 Changed?.Invoke(kind);
             };
         }
-        catch
+        catch (Exception ex)
         {
             // Enumeration still works without notifications.
+            _log?.Debug("audio", $"Core Audio notification client unavailable: {ex.Message}");
         }
     }
 
@@ -98,9 +102,10 @@ public sealed class CoreAudioService : IDisposable
                     var name = SafeFriendlyName(device);
                     result.Add(new EndpointRecord(id, name, kind, MapState(device.State), LooksLikeBluetooth(name)));
                 }
-                catch
+                catch (Exception ex)
                 {
                     // Ignore a single broken endpoint.
+                    _log?.Debug("audio", $"Skipping broken endpoint: {ex.Message}");
                 }
                 finally
                 {
@@ -108,9 +113,10 @@ public sealed class CoreAudioService : IDisposable
                 }
             }
         }
-        catch
+        catch (Exception ex)
         {
             // Return whatever was collected.
+            _log?.Debug("audio", $"Endpoint enumeration failed: {ex.Message}");
         }
         finally
         {
@@ -130,6 +136,7 @@ public sealed class CoreAudioService : IDisposable
         }
         catch
         {
+            // No default endpoint for this flow/role; callers treat null as unavailable.
             return null;
         }
         finally
@@ -150,6 +157,7 @@ public sealed class CoreAudioService : IDisposable
         }
         catch
         {
+            // Default endpoint missing or endpoint does not expose volume control.
             return new EndpointVolumeInfo(0, false, false);
         }
         finally
@@ -235,16 +243,28 @@ public sealed class CoreAudioService : IDisposable
 
                             string instanceId;
                             try { instanceId = control.GetSessionInstanceIdentifier; }
-                            catch { instanceId = $"{pid}:{endpointId}"; }
+                            catch
+                            {
+                                // Some sessions do not provide an instance identifier; fall back to a stable pid/endpoint key.
+                                instanceId = $"{pid}:{endpointId}";
+                            }
 
                             var volume = control.SimpleAudioVolume;
                             AudioMeterInformation? meter = null;
-                            try { meter = control.AudioMeterInformation; } catch { }
+                            try { meter = control.AudioMeterInformation; }
+                            catch
+                            {
+                                // Meter unavailable for this session; level metering falls back to zero.
+                            }
 
                             double vol;
                             bool mute;
                             try { vol = volume.Volume; mute = volume.Mute; }
-                            catch { vol = 1.0; mute = false; }
+                            catch
+                            {
+                                // Session volume unavailable; treat it as full volume and unmuted.
+                                vol = 1.0; mute = false;
+                            }
 
                             handles.Add(new SessionHandle
                             {
@@ -261,15 +281,17 @@ public sealed class CoreAudioService : IDisposable
                             });
                             control = null; // ownership transferred
                         }
-                        catch
+                        catch (Exception ex)
                         {
+                            _log?.Debug("audio", $"Skipping unreadable audio session: {ex.Message}");
                             try { control?.Dispose(); } catch { }
                         }
                     }
                 }
-                catch
+                catch (Exception ex)
                 {
                     // Skip this endpoint.
+                    _log?.Debug("audio", $"Skipping unreadable endpoint sessions: {ex.Message}");
                 }
                 finally
                 {
@@ -277,9 +299,10 @@ public sealed class CoreAudioService : IDisposable
                 }
             }
         }
-        catch
+        catch (Exception ex)
         {
             // Return collected handles.
+            _log?.Debug("audio", $"Session enumeration failed: {ex.Message}");
         }
         finally
         {

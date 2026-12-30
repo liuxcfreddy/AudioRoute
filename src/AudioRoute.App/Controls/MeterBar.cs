@@ -5,8 +5,14 @@ namespace AudioRoute.App.Controls;
 
 public sealed class MeterBar : FrameworkElement
 {
-    private static readonly Brush BackgroundBrush = Freeze(new SolidColorBrush(Color.FromArgb(34, 255, 255, 255)));
-    private static readonly Brush PeakBrush = Freeze(new SolidColorBrush(Color.FromArgb(255, 203, 218, 234)));
+    public static readonly DependencyProperty TrackBrushProperty = DependencyProperty.Register(
+        nameof(TrackBrush), typeof(Brush), typeof(MeterBar),
+        new FrameworkPropertyMetadata(null, FrameworkPropertyMetadataOptions.AffectsRender));
+
+    public static readonly DependencyProperty PeakBrushProperty = DependencyProperty.Register(
+        nameof(PeakBrush), typeof(Brush), typeof(MeterBar),
+        new FrameworkPropertyMetadata(null, FrameworkPropertyMetadataOptions.AffectsRender));
+
     private static readonly LinearGradientBrush LevelBrush = Freeze(new LinearGradientBrush
     {
         StartPoint = new Point(0, 0.5),
@@ -27,6 +33,20 @@ public sealed class MeterBar : FrameworkElement
     {
         IsHitTestVisible = false;
         SnapsToDevicePixels = true;
+        SetResourceReference(TrackBrushProperty, "AR.MeterTrack");
+        SetResourceReference(PeakBrushProperty, "AR.MeterPeak");
+    }
+
+    public Brush? TrackBrush
+    {
+        get => (Brush?)GetValue(TrackBrushProperty);
+        set => SetValue(TrackBrushProperty, value);
+    }
+
+    public Brush? PeakBrush
+    {
+        get => (Brush?)GetValue(PeakBrushProperty);
+        set => SetValue(PeakBrushProperty, value);
     }
 
     public void SetMeter(double peak, bool active)
@@ -46,7 +66,7 @@ public sealed class MeterBar : FrameworkElement
         if (w <= 0 || h <= 0) return;
 
         var r = h / 2.0;
-        drawingContext.DrawRoundedRectangle(BackgroundBrush, null, new Rect(0, 0, w, h), r, r);
+        drawingContext.DrawRoundedRectangle(TrackBrush, null, new Rect(0, 0, w, h), r, r);
 
         if (!_active || _peak <= 0.0008) return;
 

@@ -6,6 +6,7 @@ using AudioRoute.App.Interop;
 using AudioRoute.App.Models;
 using AudioRoute.App.Shell;
 using AudioRoute.App.Storage;
+using AudioRoute.App.Themes;
 
 namespace AudioRoute.App;
 
@@ -65,8 +66,10 @@ public partial class App : Application
             _controller.StateChanged += OnControllerStateChanged;
             _controller.ExitRequested += ExitApplication;
 
+            ThemeManager.Apply(_controller.GetUiSettings().Theme);
             _mainWindow = new MainWindow(_controller);
             _flyoutController = new FlyoutController(_controller, _log);
+            ThemeManager.ThemeChanged += () => _flyoutController?.RefreshContent();
             _mainWindow.IsVisibleChanged += (_, _) => UpdateMeteringState();
             _flyoutController.Window.IsVisibleChanged += (_, _) => UpdateMeteringState();
             UpdateMeteringState();

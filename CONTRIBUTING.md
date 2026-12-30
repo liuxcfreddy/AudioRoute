@@ -76,8 +76,10 @@ $env:AUDIOROUTE_DATA_DIR = "$env:TEMP\audioroute-dev"
 - **按应用端点 ID 必须打包**为 `\\?\SWD#MMDEVAPI#<端点ID>#{e6327cad-dcec-4949-ae8a-991e976a79d2}` 再传给 `AudioPolicyConfig`；来回转换统一走 `PolicyAdapter.PackEndpointId` / `UnpackEndpointId`，不要散落字符串拼接。
 - 配置模型不持久化 PID，应用身份使用规范化后的 exe 完整路径；`routes.json` / `ui.json` 的变更必须通过 `RouteStore` / `UiSettingsStore` 的原子写入与迁移逻辑。
 - UI 文案统一简体中文；控件补齐 `AutomationProperties.Name`，便于 UI Automation 测试。
-- 新增或修改纯逻辑（状态机、排序、格式化、配置迁移、脱敏等）请附带 xUnit 测试，放在 `tests/AudioRoute.Tests`。
+- 新增或修改纯逻辑（状态机、排序、格式化、配置迁移、脱敏、主题归一化、多屏定位计算等）请附带 xUnit 测试，放在 `tests/AudioRoute.Tests`。
+- **主题资源**：颜色/渐变/阴影放在 `Themes/Theme.Dark.xaml` 与 `Themes/Theme.Light.xaml`，两套 key 必须保持一致（`ThemeTests` 会校验）；界面控件使用 `DynamicResource` 引用主题资源，不要在 XAML/C# 中散落硬编码颜色；切换主题通过 `ThemeManager.Apply` 并写入 `ui.json.theme`。
 - 涉及系统接口（按应用端点、默认设备切换、端点音量、回环采集）改动时，请用 `tools/PolicyProbe` 与 `tools/LoopbackTone` 给出实测结果。
+- 提交前建议运行 `dotnet format AudioRoute.sln --verify-no-changes --no-restore`（CI 会执行同样检查）；`.editorconfig` 约束 file-scoped namespace，分析器豁免项需在 `.editorconfig` 注明原因。
 
 ## 打包与发布（维护者）
 

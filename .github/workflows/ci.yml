@@ -1,0 +1,32 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  build-test:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Restore
+        run: dotnet restore AudioRoute.sln
+
+      - name: Check formatting
+        run: dotnet format AudioRoute.sln --verify-no-changes --no-restore
+
+      - name: Build
+        run: dotnet build AudioRoute.sln -c Debug --no-restore
+
+      - name: Test
+        run: dotnet test AudioRoute.sln -c Debug --no-build --no-restore

@@ -94,5 +94,6 @@ public sealed class UiConfig
     public bool PlaybackFallbackToDefault { get; set; } = true;
     public string BufferProfile { get; set; } = "stable";
     public string LogLevel { get; set; } = "info";
+    public string Theme { get; set; } = "dark";
     public string? LastExportDirectory { get; set; }
 }

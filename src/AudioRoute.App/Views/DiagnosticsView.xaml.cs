@@ -4,6 +4,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
 using System.Windows.Threading;
+using AudioRoute.App.Controls;
 using AudioRoute.App.Core;
 using AudioRoute.App.Diagnostics;
 using AudioRoute.App.Models;
@@ -159,23 +160,8 @@ public partial class DiagnosticsView : UserControl, IAudioRoutePage
 
     private void ShowFeedback(string message, bool warning, bool showFolder)
     {
-        FeedbackText.Text = message;
-        if (warning)
-        {
-            FeedbackBanner.Background = (Brush)FindResource("AR.WarningSoft");
-            FeedbackBanner.BorderBrush = new SolidColorBrush(Color.FromArgb(0x44, 0xFB, 0xBF, 0x24));
-            FeedbackText.Foreground = (Brush)FindResource("AR.Warning");
-        }
-        else
-        {
-            FeedbackBanner.Background = (Brush)FindResource("AR.SuccessSoft");
-            FeedbackBanner.BorderBrush = new SolidColorBrush(Color.FromArgb(0x44, 0x4A, 0xDE, 0x80));
-            FeedbackText.Foreground = (Brush)FindResource("AR.Success");
-        }
-
-        FeedbackBanner.BorderThickness = new Thickness(1);
+        FeedbackBannerStyler.Show(FeedbackBanner, FeedbackText, message, warning);
         OpenExportFolderButton.Visibility = showFolder ? Visibility.Visible : Visibility.Collapsed;
-        FeedbackBanner.Visibility = Visibility.Visible;
         _feedbackTimer.Stop();
         _feedbackTimer.Start();
     }

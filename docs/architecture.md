@@ -52,7 +52,7 @@
 │  Shell        TrayIconService · FlyoutWindow · FlyoutController · MainWindow │
 │               SingleInstanceService · AutostartService                      │
 │  UI           Views（播放矩阵/麦克风/设备/设置/诊断/引导）· Controls· Themes  │
-│               FlyoutAppRow · MeterBar；自绘 Fluent 深色样式（无 WPF-UI）       │
+│         FlyoutAppRow · MeterBar · FeedbackBannerStyler；双主题 Fluent（无 WPF-UI）│
 │                                                                             │
 │  Core         AudioRouteController（唯一权威状态与命令入口）                  │
 │               AppSnapshot / AudioAppItem 等不可变快照 · EventRing             │
@@ -439,7 +439,7 @@ AppIdentity
 | 层 | 选型 | 说明 |
 | --- | --- | --- |
 | 运行时 | .NET 10 LTS（C# 14） | 需先安装 .NET 10 SDK（本机当前只有 .NET 8 运行时） |
-| UI | WPF + 自绘 Fluent 深色资源字典 + CommunityToolkit.Mvvm + Microsoft.Extensions.DependencyInjection | 未采用 WPF-UI；主窗口 Windows 11 无边框圆角（WindowChrome + DWM），快控小窗为透明无边框窗口 + 自绘圆角卡片/阴影 |
+| UI | WPF + 自绘 Fluent 双主题资源字典（`Theme.Dark.xaml` / `Theme.Light.xaml`，浅色强调色 `#0078D4`）+ CommunityToolkit.Mvvm + Microsoft.Extensions.DependencyInjection | 未采用 WPF-UI；主窗口 Windows 11 无边框圆角（WindowChrome + DWM 深浅色同步），快控小窗为透明无边框窗口 + 自绘圆角卡片/阴影；主题由 `ThemeManager` 运行时切换并持久化到 `ui.json` |
 | 托盘/小窗 | 自封装 `Shell_NotifyIcon` + 原生弹出菜单 + 自写 HwndSource 回调窗口 | M0 对比后采用，无 H.NotifyIcon/WinForms 依赖 |
 | Core Audio | NAudio 3.4.0（MIT） | 设备/会话/音量/电平/通知（`MMDeviceEnumerator`、`CreateNotificationClient`、`AudioSessionManager`、`SimpleAudioVolume`、`AudioMeterInformation`）；P1 进程回环仍待实现 |
 | 按应用播放端点 | 自写 `Interop/AudioPolicyConfig`（原始函数指针 + HSTRING） | 已实测：打包/解包 SWD 端点 ID，双 role 设/读/清 |

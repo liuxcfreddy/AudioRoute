@@ -1,0 +1,75 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <!-- Dark (default): deep navy-black background with cyan-blue accent. -->
+    <Color x:Key="AR.Color.Window">#0D1016</Color>
+    <Color x:Key="AR.Color.Surface">#14FFFFFF</Color>
+    <Color x:Key="AR.Color.SurfaceHover">#1EFFFFFF</Color>
+    <Color x:Key="AR.Color.Accent">#4CC2FF</Color>
+    <Color x:Key="AR.Color.AccentDeep">#1F8FE0</Color>
+
+    <SolidColorBrush x:Key="AR.Text.Primary" Color="#F4F7FB" />
+    <SolidColorBrush x:Key="AR.Text.Secondary" Color="#A8B3C4" />
+    <SolidColorBrush x:Key="AR.Text.Tertiary" Color="#748094" />
+    <SolidColorBrush x:Key="AR.Text.OnAccent" Color="#06131D" />
+    <SolidColorBrush x:Key="AR.Accent" Color="#4CC2FF" />
+    <SolidColorBrush x:Key="AR.AccentDeep" Color="#1F8FE0" />
+    <SolidColorBrush x:Key="AR.AccentSoft" Color="#264CC2FF" />
+    <SolidColorBrush x:Key="AR.AccentFaint" Color="#124CC2FF" />
+    <SolidColorBrush x:Key="AR.AccentBorder" Color="#284CC2FF" />
+    <SolidColorBrush x:Key="AR.BadgeBackground" Color="#264CC2FF" />
+    <SolidColorBrush x:Key="AR.Surface" Color="#12FFFFFF" />
+    <SolidColorBrush x:Key="AR.SurfaceStrong" Color="#1BFFFFFF" />
+    <SolidColorBrush x:Key="AR.SurfaceHover" Color="#24FFFFFF" />
+    <SolidColorBrush x:Key="AR.SurfacePressed" Color="#30FFFFFF" />
+    <SolidColorBrush x:Key="AR.Track" Color="#2BFFFFFF" />
+    <SolidColorBrush x:Key="AR.Border" Color="#1FFFFFFF" />
+    <SolidColorBrush x:Key="AR.BorderStrong" Color="#33FFFFFF" />
+    <SolidColorBrush x:Key="AR.Divider" Color="#16FFFFFF" />
+    <SolidColorBrush x:Key="AR.Success" Color="#4ADE80" />
+    <SolidColorBrush x:Key="AR.Warning" Color="#FBBF24" />
+    <SolidColorBrush x:Key="AR.Danger" Color="#F87171" />
+    <SolidColorBrush x:Key="AR.WarningSoft" Color="#22FBBF24" />
+    <SolidColorBrush x:Key="AR.DangerSoft" Color="#22F87171" />
+    <SolidColorBrush x:Key="AR.SuccessSoft" Color="#224ADE80" />
+    <SolidColorBrush x:Key="AR.WarningBorder" Color="#44FBBF24" />
+    <SolidColorBrush x:Key="AR.DangerBorder" Color="#44F87171" />
+    <SolidColorBrush x:Key="AR.SuccessBorder" Color="#444ADE80" />
+
+    <SolidColorBrush x:Key="AR.PanelTint" Color="#0AFFFFFF" />
+    <SolidColorBrush x:Key="AR.RowTint" Color="#0AFFFFFF" />
+    <SolidColorBrush x:Key="AR.HeaderTint" Color="#0CFFFFFF" />
+    <SolidColorBrush x:Key="AR.TileTint" Color="#26FFFFFF" />
+    <SolidColorBrush x:Key="AR.SidebarTint" Color="#08000000" />
+    <SolidColorBrush x:Key="AR.OverlayScrim" Color="#A6060910" />
+    <SolidColorBrush x:Key="AR.OverlayModal" Color="#D9060910" />
+    <SolidColorBrush x:Key="AR.OverlayCard" Color="#FC1A202B" />
+    <SolidColorBrush x:Key="AR.ScrollThumbFill" Color="#3DFFFFFF" />
+    <SolidColorBrush x:Key="AR.ScrollThumbFillHover" Color="#70FFFFFF" />
+    <SolidColorBrush x:Key="AR.TooltipBackdrop" Color="#F21B212C" />
+    <SolidColorBrush x:Key="AR.MeterTrack" Color="#22FFFFFF" />
+    <SolidColorBrush x:Key="AR.MeterPeak" Color="#FFCBDAEA" />
+
+    <LinearGradientBrush x:Key="AR.WindowBackdrop" StartPoint="0,0" EndPoint="1,1">
+        <GradientStop Color="#111722" Offset="0" />
+        <GradientStop Color="#0C1017" Offset="0.55" />
+        <GradientStop Color="#0A0D13" Offset="1" />
+    </LinearGradientBrush>
+
+    <LinearGradientBrush x:Key="AR.FlyoutBackdrop" StartPoint="0,0" EndPoint="1,1">
+        <GradientStop Color="#F5161C26" Offset="0" />
+        <GradientStop Color="#F20D1118" Offset="1" />
+    </LinearGradientBrush>
+
+    <LinearGradientBrush x:Key="AR.CardBackdrop" StartPoint="0,0" EndPoint="1,1">
+        <GradientStop Color="#16FFFFFF" Offset="0" />
+        <GradientStop Color="#0BFFFFFF" Offset="1" />
+    </LinearGradientBrush>
+
+    <LinearGradientBrush x:Key="AR.AccentGradient" StartPoint="0,0" EndPoint="1,1">
+        <GradientStop Color="#5BCBFF" Offset="0" />
+        <GradientStop Color="#2D9DEC" Offset="1" />
+    </LinearGradientBrush>
+
+    <DropShadowEffect x:Key="AR.Shadow.Card" BlurRadius="26" ShadowDepth="8" Direction="270" Color="#000000" Opacity="0.28" />
+    <DropShadowEffect x:Key="AR.Shadow.Soft" BlurRadius="14" ShadowDepth="3" Direction="270" Color="#000000" Opacity="0.22" />
+</ResourceDictionary>
