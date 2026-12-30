@@ -167,6 +167,6 @@
 | 浅色页面与快控小窗截图检查 | 通过 | 浅色下设置页、播放路由页、麦克风页、快控小窗均通过 `PrintWindow`/屏幕捕获检查，资源 key 无缺失；托盘快控小窗浅色卡片与蓝色强调正常。 |
 | 混合 DPI 双屏快控小窗定位 | 通过 | 真实托盘左键消息（`CallbackMessage` + `WM_LBUTTONUP`）触发：主屏点击 → `(1494,630)-(1922,1034)` DPI 96；副屏点击 → `(4268,689)-(5124,1498)` DPI 192；主屏→副屏→主屏反复切换均落在点击屏幕工作区内且完整显示。 |
 | 快控小窗页签切换高度锚定回归 | 通过 | 主屏 96 DPI 弹窗：初始 `(1494,560)-(1922,1034)`（高 474）→ 切「麦克风」`(1494,623)-(1922,1034)`（高 411）→ 切回「播放」`(1494,560)-(1922,1034)`（高 474），底部保持 `1034` 不变、切回后顶部恢复 `560`；重复切换一致。 |
-| v0.4.3 打包 | 通过 | `tools\scripts\package.ps1 -SkipTests`：Release 发布 0 警告 0 错误；产出 `AudioRoute-0.4.3-x64.msi`（50,227,822 字节，SHA-256 `0cc54a35b8566c20f346dbcea53e92d17051b588f57869e34f3fdf8cffd0df10`）、`AudioRoute-0.4.3-win-x64-portable.zip`（60,593,052 字节，SHA-256 `d62616b10267c85173b5aebcc77fb5f224c1ec2c2e22eed03e9c8fc01def8141`）、`RELEASE_NOTES-v0.4.3.md` 与 `SHA256SUMS.txt`。 |
+| v0.4.3 打包 | 通过 | `tools\scripts\package.ps1`：测试 90/90 通过，Release 发布 0 警告 0 错误；产出 `AudioRoute-0.4.3-x64.msi`（50,252,398 字节，SHA-256 `2572cbff98356d900b36a3d720be142b0fae2d1a9552e9df436ecc324a8b90fb`）、`AudioRoute-0.4.3-win-x64-portable.zip`（60,593,057 字节，SHA-256 `c80da1079fc23f3831839e2f1ae4f5c3cebae0a6bfd2accb132100deb6e08b3c`）、`RELEASE_NOTES-v0.4.3.md` 与 `SHA256SUMS.txt`。 |
 | 单元测试与格式/构建 | 通过 | `dotnet build`：0 警告 0 错误；`dotnet test`：90 通过 / 0 失败；`dotnet format --verify-no-changes --no-restore`：通过（退出码 0）；主题资源 key 深/浅各 51 个完全一致。 |
 
