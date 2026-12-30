@@ -11,7 +11,7 @@
 - **Website**: <https://liuxcfreddy.github.io/AudioRoute/>
 - **Downloads**: [GitHub Releases](https://github.com/liuxcfreddy/AudioRoute/releases) (mirror: [Gitee Releases](https://gitee.com/liuxcfreddy/AudioRoute/releases))
 - **Source**: [GitHub (primary)](https://github.com/liuxcfreddy/AudioRoute) · [Gitee (mirror)](https://gitee.com/liuxcfreddy/AudioRoute)
-- **Version**: v0.4.2 · [Release notes](docs/releases/v0.4.2.md) · [CHANGELOG](CHANGELOG.md)
+- **Version**: v0.4.3 · [Release notes](docs/releases/v0.4.3.md) · [CHANGELOG](CHANGELOG.md)
 - **License**: MIT · Local-first, no account, no telemetry, no ads
 
 > **Note**: The app UI is currently **Simplified Chinese**. This document describes the features and usage in English.
@@ -54,12 +54,12 @@ More screenshots are available in [`docs/screenshots/`](docs/screenshots/).
 
 | Edition | Download | Details |
 | --- | --- | --- |
-| **Installer (MSI)** | [`AudioRoute-0.4.2-x64.msi`](https://github.com/liuxcfreddy/AudioRoute/releases/download/v0.4.2/AudioRoute-0.4.2-x64.msi) | Windows Installer wizard. Installs to `C:\Program Files\AudioRoute\` by default with a Start Menu shortcut and uninstall entry. Requires UAC elevation to install/upgrade. |
-| **Portable (ZIP)** | [`AudioRoute-0.4.2-win-x64-portable.zip`](https://github.com/liuxcfreddy/AudioRoute/releases/download/v0.4.2/AudioRoute-0.4.2-win-x64-portable.zip) | Extract anywhere and run `AudioRoute\AudioRoute.exe`. No admin rights required; no Start Menu or uninstall registry entries. |
+| **Installer (MSI)** | [`AudioRoute-0.4.3-x64.msi`](https://github.com/liuxcfreddy/AudioRoute/releases/download/v0.4.3/AudioRoute-0.4.3-x64.msi) | Windows Installer wizard. Installs to `C:\Program Files\AudioRoute\` by default with a Start Menu shortcut and uninstall entry. Requires UAC elevation to install/upgrade. |
+| **Portable (ZIP)** | [`AudioRoute-0.4.3-win-x64-portable.zip`](https://github.com/liuxcfreddy/AudioRoute/releases/download/v0.4.3/AudioRoute-0.4.3-win-x64-portable.zip) | Extract anywhere and run `AudioRoute\AudioRoute.exe`. No admin rights required; no Start Menu or uninstall registry entries. |
 
-- **Upgrades**: running a newer MSI upgrades the installed edition while preserving settings. v0.4.1 can update via **Settings → Check for updates** (reads the Gitee mirror, already synced to v0.4.2). For v0.4.0 or earlier, download the v0.4.2 MSI manually. For the portable edition, close the app and extract the new ZIP over the old folder.
+- **Upgrades**: running a newer MSI upgrades the installed edition while preserving settings. Installed 0.4.1 / 0.4.2 builds can update via **Settings → Check for updates** (GitHub first with Gitee mirror fallback) once v0.4.3 is published; for v0.4.0 or earlier, download the v0.4.3 MSI manually. For the portable edition, close the app and extract the new ZIP over the old folder.
 - **Unsigned binaries**: releases are not code-signed yet, so Windows may show an "Unknown publisher" or SmartScreen prompt. Verify downloads against `SHA256SUMS.txt` on the release page (`Get-FileHash <file> -Algorithm SHA256`).
-- **Download source**: primary downloads are hosted on GitHub Releases. If direct GitHub downloads are slow on your network, the [Gitee mirror release](https://gitee.com/liuxcfreddy/AudioRoute/releases/tag/v0.4.2) hosts identical files with the same SHA-256 hashes.
+- **Download source**: primary downloads are hosted on GitHub Releases. If direct GitHub downloads are slow on your network, the [Gitee mirror release](https://gitee.com/liuxcfreddy/AudioRoute/releases/tag/v0.4.3) hosts identical files with the same SHA-256 hashes.
 - **Data & uninstalling**: settings, rules and logs live in `%LOCALAPPDATA%\AudioRoute` and are kept when uninstalling. Both editions share this folder — do not run both at the same time.
 - **Start at login**: controlled in Settings (writes the per-user `Run` registry value). When switching from portable to installed, toggle start-at-login once more so it points to the new executable path.
 
@@ -71,6 +71,7 @@ More screenshots are available in [`docs/screenshots/`](docs/screenshots/).
 2. **Switch default devices**: use the default output bar, tray flyout or tray menu for output; use the Microphone page or flyout tab for the default input device.
 3. **Tray behavior**: left-click the tray icon to toggle the quick panel; right-click for output switching, auto-start and quit. Closing the main window hides it to the tray; only **Quit AudioRoute** terminates the app.
 4. **What happens on exit**: exiting **does not revert** per-app routing, default devices or volume settings (they behave like native Windows settings). Clear rules per app with **System default**, or use **Diagnostics → Restore all system changes** to remove per-app endpoint overrides.
+5. **Change skin**: open **Settings → Appearance** to switch instantly between the default dark theme and the light blue-white theme with Windows accent blue `#0078D4`; the choice is saved automatically.
 
 ---
 

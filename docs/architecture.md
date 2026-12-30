@@ -473,5 +473,5 @@ AppIdentity
 | 每应用「系统默认」选项（v0.2.1） | **通过** | 主窗口矩阵 LoopbackTone：先点 Q27G2SD「设为主输出」→ 按应用策略写入（`app-output --pid` 回读 console/multimedia 均为目标），行内出现「＋ 设为系统默认」；点击后 `app-output` 回读 `console=(跟随系统默认) multimedia=(跟随系统默认)`、`routes.json.playback` 清空、日志记录 `已让 LoopbackTone 跟随系统默认输出（清除专用路由）`。快控小窗覆盖层顶部出现「系统默认」（跟随默认时高亮 + ✓）；点选后行内按钮变为「当前系统默认」、底部提示「已让 LoopbackTone 跟随系统默认输出」；再次打开覆盖层并从设备列表选 Q27G2SD 可重新固定到设备，随后再选「系统默认」恢复跟随。 |
 | 全局默认输出切换（v0.2.0） | **通过** | `PolicyProbe default-output --set-name` 在 Q27G2SD、JBL PS3300、XIBERIA K03S 间切换，三个 role（Console/Multimedia/Communications）全部回读 true；主窗口设备药丸、快控小窗默认输出卡片+覆盖层、设备管理「设为默认」按钮均实测切换成功并写 `audio.output` 日志；托盘右键菜单项未自动化点击（见自测清单） |
 | 默认麦克风切换 | **通过** | `PolicyProbe default-mic --set` 双 role 回读成功；不存在/已拔出端点安全失败；出现第二支在线麦克风（XIBERIA K03S）后，实际使用中在机身麦克风与 XIBERIA K03S 间切换成功并记录 `audio.mic` 日志；默认输入/通信输入随系统设置变化被监听到 |
-| 托盘 + 快控小窗 | **通过（单显示器 125% 缩放）** | 自封装 `Shell_NotifyIcon` 注册、托盘触发显示、工作区右下角定位、120 ms 延迟失焦收回、内部覆盖层设备列表、页签切换均已验证；多显示器/混合 DPI 待有副屏时确认 |
+| 托盘 + 快控小窗 | **通过** | 自封装 `Shell_NotifyIcon` 注册、托盘触发显示、工作区右下角物理像素定位（v0.4.3 起支持混合 DPI 多屏：100% 主屏 + 200% 副屏实测）、切换页签高度变化底边锚定、120 ms 延迟失焦收回、内部覆盖层设备列表、页签切换均已验证 |
 | 进程回环（P1 预备） | **未实现** | 仅保留 P1 规划；NAudio 3.4 提供 `WasapiRecorderBuilder.WithProcessLoopback(...).BuildAsync()`，正式实现前需用 `LoopbackTone` 做 30 分钟稳定性探针 |

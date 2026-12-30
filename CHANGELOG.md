@@ -2,7 +2,7 @@
 
 本项目遵循 [Semantic Versioning](https://semver.org/lang/zh-CN/)；所有重要改动记录在此文件。
 
-## 未发布
+## 0.4.3 — 2026-12-30
 
 ### 新增：浅色皮肤（浅蓝白 + Windows 主题蓝）
 
@@ -22,6 +22,7 @@
 - 启用 `EnforceCodeStyleInBuild` 与 `AnalysisLevel=latest-minimum`，在 `.editorconfig` 中约束 file-scoped namespace 并记录有意保留的分析器豁免；新增 GitHub Actions CI（format verify + build + test）。
 - 拆出 `FeedbackBannerStyler` 统一 4 个页面的反馈条样式；拆分大型 partial 文件：`AudioRouteController.Refresh.cs` / `.Commands.cs`、`PlaybackRoutesView.Matrix.cs`、`FlyoutWindow.Picker.cs`；托盘 P/Invoke 移入 `Interop/TrayNativeMethods.cs`。
 - 补充核心音频服务非清理路径的调试日志、关键按钮的自动化名称；单元测试由 77 个增至 90 个（主题归一化/主题字典 key 一致性、快控小窗定位）。
+- 版本号更新为 `0.4.3`；发行说明新增 `docs/releases/v0.4.3.md`。
 
 ## 0.4.2 — 2026-12-29
 

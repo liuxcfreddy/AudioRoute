@@ -14,7 +14,7 @@
 
 ## 2. 仓库结构
 
-当前结构（v0.4.2 + 未发布主题/规范改动，90 个单元测试）：
+当前结构（v0.4.3，90 个单元测试）：
 
 ```text
 Audio-Routing/
@@ -29,7 +29,7 @@ Audio-Routing/
 │  ├─ development.md                    # 本文档
 │  ├─ roadmap.md                        # 路线图、风险与执行复盘
 │  ├─ testing.md                        # 测试与验收记录
-│  ├─ releases/v0.4.2.md                # 当前发行说明（GitHub Release 正文与镜像正文；历史版本保留）
+│  ├─ releases/v0.4.3.md                # 当前发行说明（GitHub Release 正文与镜像正文；历史版本保留）
 │  └─ screenshots/                      # 主窗口各页与快控小窗截图
 │
 ├─ installer/AudioRoute.Installer/      # 安装版（Windows Installer，WiX Toolset v6）
@@ -337,8 +337,8 @@ Audio-Routing/
 
 ### 8.4 版本与 CHANGELOG
 
-- SemVer：当前 `0.4.2`；版本号来源 `Directory.Build.props` 的 `<Version>`（主窗口侧栏、设置页、诊断包、程序集与 MSI/发行文件名均通过它或 `AppVersion` 读取）。
-- `CHANGELOG.md` 记录每个版本的改动（0.1.0 – 0.4.2 已记录），新改动请补充对应条目；每个正式版本的发行说明写在 `docs\releases\v<version>.md`。
+- SemVer：当前 `0.4.3`；版本号来源 `Directory.Build.props` 的 `<Version>`（主窗口侧栏、设置页、诊断包、程序集与 MSI/发行文件名均通过它或 `AppVersion` 读取）。
+- `CHANGELOG.md` 记录每个版本的改动（0.1.0 – 0.4.3 已记录），新改动请补充对应条目；每个正式版本的发行说明写在 `docs\releases\v<version>.md`。
 - 不做后台自动更新/自动安装，仅提供设置页手动「检查更新」（GitHub / Gitee Releases API，无 Token、无遥测）；无代码签名；GitHub Actions 仅做 format / build / test 检查，不做自动发布流水线；`dist/` 不入库。
 
 ### 8.5 安装版（MSI）与发行流程
@@ -349,7 +349,7 @@ Audio-Routing/
 - **安装目录**：`ProgramFiles6432Folder\AudioRoute`（x64 下即 `C:\Program Files\AudioRoute`）；允许用户在向导中更改。
 - **文件**：`<Files Include="$(var.PublishDir)\**" Directory="INSTALLFOLDER">` 自动收集 `dist\AudioRoute\` 下全部文件并逐文件生成组件；`AudioRoute.exe` 单独成组件以挂载开始菜单快捷方式。
 - **快捷方式**：`ApplicationProgramsFolder`（`ProgramMenuFolder\AudioRoute`）下的广告快捷方式 `AudioRoute.lnk`（目标 `AudioRoute.exe`），必须同时指定 `Icon="AudioRoute.ico"` 与 `IconIndex="0"`，否则 Windows 会为广告快捷方式显示空白图标（v0.4.1 修复，同时修复运行中窗口的任务栏按钮图标）；卸载时通过 `RemoveFolder` 清理文件夹。
-- **ARP（设置 → 应用）**：`DisplayName=AudioRoute`、`Publisher=AudioRoute`、`ProductVersion=0.4.2`、`ARPPRODUCTICON`、`ARPCOMMENTS`、`ARPHELPLINK`/`ARPURLINFOABOUT`/`ARPURLUPDATEINFO`、`ARPNOMODIFY=1`；`ArpDisplayIcon` 组件显式写入 `DisplayIcon=[INSTALLFOLDER]Assets\app.ico`；`SetARPINSTALLLOCATION` 自定义动作把 `InstallLocation` 写为 `[INSTALLFOLDER]`（客户端「检查更新」用它识别安装版并选择 MSI）。
+- **ARP（设置 → 应用）**：`DisplayName=AudioRoute`、`Publisher=AudioRoute`、`ProductVersion=0.4.3`、`ARPPRODUCTICON`、`ARPCOMMENTS`、`ARPHELPLINK`/`ARPURLINFOABOUT`/`ARPURLUPDATEINFO`、`ARPNOMODIFY=1`；`ArpDisplayIcon` 组件显式写入 `DisplayIcon=[INSTALLFOLDER]Assets\app.ico`；`SetARPINSTALLLOCATION` 自定义动作把 `InstallLocation` 写为 `[INSTALLFOLDER]`（客户端「检查更新」用它识别安装版并选择 MSI）。
 - **向导**：`WixUI_InstallDir`（中文，`<Cultures>zh-CN</Cultures>`）：欢迎 → 许可协议（`License.rtf`）→ 安装目录 → 确认安装 → 进度 → 完成；完成页提供「立即启动 AudioRoute」复选框（`WixShellExec` 自定义动作，`Wix4UtilCA_X64`）。
 - **升级/卸载**：`MajorUpgrade` + 固定 UpgradeCode；卸载移除安装目录中的 MSI 组件、开始菜单文件夹与 ARP 项；`%LOCALAPPDATA%\AudioRoute` 用户数据不删除。运行 `msiexec /i <msi>` 需要管理员权限（UAC）。
 - **签名**：当前无代码签名证书，安装包未签名（Windows 可能显示未知发布者）；校验完整性请使用 `SHA256SUMS.txt`。
@@ -370,10 +370,10 @@ Audio-Routing/
 
 | 路径 | 状态 |
 | --- | --- |
-| `README.md`、`LICENSE`、`CONTRIBUTING.md`、`docs/*`、`docs/screenshots/` | 已按 v0.4.2 更新（含双源测速检查更新与验证记录） |
+| `README.md`、`LICENSE`、`CONTRIBUTING.md`、`docs/*`、`docs/screenshots/` | 已按 v0.4.3 更新（含双主题、多屏快控小窗定位与规范/测试记录） |
 | `src/`、`tests/`、`tools/`、`THIRD_PARTY_NOTICES.txt`、`CHANGELOG.md` | `dotnet build` 0 警告 0 错误，90 个单元测试通过 |
-| `dist/AudioRoute/` | 由 `publish.ps1` 生成的自包含便携目录（0.4.2，约 133 MB） |
-| `dist/installer/` · `dist/release/` | WiX 构建的 `AudioRoute-0.4.2-x64.msi`；`package.ps1` 汇总的 MSI、便携 ZIP、发行说明与 `SHA256SUMS.txt` |
+| `dist/AudioRoute/` | 由 `publish.ps1` 生成的自包含便携目录（0.4.3，约 133 MB） |
+| `dist/installer/` · `dist/release/` | WiX 构建的 `AudioRoute-0.4.3-x64.msi`；`package.ps1` 汇总的 MSI、便携 ZIP、发行说明与 `SHA256SUMS.txt` |
 | `installer/AudioRoute.Installer/` | WiX v6 安装版工程（已实测安装/启动/卸载，见 [测试与验收](testing.md)） |
 | Git 仓库 | 已提交源码（`dist/`、`artifacts/`、`bin/`、`obj/` 已被 `.gitignore` 忽略） |
 | VB-CABLE / 虚拟声卡 / 驱动 | **不需要** |

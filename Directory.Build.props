@@ -1,6 +1,6 @@
 <Project>
   <PropertyGroup>
-    <Version>0.4.2</Version>
+    <Version>0.4.3</Version>
     <RepositoryUrl>https://github.com/liuxcfreddy/AudioRoute</RepositoryUrl>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
     <Copyright>Copyright (c) 2026 liuxcfreddy</Copyright>
