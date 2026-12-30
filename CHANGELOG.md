@@ -2,6 +2,20 @@
 
 本项目遵循 [Semantic Versioning](https://semver.org/lang/zh-CN/)；所有重要改动记录在此文件。
 
+## 0.4.4 — 2026-12-30
+
+### 新增：启动时检查更新并通过 Windows 通知提醒
+
+- 应用启动后在后台执行一次轻量检查（依次请求 GitHub、失败时回退 Gitee Releases API，不做下载测速），发现新版本时通过托盘图标弹出 Windows 通知提醒，点击通知打开设置页；无新版本或网络失败时静默，不打扰用户。
+- 设置页仍保留手动「检查更新」与下载/安装流程；不做后台自动下载或自动安装。设置页「关于」文案同步为「启动时检查更新（仅提醒，不自动安装）」。
+- `UpdateService` 新增启动检查与通知文案构造，`TrayIconService` 支持 `Shell_NotifyIcon(NIF_INFO)` 通知与点击回调；补充 4 个启动检查单元测试（单元测试共 94 个）。
+
+### 官网与文档
+
+- 官网源码迁移到 `site/`（`index.html`、`assets/css/styles.css`、`assets/js/app.js`、`assets/screenshots/`），由 GitHub Pages Actions 部署，资源与页面逻辑拆分维护。
+- 首屏示例窗口新增滚动驱动的深度交换动效：主窗上移、快控小窗下沉后前后景深互换并回到原坐标，尊重 `prefers-reduced-motion`；移除旧的「实时电平同步」悬浮标签与功能页更新横幅。
+- 同步更新 README、官网、开发/产品/架构/测试文档与 v0.4.4 发行说明。
+
 ## 0.4.3 — 2026-12-30
 
 ### 新增：浅色皮肤（浅蓝白 + Windows 主题蓝）

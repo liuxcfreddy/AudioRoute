@@ -11,7 +11,7 @@
 - **官网**：<https://liuxcfreddy.github.io/AudioRoute/>
 - **下载**：[GitHub Releases](https://github.com/liuxcfreddy/AudioRoute/releases)（镜像：[Gitee Releases](https://gitee.com/liuxcfreddy/AudioRoute/releases)）
 - **源码**：[GitHub（主仓库）](https://github.com/liuxcfreddy/AudioRoute) · [Gitee（镜像）](https://gitee.com/liuxcfreddy/AudioRoute)
-- **版本**：v0.4.3 · [发行说明](docs/releases/v0.4.3.md) · [CHANGELOG](CHANGELOG.md)
+- **版本**：v0.4.4 · [发行说明](docs/releases/v0.4.4.md) · [CHANGELOG](CHANGELOG.md)
 - **许可**：MIT · 本地优先，无登录、无遥测、无广告
 
 ---
@@ -24,7 +24,7 @@
 - **总体输出音量**：直接控制当前默认输出设备的主音量与静音，键盘音量键或系统设置中的外部改动会自动同步。
 - **托盘与快控小窗**：左键托盘图标弹出右下角快控小窗，右键打开系统菜单；支持失焦自动收回、关闭主窗口隐藏到托盘、开机自启与单实例运行。
 - **双主题皮肤**：设置 →「外观」可在深色（深蓝黑，默认）与浅色（浅蓝白 + Windows 主题蓝 `#0078D4`）之间即时切换，并随 `ui.json` 持久化；主窗口与快控小窗同步生效。
-- **检查更新与诊断**：设置页可手动检查更新：优先检测 GitHub（测速 ≥1 MB/s 使用），不达标自动切换 Gitee 镜像（≥500 KB/s），两端均不达标报错「检查失败」（不做后台自动更新）；诊断页支持导出脱敏诊断包、重新应用路由与还原按应用系统覆盖。
+- **检查更新与诊断**：启动时自动检查一次是否有新版本，发现新版本通过 Windows 通知提醒（点击通知打开设置页）；设置页也可手动检查更新：优先检测 GitHub（测速 ≥1 MB/s 使用），不达标自动切换 Gitee 镜像（≥500 KB/s），两端均不达标报错「检查失败」（不做后台自动安装或自动下载）；诊断页支持导出脱敏诊断包、重新应用路由与还原按应用系统覆盖。
 
 ---
 
@@ -52,12 +52,12 @@
 
 | 版本 | 下载 | 说明 |
 | --- | --- | --- |
-| **安装版（推荐）** | [`AudioRoute-0.4.3-x64.msi`](https://github.com/liuxcfreddy/AudioRoute/releases/download/v0.4.3/AudioRoute-0.4.3-x64.msi) | 中文安装向导，默认安装到 `C:\Program Files\AudioRoute\`，带开始菜单快捷方式和卸载入口。安装、升级需 UAC 管理员权限。 |
-| **便携版** | [`AudioRoute-0.4.3-win-x64-portable.zip`](https://github.com/liuxcfreddy/AudioRoute/releases/download/v0.4.3/AudioRoute-0.4.3-win-x64-portable.zip) | 解压后双击 `AudioRoute\AudioRoute.exe` 运行，无需管理员权限，不写开始菜单或卸载列表。 |
+| **安装版（推荐）** | [`AudioRoute-0.4.4-x64.msi`](https://github.com/liuxcfreddy/AudioRoute/releases/download/v0.4.4/AudioRoute-0.4.4-x64.msi) | 中文安装向导，默认安装到 `C:\Program Files\AudioRoute\`，带开始菜单快捷方式和卸载入口。安装、升级需 UAC 管理员权限。 |
+| **便携版** | [`AudioRoute-0.4.4-win-x64-portable.zip`](https://github.com/liuxcfreddy/AudioRoute/releases/download/v0.4.4/AudioRoute-0.4.4-win-x64-portable.zip) | 解压后双击 `AudioRoute\AudioRoute.exe` 运行，无需管理员权限，不写开始菜单或卸载列表。 |
 
-- **升级与更新**：直接运行新版 MSI 可自动升级安装版；已安装 0.4.1 / 0.4.2 可在「设置 → 检查更新」中升级到 v0.4.3（GitHub 优先，Gitee 镜像兜底），0.4.0 及更早请下载 v0.4.3 手动升级。便携版退出后解压覆盖原目录即可。
+- **升级与更新**：直接运行新版 MSI 可自动升级安装版；已安装 0.4.1 – 0.4.3 可在启动时收到更新通知，也可在「设置 → 检查更新」中升级到 v0.4.4（GitHub 优先，Gitee 镜像兜底），0.4.0 及更早请下载 v0.4.4 手动升级。便携版退出后解压覆盖原目录即可。
 - **代码签名**：安装包暂未签名，Windows 可能提示「未知发布者」或 SmartScreen；请核对发布页提供的 `SHA256SUMS.txt`（`Get-FileHash <文件> -Algorithm SHA256`）。
-- **下载源**：主下载源为 GitHub Releases；国内网络直连下载较慢时，也可在 [Gitee 镜像发行页](https://gitee.com/liuxcfreddy/AudioRoute/releases/tag/v0.4.3) 获取完全相同的文件（SHA-256 一致）。
+- **下载源**：主下载源为 GitHub Releases；国内网络直连下载较慢时，也可在 [Gitee 镜像发行页](https://gitee.com/liuxcfreddy/AudioRoute/releases/tag/v0.4.4) 获取完全相同的文件（SHA-256 一致）。
 - **数据与卸载**：配置、规则与日志保存在 `%LOCALAPPDATA%\AudioRoute`。卸载程序不会删除该目录；两个版本共用这份配置，请不要同时运行。
 - **开机自启**：在设置页或首次引导中开关（写入当前用户 `Run` 键）。若从便携版换到安装版，请重新开关一次自启，让路径指向新的程序位置。
 

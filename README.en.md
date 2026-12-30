@@ -11,7 +11,7 @@
 - **Website**: <https://liuxcfreddy.github.io/AudioRoute/>
 - **Downloads**: [GitHub Releases](https://github.com/liuxcfreddy/AudioRoute/releases) (mirror: [Gitee Releases](https://gitee.com/liuxcfreddy/AudioRoute/releases))
 - **Source**: [GitHub (primary)](https://github.com/liuxcfreddy/AudioRoute) · [Gitee (mirror)](https://gitee.com/liuxcfreddy/AudioRoute)
-- **Version**: v0.4.3 · [Release notes](docs/releases/v0.4.3.md) · [CHANGELOG](CHANGELOG.md)
+- **Version**: v0.4.4 · [Release notes](docs/releases/v0.4.4.md) · [CHANGELOG](CHANGELOG.md)
 - **License**: MIT · Local-first, no account, no telemetry, no ads
 
 > **Note**: The app UI is currently **Simplified Chinese**. This document describes the features and usage in English.
@@ -54,12 +54,12 @@ More screenshots are available in [`docs/screenshots/`](docs/screenshots/).
 
 | Edition | Download | Details |
 | --- | --- | --- |
-| **Installer (MSI)** | [`AudioRoute-0.4.3-x64.msi`](https://github.com/liuxcfreddy/AudioRoute/releases/download/v0.4.3/AudioRoute-0.4.3-x64.msi) | Windows Installer wizard. Installs to `C:\Program Files\AudioRoute\` by default with a Start Menu shortcut and uninstall entry. Requires UAC elevation to install/upgrade. |
-| **Portable (ZIP)** | [`AudioRoute-0.4.3-win-x64-portable.zip`](https://github.com/liuxcfreddy/AudioRoute/releases/download/v0.4.3/AudioRoute-0.4.3-win-x64-portable.zip) | Extract anywhere and run `AudioRoute\AudioRoute.exe`. No admin rights required; no Start Menu or uninstall registry entries. |
+| **Installer (MSI)** | [`AudioRoute-0.4.4-x64.msi`](https://github.com/liuxcfreddy/AudioRoute/releases/download/v0.4.4/AudioRoute-0.4.4-x64.msi) | Windows Installer wizard. Installs to `C:\Program Files\AudioRoute\` by default with a Start Menu shortcut and uninstall entry. Requires UAC elevation to install/upgrade. |
+| **Portable (ZIP)** | [`AudioRoute-0.4.4-win-x64-portable.zip`](https://github.com/liuxcfreddy/AudioRoute/releases/download/v0.4.4/AudioRoute-0.4.4-win-x64-portable.zip) | Extract anywhere and run `AudioRoute\AudioRoute.exe`. No admin rights required; no Start Menu or uninstall registry entries. |
 
-- **Upgrades**: running a newer MSI upgrades the installed edition while preserving settings. Installed 0.4.1 / 0.4.2 builds can update via **Settings → Check for updates** (GitHub first with Gitee mirror fallback) once v0.4.3 is published; for v0.4.0 or earlier, download the v0.4.3 MSI manually. For the portable edition, close the app and extract the new ZIP over the old folder.
+- **Upgrades**: running a newer MSI upgrades the installed edition while preserving settings. Installed 0.4.1 – 0.4.3 builds get a Windows notification at startup when a new version is available, or can update via **Settings → Check for updates** (GitHub first with Gitee mirror fallback) once v0.4.4 is published; for v0.4.0 or earlier, download the v0.4.4 MSI manually. For the portable edition, close the app and extract the new ZIP over the old folder.
 - **Unsigned binaries**: releases are not code-signed yet, so Windows may show an "Unknown publisher" or SmartScreen prompt. Verify downloads against `SHA256SUMS.txt` on the release page (`Get-FileHash <file> -Algorithm SHA256`).
-- **Download source**: primary downloads are hosted on GitHub Releases. If direct GitHub downloads are slow on your network, the [Gitee mirror release](https://gitee.com/liuxcfreddy/AudioRoute/releases/tag/v0.4.3) hosts identical files with the same SHA-256 hashes.
+- **Download source**: primary downloads are hosted on GitHub Releases. If direct GitHub downloads are slow on your network, the [Gitee mirror release](https://gitee.com/liuxcfreddy/AudioRoute/releases/tag/v0.4.4) hosts identical files with the same SHA-256 hashes.
 - **Data & uninstalling**: settings, rules and logs live in `%LOCALAPPDATA%\AudioRoute` and are kept when uninstalling. Both editions share this folder — do not run both at the same time.
 - **Start at login**: controlled in Settings (writes the per-user `Run` registry value). When switching from portable to installed, toggle start-at-login once more so it points to the new executable path.
 

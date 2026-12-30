@@ -9,7 +9,7 @@ AudioRoute 的完整文档都在这里。建议先读 [README](../README.md) 了
 | [开发指南](development.md) | 仓库结构、命名与编码约定、运行时文件、构建/测试/发布脚本、依赖与系统工具实测环境 |
 | [路线图与风险](roadmap.md) | 里程碑与完成情况、风险清单与应对、执行复盘、后续计划 |
 | [测试与验收](testing.md) | 单元测试、探针工具、逐项验收结果、安装版/便携版验证与已知未覆盖项 |
-| [发行说明](releases/v0.4.3.md) | v0.4.3 深浅双主题、快控小窗多屏/页签定位修复与代码规范说明（历史版本：[v0.4.2](releases/v0.4.2.md)、[v0.4.1](releases/v0.4.1.md)、[v0.4.0](releases/v0.4.0.md)） |
+| [发行说明](releases/v0.4.4.md) | v0.4.4 启动时检查更新与 Windows 通知提醒、官网动效更新说明（历史版本：[v0.4.3](releases/v0.4.3.md)、[v0.4.2](releases/v0.4.2.md)、[v0.4.1](releases/v0.4.1.md)、[v0.4.0](releases/v0.4.0.md)） |
 
 界面截图位于 [screenshots/](screenshots/)。
 

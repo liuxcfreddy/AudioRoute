@@ -7,6 +7,7 @@ using AudioRoute.App.Models;
 using AudioRoute.App.Shell;
 using AudioRoute.App.Storage;
 using AudioRoute.App.Themes;
+using AudioRoute.App.Updates;
 
 namespace AudioRoute.App;
 
@@ -21,6 +22,7 @@ public partial class App : Application
     private FlyoutController? _flyoutController;
     private TrayIconService? _trayIcon;
     private AutostartService? _autostart;
+    private CancellationTokenSource? _startupUpdateCts;
     private bool _exiting;
 
     protected override void OnStartup(StartupEventArgs e)
@@ -86,6 +88,7 @@ public partial class App : Application
 
             _trayIcon = new TrayIconService(_log);
             _trayIcon.LeftClick += point => _flyoutController.ToggleFromTray(point);
+            _trayIcon.NotificationClicked += () => Dispatcher.BeginInvoke(() => ShowMainWindow("settings"));
             _trayIcon.MenuBuilder = BuildTrayMenu;
             _trayIcon.SetTooltip(BuildTrayTooltip());
 
@@ -103,6 +106,9 @@ public partial class App : Application
             {
                 Dispatcher.BeginInvoke(DispatcherPriority.ApplicationIdle, new Action(ShowFlyoutFromExternal));
             }
+
+            _startupUpdateCts = new CancellationTokenSource();
+            _ = CheckForUpdatesOnStartupAsync(_paths, _log, _startupUpdateCts.Token);
 
             _log.Info("app", $"Started. autostart={isAutostart} showFlyout={isShowFlyout} dataDir={_paths.Root}");
         }
@@ -172,6 +178,35 @@ public partial class App : Application
     {
         if (_exiting || _flyoutController is null) return;
         _flyoutController.ShowFromExternal();
+    }
+
+    private async Task CheckForUpdatesOnStartupAsync(AppPaths paths, AppLog log, CancellationToken cancellationToken)
+    {
+        try
+        {
+            var service = new UpdateService(paths, log);
+            var result = await service.CheckForUpdatesOnStartupAsync(cancellationToken).ConfigureAwait(false);
+            if (result is null || cancellationToken.IsCancellationRequested) return;
+            var notification = UpdateService.CreateStartupUpdateNotification(result);
+            if (notification is null) return;
+
+            await Dispatcher.BeginInvoke(new Action(() =>
+            {
+                if (_exiting || cancellationToken.IsCancellationRequested) return;
+                if (_trayIcon?.ShowNotification(notification.Title, notification.Body) == true)
+                {
+                    log.Info("update", $"已通过 Windows 通知提醒新版本 {UpdateVersion.FormatDisplay(result.LatestVersion)}。");
+                }
+            }));
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            // Application is exiting.
+        }
+        catch (Exception ex)
+        {
+            try { log.Debug("update", "启动检查异常：" + ex.Message); } catch { }
+        }
     }
 
     private IReadOnlyList<TrayMenuEntry> BuildTrayMenu()
@@ -283,6 +318,7 @@ public partial class App : Application
             // ignore
         }
 
+        try { _startupUpdateCts?.Cancel(); } catch { }
         try { _trayIcon?.Dispose(); } catch { }
         _trayIcon = null;
         try { _flyoutController?.Dispose(); } catch { }
@@ -314,6 +350,7 @@ public partial class App : Application
         if (!_exiting)
         {
             _exiting = true;
+            try { _startupUpdateCts?.Cancel(); } catch { }
             try { _trayIcon?.Dispose(); } catch { }
             try { _flyoutController?.Dispose(); } catch { }
             try { _controller?.Dispose(); } catch { }

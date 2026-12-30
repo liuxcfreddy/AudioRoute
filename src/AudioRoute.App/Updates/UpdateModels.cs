@@ -67,6 +67,8 @@ public enum UpdateCheckOutcome
     NoRelease
 }
 
+public sealed record UpdateNotification(string Title, string Body);
+
 public sealed class UpdateCheckResult
 {
     public UpdateCheckOutcome Outcome { get; init; }

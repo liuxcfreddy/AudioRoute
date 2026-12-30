@@ -1,12 +1,12 @@
 # 路线图与风险
 
-> 当前版本 **v0.4.1**（2026-12-27，MIT 开源）。P0 功能已全部落地并完成验证；v0.2.0 / v0.2.1 / v0.3.0 依次新增了全局默认输出切换、每应用「系统默认」选项、总体输出音量与默认麦克风输入音量；v0.4.0 完成开源化整理并提供 **安装版（MSI，WiX v6，per-machine、开始菜单、ARP、升级/卸载）** 与 **便携版（ZIP）** 两个发行版本；v0.4.1 修复安装版开始菜单/任务栏图标空白，并在设置页新增手动「检查更新」（Gitee Releases，按版本类型下载 MSI/ZIP）。
+> 当前版本 **v0.4.4**（2026-12-30，MIT 开源）。P0 功能已全部落地并完成验证；v0.2.0 / v0.2.1 / v0.3.0 依次新增了全局默认输出切换、每应用「系统默认」选项、总体输出音量与默认麦克风输入音量；v0.4.0 完成开源化整理并提供 **安装版（MSI，WiX v6，per-machine、开始菜单、ARP、升级/卸载）** 与 **便携版（ZIP）** 两个发行版本；v0.4.1 – v0.4.3 依次加入手动检查更新、GitHub 优先 + Gitee 镜像双源测速、深浅双主题与混合 DPI 多屏快控小窗定位修复；v0.4.4 新增启动时检查更新与 Windows 通知提醒。
 
 ## 1. 项目边界
 
 - **开源许可**：MIT（见 [LICENSE](../LICENSE)）。
 - **目标平台**：Windows 11 24H2（build 26100）及以上，x64；验证环境为 Windows 11 26H2（build 26300.10251，x64）。
-- **形态**：单进程 WPF 桌面应用，提供自包含便携 ZIP 与 per-machine MSI 安装版；无登录、无账号、无遥测、无后台自动更新；仅手动点击「检查更新」时访问 Gitee Releases。
+- **形态**：单进程 WPF 桌面应用，提供自包含便携 ZIP 与 per-machine MSI 安装版；无登录、无账号、无遥测、无后台自动安装；启动时检查一次新版本并通过 Windows 通知提醒，设置页也支持手动「检查更新」（GitHub 优先、Gitee 镜像兜底）。
 - **功能边界**：
   - 播放：按应用选择播放输出设备（主输出），不做虚拟声卡；
   - 输出：一键切换 Windows 默认输出设备（同时设置默认输出、默认多媒体输出、默认通信输出）；
@@ -25,7 +25,7 @@
 | 默认设备切换 | `PolicyConfigClient`（CLSID `870af99c-171d-4f9e-af0d-e63df40c2bc9`）的 `IPolicyConfig::SetDefaultEndpoint` 可用；`IPolicyConfig` RCW 线程套间绑定，每次调用在当前线程现场创建并释放。默认输出写 `eRender` 三 role（Console/Multimedia/Communications），默认麦克风写 `eCapture` 两 role（Console/Communications），逐一用 `GetDefaultAudioEndpoint` 回读校验。 |
 | 端点音量 | 公开 Core Audio 接口 `IAudioEndpointVolume`（经 NAudio `MMDevice.AudioEndpointVolume`）：`MasterVolumeLevelScalar` / `Mute` 可读写当前默认输出与默认麦克风；Windows 11 设置改默认输出通常只更新 Console + Multimedia，Communications 可能保留旧设备，诊断页会提示角色不一致。 |
 | 托盘与快控小窗 | 未使用 WPF-UI / H.NotifyIcon：自绘 Fluent 深色/浅色双主题样式（浅色强调色 `#0078D4`）+ 自封装 `Shell_NotifyIcon` 与原生菜单；快控小窗为透明无边框窗口 + 自绘半透明卡片/阴影（未启用 DWM Acrylic）；按点击所在显示器的工作区物理像素定位（混合 DPI 多屏安全），失焦 120 ms 延迟 + 120 ms 动画收回。 |
-| 更新检查（手动） | Gitee Releases API（公开、未登录） | 设置页手动检查最新版本；按安装版/便携版选择 MSI/ZIP 并流式下载（v0.4.1 已实现）；需保证 `releases/latest` 的 tag 与资产命名约定一致 |
+| 更新检查与提醒 | GitHub Releases API 优先、Gitee 镜像回退（公开、未登录） | 启动时轻量检查版本，发现新版本通过 Windows 通知提醒；设置页手动检查并测速选择下载源，按安装版/便携版选择 MSI/ZIP 并流式下载；需保证 `releases/latest` 的 tag 与资产命名约定一致 |
 | 配置可靠性 | 原子写入 + 3 份备份轮转 + 损坏隔离与自动回退；配置模型不保存 PID、默认设备或端点音量。 |
 | 进程回环（P1 预备） | 未实现；NAudio 3.4 已提供 `WasapiRecorderBuilder.WithProcessLoopback(...).BuildAsync()`，启用 P1 前需用 `tools/LoopbackTone` 做稳定性探针。 |
 
@@ -39,7 +39,7 @@
 | **M1 核心可用** | 完成 | 单进程 WPF 骨架、单实例、托盘/快控小窗、播放矩阵与路由策略、会话音量/静音/电平、默认麦克风切换、配置持久化 |
 | **M2 完整体验** | 完成 | 麦克风页、设备管理、首次引导、设置与开机自启、诊断页（能力/事件/诊断包/还原所有系统修改）、降级提示与错误横幅 |
 | **M3 稳定与发布** | 完成（部分长稳项目待社区补测） | 关闭到托盘、配置损坏回退、异常后对账、空闲 CPU/内存优化、隐藏时不重建 UI、自包含发布与文档 |
-| **后续版本** | 已发布 | v0.1.0（P0）、v0.2.0（全局默认输出切换）、v0.2.1（每应用「系统默认」选项）、v0.3.0（总体输出音量 / 默认麦克风输入音量）、v0.4.0（MIT 开源、双版本发行：Windows Installer 安装版 MSI + 便携版 ZIP）、v0.4.1（安装版图标修复、设置页手动检查更新与下载） |
+| **后续版本** | 已发布 | v0.1.0（P0）、v0.2.0（全局默认输出切换）、v0.2.1（每应用「系统默认」选项）、v0.3.0（总体输出音量 / 默认麦克风输入音量）、v0.4.0（MIT 开源、双版本发行：Windows Installer 安装版 MSI + 便携版 ZIP）、v0.4.1（安装版图标修复、设置页手动检查更新与下载）、v0.4.2（GitHub 优先 + Gitee 镜像双源测速）、v0.4.3（深浅双主题与多屏快控小窗修复）、v0.4.4（启动时检查更新与 Windows 通知提醒） |
 
 ```text
 v0.1.0  P0：按应用路由 · 默认麦克风 · 托盘/快控小窗 · 诊断

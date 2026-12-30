@@ -63,7 +63,31 @@ public sealed class TrayIconService : IDisposable
     }
 
     public event Action<NativeMethods.POINT>? LeftClick;
+    public event Action? NotificationClicked;
     public Func<IReadOnlyList<TrayMenuEntry>>? MenuBuilder;
+
+    public bool ShowNotification(string title, string message)
+    {
+        if (_disposed || !_added) return false;
+        var data = CreateIconData();
+        data.uFlags = NifMessage | NifIcon | NifTip | NifInfo;
+        data.szInfoTitle = Truncate(title, 63);
+        data.szInfo = Truncate(message, 255);
+        data.dwInfoFlags = NiifInfo | NiifRespectQuietTime;
+        var ok = Shell_NotifyIconW(NimModify, ref data);
+        if (!ok)
+        {
+            _log.Warn("tray", "Shell_NotifyIcon(NIM_MODIFY, NIF_INFO) failed.");
+        }
+
+        return ok;
+    }
+
+    private static string Truncate(string? text, int maxLength)
+    {
+        var value = (text ?? string.Empty).Trim();
+        return value.Length <= maxLength ? value : value[..maxLength];
+    }
 
     public void SetTooltip(string text)
     {
@@ -128,6 +152,10 @@ public sealed class TrayIconService : IDisposable
                 case WmContextMenu:
                     handled = true;
                     ShowContextMenu();
+                    return IntPtr.Zero;
+                case NinBalloonUserClick:
+                    handled = true;
+                    NotificationClicked?.Invoke();
                     return IntPtr.Zero;
             }
         }

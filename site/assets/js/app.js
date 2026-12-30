@@ -182,8 +182,8 @@
             alt: 'AudioRoute 设置页与检查更新卡片',
             title: '设置与手动检查更新',
             desc: '新增「外观」深浅主题切换；自启开关、断连回退、日志级别集中管理；底部「检查更新」手动查询发布更新，按版本类型下载更新包。',
-            points: ['设置 → 外观可即时切换深色 / 浅色皮肤', '更新卡片显示当前版本、最新版本与发行说明', '关于区明示 MIT 开源、无遥测、不自动更新'],
-            note: 'v0.4.3 实际运行截图 · 深色 / 浅色主题随页面滚动同步 · 仅手动点击时才访问网络',
+            points: ['设置 → 外观可即时切换深色 / 浅色皮肤', '更新卡片显示当前版本、最新版本与发行说明', '关于区明示 MIT 开源、无遥测、启动检查更新（仅提醒）'],
+            note: '实际运行截图 · 深色 / 浅色主题随页面滚动同步 · 仅在启动和手动检查时访问网络',
             flyout: false
         },
         flyout: {
@@ -285,12 +285,12 @@
 
         var originalLabel = label.textContent;
         var downloadUrls = {
-            github: 'https://github.com/liuxcfreddy/AudioRoute/releases/download/v0.4.3/AudioRoute-0.4.3-x64.msi',
-            gitee: 'https://gitee.com/liuxcfreddy/AudioRoute/releases/download/v0.4.3/AudioRoute-0.4.3-x64.msi'
+            github: 'https://github.com/liuxcfreddy/AudioRoute/releases/download/v0.4.4/AudioRoute-0.4.4-x64.msi',
+            gitee: 'https://gitee.com/liuxcfreddy/AudioRoute/releases/download/v0.4.4/AudioRoute-0.4.4-x64.msi'
         };
         var probeUrls = {
-            github: 'https://api.github.com/repos/liuxcfreddy/AudioRoute/releases/tags/v0.4.3',
-            gitee: 'https://gitee.com/api/v5/repos/liuxcfreddy/AudioRoute/releases/tags/v0.4.3'
+            github: 'https://api.github.com/repos/liuxcfreddy/AudioRoute/releases/tags/v0.4.4',
+            gitee: 'https://gitee.com/api/v5/repos/liuxcfreddy/AudioRoute/releases/tags/v0.4.4'
         };
         var busy = false;
 
@@ -318,7 +318,7 @@
         function triggerDownload(url) {
             var a = document.createElement('a');
             a.href = url;
-            a.download = 'AudioRoute-0.4.3-x64.msi';
+            a.download = 'AudioRoute-0.4.4-x64.msi';
             a.rel = 'noopener';
             a.style.display = 'none';
             document.body.appendChild(a);
@@ -386,5 +386,55 @@
         window.addEventListener('resize', requestUpdate);
         window.addEventListener('load', requestUpdate);
         updateThemeProgress();
+    })();
+
+    // Hero depth-swap animation: main window starts on top; scrolling lifts it, sinks the flyout, then swaps depth
+    (function () {
+        var visual = document.querySelector('.hero-visual');
+        var mainWindow = document.querySelector('.hero-window');
+        var flyout = document.querySelector('.flyout-float');
+        if (!visual || !mainWindow || !flyout) return;
+        if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+
+        var ticking = false;
+
+        function clamp01(v) { return Math.max(0, Math.min(1, v)); }
+        function ease(t) { t = clamp01(t); return t * t * (3 - 2 * t); }
+        function segment(p, start, end) { return ease((p - start) / (end - start)); }
+
+        function updateHeroSwap() {
+            ticking = false;
+            var desktop = !window.matchMedia || window.matchMedia('(min-width: 1121px)').matches;
+            var range = desktop ? 420 : 190;
+            var progress = clamp01((window.scrollY || window.pageYOffset) / range);
+
+            // 1) Separate vertically: main window rises, flyout sinks (still main in front)
+            var sepIn = segment(progress, 0.0, 0.28);
+            var sepOut = segment(progress, 0.60, 1.0);
+            var sep = sepIn * (1 - sepOut);
+
+            // 2) Swap depth: the rear flyout moves forward (+Z), the front main window moves back (-Z)
+            var depth = segment(progress, 0.28, 0.60);
+
+            // 3) The final segment returns both to their original X/Y coordinates with layers swapped
+            visual.style.setProperty('--sep', sep.toFixed(4));
+            visual.style.setProperty('--depth', depth.toFixed(4));
+
+            var flyoutOnTop = depth >= 0.42;
+            flyout.style.zIndex = flyoutOnTop ? '7' : '3';
+            mainWindow.style.zIndex = flyoutOnTop ? '4' : '5';
+        }
+
+        function requestHeroSwapUpdate() {
+            if (ticking) return;
+            ticking = true;
+            if (window.requestAnimationFrame) requestAnimationFrame(updateHeroSwap);
+            else updateHeroSwap();
+        }
+
+        window.addEventListener('scroll', requestHeroSwapUpdate, { passive: true });
+        window.addEventListener('resize', requestHeroSwapUpdate);
+        window.addEventListener('load', requestHeroSwapUpdate);
+        updateHeroSwap();
     })();
 })();

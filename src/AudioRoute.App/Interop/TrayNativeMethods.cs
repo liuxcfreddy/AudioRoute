@@ -8,9 +8,13 @@ internal static class TrayNativeMethods
     public const uint NifMessage = 0x00000001;
     public const uint NifIcon = 0x00000002;
     public const uint NifTip = 0x00000004;
+    public const uint NifInfo = 0x00000010;
     public const uint NimAdd = 0x00000000;
     public const uint NimModify = 0x00000001;
     public const uint NimDelete = 0x00000002;
+    public const uint NiifInfo = 0x00000001;
+    public const uint NiifRespectQuietTime = 0x00000080;
+    public const int NinBalloonUserClick = 0x0405;
 
     public const uint MfString = 0x00000000;
     public const uint MfChecked = 0x00000008;

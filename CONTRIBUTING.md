@@ -18,7 +18,7 @@ AudioRoute 是一个 **Windows 11 x64 单进程桌面应用**（C# / .NET 10 / W
 **不接受的改动方向**（除非维护者明确同意）：
 
 - 引入内核/用户态音频驱动、虚拟声卡（如 VB-CABLE）或按应用分配麦克风；
-- 引入登录、账号、云同步、遥测、后台自动更新或任何后台上传；
+- 引入登录、账号、云同步、遥测、后台自动下载/安装或任何后台上传（启动时单次检查新版本并提醒不在禁止范围内）；
 - 依赖管理员权限常驻服务或安装器才能运行核心功能；
 - 引入 GPL/AGPL 等不兼容 MIT 的第三方代码。
 
@@ -87,9 +87,9 @@ $env:AUDIOROUTE_DATA_DIR = "$env:TEMP\audioroute-dev"
 - 版本号唯一来源是 `Directory.Build.props` 的 `<Version>`；发布前在 `CHANGELOG.md` 与 `docs\releases\v<version>.md` 写好发行说明。
 - 运行 `tools\scripts\package.ps1` 生成 `dist\release\` 下的资产（MSI、便携 ZIP、发行说明、`SHA256SUMS.txt`），并用真实 Windows 账户验证 MSI 的安装、开始菜单启动与卸载。
 - 正式发布以 GitHub Releases 为主：在 GitHub 主仓库创建 `v<version>` 标签对应的 Release 并上传 `dist\release\` 中的 MSI、便携 ZIP、发行说明与 `SHA256SUMS.txt`。
-- Gitee 仅作为镜像：`tools\scripts\release-gitee.ps1` 用于同步 Gitee 镜像 Release（令牌可提前用 `tools\scripts\set-gitee-token.ps1` 存入 Windows 凭据管理器，或临时用 `GITEE_TOKEN` / `-Token` 提供；令牌不要写入 git config、仓库或提交到 Git）。当前客户端「检查更新」仍读取 Gitee 镜像 Release，因此每次正式发布后请同步 Gitee Release，直到客户端更新源切换为 GitHub。
-- 发布标签约定为 `v<version>`（例如 `v0.4.1`）。
-- 检查更新（设置页）只在用户手动点击时访问更新接口；客户端中不得写入任何 Token/凭证。修改更新逻辑或发布资产命名（`AudioRoute-<ver>-x64.msi`、`AudioRoute-<ver>-win-x64-portable.zip`）时，请同步更新 `Updates/` 单元测试与发行说明。
+- Gitee 仅作为镜像：`tools\scripts\release-gitee.ps1` 用于同步 Gitee 镜像 Release（令牌可提前用 `tools\scripts\set-gitee-token.ps1` 存入 Windows 凭据管理器，或临时用 `GITEE_TOKEN` / `-Token` 提供；令牌不要写入 git config、仓库或提交到 Git）。客户端启动检查与设置页检查优先 GitHub、失败时回退 Gitee 镜像，因此每次正式发布后仍需同步 Gitee Release。
+- 发布标签约定为 `v<version>`（例如 `v0.4.4`）。
+- 更新检查只在应用启动时执行一次，以及用户手动点击「检查更新」时访问更新接口；不做周期轮询，客户端中不得写入任何 Token/凭证。修改更新逻辑或发布资产命名（`AudioRoute-<ver>-x64.msi`、`AudioRoute-<ver>-win-x64-portable.zip`）时，请同步更新 `Updates/` 单元测试与发行说明。
 
 ## 提交 Pull Request
 

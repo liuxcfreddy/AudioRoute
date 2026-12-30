@@ -27,6 +27,57 @@ public sealed class UpdateService
 
     public bool IsInstalledEdition { get; }
 
+    /// <summary>
+    /// Lightweight startup check: query GitHub first, fall back to Gitee.
+    /// Does not run the download speed probe or surface errors to the user.
+    /// </summary>
+    public async Task<UpdateCheckResult?> CheckForUpdatesOnStartupAsync(CancellationToken cancellationToken = default)
+    {
+        foreach (var source in new[] { UpdateSource.GitHub, UpdateSource.Gitee })
+        {
+            var name = UpdateSources.DisplayName(source);
+            try
+            {
+                var release = await _client.GetLatestAsync(source, cancellationToken).ConfigureAwait(false);
+                if (release is null)
+                {
+                    _log.Debug("update", $"启动检查：{name} 暂无已发布版本。");
+                    continue;
+                }
+
+                var result = Evaluate(AppVersion.Current, release, IsInstalledEdition, source);
+                var message = result.Outcome switch
+                {
+                    UpdateCheckOutcome.UpToDate => $"已是最新版本（{UpdateVersion.FormatDisplay(result.LatestVersion)}，源：{name}）。",
+                    UpdateCheckOutcome.NewerThanLatest => $"当前版本 {AppVersion.DisplayWithV} 高于 {name} 最新发布 {UpdateVersion.FormatDisplay(result.LatestVersion)}。",
+                    _ => $"发现新版本 {UpdateVersion.FormatDisplay(result.LatestVersion)}（源：{name}）。"
+                };
+                _log.Info("update", "启动检查：" + message);
+                return result;
+            }
+            catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+            {
+                throw;
+            }
+            catch (Exception ex)
+            {
+                _log.Debug("update", $"启动检查（{name}）失败：{ex.Message}");
+            }
+        }
+
+        return null;
+    }
+
+    public static UpdateNotification? CreateStartupUpdateNotification(UpdateCheckResult result)
+    {
+        if (result.Outcome != UpdateCheckOutcome.UpdateAvailable || result.LatestVersion is null) return null;
+        var latest = UpdateVersion.FormatDisplay(result.LatestVersion);
+        var current = UpdateVersion.FormatDisplay(result.CurrentVersion);
+        return new UpdateNotification(
+            "AudioRoute 有新版本可用",
+            $"{latest} 已发布（当前 {current}）。点击此通知打开设置页检查更新。");
+    }
+
     public async Task<UpdateCheckResult> CheckForUpdatesAsync(CancellationToken cancellationToken = default, IProgress<string>? status = null)
     {
         _log.Info("update", $"开始检查更新（当前版本 {AppVersion.Display}，{(IsInstalledEdition ? "安装版" : "便携版")}）。");

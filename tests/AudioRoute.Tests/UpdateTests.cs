@@ -1,5 +1,6 @@
 using System.IO;
 using System.Net.Http;
+using AudioRoute.App.Core;
 using AudioRoute.App.Diagnostics;
 using AudioRoute.App.Storage;
 using AudioRoute.App.Updates;
@@ -376,6 +377,81 @@ public sealed class UpdateTests : IDisposable
 
         await Assert.ThrowsAnyAsync<OperationCanceledException>(() => service.CheckForUpdatesAsync(cts.Token));
         Assert.Equal(new[] { UpdateSource.GitHub }, fake.LatestCalls);
+    }
+
+    [Fact]
+    public async Task StartupCheck_UsesGitHubWithoutSpeedProbe()
+    {
+        var fake = new FakeReleaseClient
+        {
+            OnGetLatest = (source, _) => Task.FromResult<ReleaseInfo?>(
+                source == UpdateSource.GitHub ? MakeRelease("9.9.9", "https://github-dl.test") : MakeRelease("9.9.9", "https://gitee-dl.test"))
+        };
+        var service = NewService(fake, installedEdition: false);
+
+        var result = await service.CheckForUpdatesOnStartupAsync();
+
+        Assert.NotNull(result);
+        Assert.Equal(UpdateCheckOutcome.UpdateAvailable, result!.Outcome);
+        Assert.Equal(UpdateSource.GitHub, result.Source);
+        Assert.Empty(fake.MeasureCalls);
+        Assert.Equal(new[] { UpdateSource.GitHub }, fake.LatestCalls);
+    }
+
+    [Fact]
+    public async Task StartupCheck_FallsBackToGiteeWhenGitHubUnavailable()
+    {
+        var fake = new FakeReleaseClient
+        {
+            OnGetLatest = (source, _) =>
+            {
+                if (source == UpdateSource.GitHub) throw new HttpRequestException("offline");
+                return Task.FromResult<ReleaseInfo?>(MakeRelease("9.9.9", "https://gitee-dl.test"));
+            }
+        };
+        var service = NewService(fake, installedEdition: false);
+
+        var result = await service.CheckForUpdatesOnStartupAsync();
+
+        Assert.NotNull(result);
+        Assert.Equal(UpdateSource.Gitee, result!.Source);
+        Assert.Equal(new[] { UpdateSource.GitHub, UpdateSource.Gitee }, fake.LatestCalls);
+    }
+
+    [Fact]
+    public async Task StartupCheck_UpToDateProducesNoNotification()
+    {
+        var current = UpdateVersion.FormatDisplay(AppVersion.Current, withPrefix: false);
+        var release = MakeRelease(current, "https://github-dl.test");
+        var fake = new FakeReleaseClient
+        {
+            OnGetLatest = (_, _) => Task.FromResult<ReleaseInfo?>(release)
+        };
+        var service = NewService(fake, installedEdition: false);
+
+        var result = await service.CheckForUpdatesOnStartupAsync();
+
+        Assert.NotNull(result);
+        Assert.Equal(UpdateCheckOutcome.UpToDate, result!.Outcome);
+        Assert.Null(UpdateService.CreateStartupUpdateNotification(result));
+    }
+
+    [Fact]
+    public async Task StartupCheck_UpdateAvailableProducesNotificationWithVersions()
+    {
+        var release = MakeRelease("9.9.9", "https://github-dl.test");
+        var fake = new FakeReleaseClient
+        {
+            OnGetLatest = (_, _) => Task.FromResult<ReleaseInfo?>(release)
+        };
+        var service = NewService(fake, installedEdition: false);
+
+        var result = await service.CheckForUpdatesOnStartupAsync();
+        var notification = UpdateService.CreateStartupUpdateNotification(result!);
+
+        Assert.NotNull(notification);
+        Assert.Contains("9.9.9", notification!.Title + notification.Body);
+        Assert.Contains(AppVersion.Display, notification.Body);
     }
 
     private sealed class FakeReleaseClient : IUpdateReleaseClient

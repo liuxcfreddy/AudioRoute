@@ -1,6 +1,6 @@
 # 测试与验收
 
-本文档记录 AudioRoute 的测试方式与逐项验收结果。验收条目对应 [产品与交互设计](product.md#12-验收标准p0) 第 12 节的 32 条标准：1–25 为 P0 基础项，26–29 为全局默认输出切换（v0.2.0），30 为每应用「系统默认」选项（v0.2.1），31–32 为总体输出音量与默认麦克风输入音量（v0.3.0）；v0.4.1 的安装版图标修复与检查更新见第 7 节，v0.4.2 双源测速检查更新见第 9 节，v0.4.3 双主题与快控小窗混合 DPI / 页签高度修复见第 10 节。
+本文档记录 AudioRoute 的测试方式与逐项验收结果。验收条目对应 [产品与交互设计](product.md#12-验收标准p0) 第 12 节的 32 条标准：1–25 为 P0 基础项，26–29 为全局默认输出切换（v0.2.0），30 为每应用「系统默认」选项（v0.2.1），31–32 为总体输出音量与默认麦克风输入音量（v0.3.0）；v0.4.1 的安装版图标修复与检查更新见第 7 节，v0.4.2 双源测速检查更新见第 9 节，v0.4.3 双主题与快控小窗混合 DPI / 页签高度修复见第 10 节，v0.4.4 启动检查更新通知与官网动效见第 11 节。
 
 - **测试环境**：Windows 11 26H2（build 26300.10251，x64），2560×1440 @125%，单显示器；音频设备包括 USB 音箱 JBL PS3300、显示器音频 Q27G2SD、USB 耳麦 XIBERIA K03S、板载麦克风及若干蓝牙端点。
 - **状态图例**：通过 / 部分验证 / 待补测（缺硬件或时间）/ 代码审查。
@@ -12,7 +12,7 @@
 | 层级 | 内容 | 运行方式 |
 | --- | --- | --- |
 | 构建 | `dotnet build AudioRoute.sln -c Debug`：0 警告 / 0 错误 | `tools\scripts\build.ps1` |
-| 单元测试（90 个，全部通过） | 快控状态机（10）；快控小窗混合 DPI 物理像素定位与页签高度切换底边锚定（5）；主题归一化与深浅主题资源 key 一致性（8）；配置原子写/备份恢复/损坏回退/归一化（13）；端点 ID 打包、短设备名、路径规范化、应用身份、默认输出切换排序 `PlaybackOutputList.ForSwitcher`、文件大小格式化（14）；诊断包脱敏与无音频校验（1）；检查更新（版本解析、Release JSON、双源测速阈值与回退选择、结果评估，39） | `tools\scripts\test.ps1` |
+| 单元测试（94 个，全部通过） | 快控状态机（10）；快控小窗混合 DPI 物理像素定位与页签高度切换底边锚定（5）；主题归一化与深浅主题资源 key 一致性（8）；配置原子写/备份恢复/损坏回退/归一化（13）；端点 ID 打包、短设备名、路径规范化、应用身份、默认输出切换排序 `PlaybackOutputList.ForSwitcher`、文件大小格式化（14）；诊断包脱敏与无音频校验（1）；检查更新（版本解析、Release JSON、双源测速阈值与回退选择、结果评估、启动检查与通知文案，43） | `tools\scripts\test.ps1` |
 | 系统接口探针 | `PolicyProbe`：`list`、`app-output`、`default-output`、`default-mic`、`endpoint-volume`、`snapshot`、`capture`、`session-volume` | `dotnet tools\PolicyProbe\bin\Debug\net10.0-windows\PolicyProbe.dll <command>` |
 | 回环测试音 | `LoopbackTone` 向指定/默认端点播放正弦测试音（可调频率、音量、时长），配合 `PolicyProbe capture` 验证声音实际到达哪个端点 | `tools\LoopbackTone\bin\Debug\net10.0-windows\LoopbackTone.exe` |
 | 界面验证 | UI Automation（`InvokePattern` / `RangeValuePattern` 等）+ Win32 `PrintWindow` 截图 + 应用日志 | 隔离数据目录下对发布版实测 |
@@ -169,4 +169,13 @@
 | 快控小窗页签切换高度锚定回归 | 通过 | 主屏 96 DPI 弹窗：初始 `(1494,560)-(1922,1034)`（高 474）→ 切「麦克风」`(1494,623)-(1922,1034)`（高 411）→ 切回「播放」`(1494,560)-(1922,1034)`（高 474），底部保持 `1034` 不变、切回后顶部恢复 `560`；重复切换一致。 |
 | v0.4.3 打包 | 通过 | `tools\scripts\package.ps1`：测试 90/90 通过，Release 发布 0 警告 0 错误；产出 `AudioRoute-0.4.3-x64.msi`（50,252,398 字节，SHA-256 `2572cbff98356d900b36a3d720be142b0fae2d1a9552e9df436ecc324a8b90fb`）、`AudioRoute-0.4.3-win-x64-portable.zip`（60,593,057 字节，SHA-256 `c80da1079fc23f3831839e2f1ae4f5c3cebae0a6bfd2accb132100deb6e08b3c`）、`RELEASE_NOTES-v0.4.3.md` 与 `SHA256SUMS.txt`。 |
 | 单元测试与格式/构建 | 通过 | `dotnet build`：0 警告 0 错误；`dotnet test`：90 通过 / 0 失败；`dotnet format --verify-no-changes --no-restore`：通过（退出码 0）；主题资源 key 深/浅各 51 个完全一致。 |
+
+## 11. v0.4.4 启动检查更新、Windows 通知与官网动效（2026-12-30）
+
+| 项目 | 状态 | 结果与证据 |
+| --- | --- | --- |
+| 启动检查逻辑（单元测试） | 通过 | `dotnet test`：**94 通过 / 0 失败**。新增 4 项：GitHub 可达时只请求 GitHub 且不调用测速；GitHub 抛异常时回退 Gitee；当前版本与线上一致时判定 `UpToDate` 且不生成通知；发现新版本时生成含最新版与当前版的 `UpdateNotification`。 |
+| 代码规范与格式 | 通过 | `dotnet format AudioRoute.sln --verify-no-changes --no-restore`：退出码 0；`dotnet build AudioRoute.sln -c Debug`：0 警告 0 错误；`node --check site/assets/js/app.js`：通过。审阅中修正启动检查日志可读性、`UpToDate` 测试版本语义、移除官网未使用的 `.span-12` 样式，并同步「关于」与隐私说明文案。 |
+| 官网首屏与响应式 | 通过 | 浏览器实测 `site/index.html`：无控制台错误；功能卡片 5 张（`span-7` + `span-5`、下方 3 张 `span-4`）；滚动驱动 `--sep` / `--depth` 更新，`prefers-reduced-motion` 下跳过动效；删除「实时电平同步」悬浮标签与功能页更新横幅后无残留引用。 |
+| v0.4.4 打包 | 通过 | `tools\scripts\package.ps1`：测试 94/94 通过，Release 发布 0 警告 0 错误；产出 `AudioRoute-0.4.4-x64.msi`（50,248,302 字节，SHA-256 `57ae4d4bb1b8977b652794833a76606ba2272c0afeca5d23a9bbc6a56f669681`）、`AudioRoute-0.4.4-win-x64-portable.zip`（60,595,833 字节，SHA-256 `f437d8b06494f0ea0ab5f1d4a4cf695dca284a101040a461d18c93577d8c518f`）、`RELEASE_NOTES-v0.4.4.md` 与 `SHA256SUMS.txt`。 |
 
