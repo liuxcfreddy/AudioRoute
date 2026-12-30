@@ -80,6 +80,7 @@ $env:AUDIOROUTE_DATA_DIR = "$env:TEMP\audioroute-dev"
 - **主题资源**：颜色/渐变/阴影放在 `Themes/Theme.Dark.xaml` 与 `Themes/Theme.Light.xaml`，两套 key 必须保持一致（`ThemeTests` 会校验）；界面控件使用 `DynamicResource` 引用主题资源，不要在 XAML/C# 中散落硬编码颜色；切换主题通过 `ThemeManager.Apply` 并写入 `ui.json.theme`。
 - 涉及系统接口（按应用端点、默认设备切换、端点音量、回环采集）改动时，请用 `tools/PolicyProbe` 与 `tools/LoopbackTone` 给出实测结果。
 - 提交前建议运行 `dotnet format AudioRoute.sln --verify-no-changes --no-restore`（CI 会执行同样检查）；`.editorconfig` 约束 file-scoped namespace，分析器豁免项需在 `.editorconfig` 注明原因。
+- **官网与文档分离**：GitHub Pages 官网源码位于 `site/`（`index.html` + `assets/css` + `assets/js` + `assets/screenshots`），由 `.github/workflows/pages.yml` 发布；`docs/` 只放项目文档、发行说明与文档截图。
 
 ## 打包与发布（维护者）
 

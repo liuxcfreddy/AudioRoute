@@ -30,7 +30,16 @@ Audio-Routing/
 │  ├─ roadmap.md                        # 路线图、风险与执行复盘
 │  ├─ testing.md                        # 测试与验收记录
 │  ├─ releases/v0.4.3.md                # 当前发行说明（GitHub Release 正文与镜像正文；历史版本保留）
-│  └─ screenshots/                      # 主窗口各页与快控小窗截图
+│  └─ screenshots/                      # 产品文档 / README 使用的主窗口各页与快控小窗截图
+│
+├─ site/                                # GitHub Pages 官网（独立静态站点，由 .github/workflows/pages.yml 发布）
+│  ├─ index.html                        # 落地页标记（样式/脚本独立拆分）
+│  ├─ .nojekyll
+│  ├─ favicon-32.png · favicon-64.png · favicon.ico · apple-touch-icon.png
+│  └─ assets/
+│     ├─ css/styles.css                 # 官网样式（CSS 变量驱动深色→浅色滚动过渡）
+│     ├─ js/app.js                      # 交互脚本（双源测速下载、滚动主题、图库、演示控件）
+│     └─ screenshots/                   # 官网专用截图（hero + gallery 深/浅成对截图）
 │
 ├─ installer/AudioRoute.Installer/      # 安装版（Windows Installer，WiX Toolset v6）
 │  ├─ AudioRoute.Installer.wixproj      # WixToolset.Sdk/6.0.2；引用 UI/Util 扩展；输出 MSI 到 dist\installer
@@ -88,6 +97,7 @@ Audio-Routing/
 **放置规则**
 
 - 新的 UI 页面放 `Views/` + 对应 `ViewModels/`；纯逻辑（状态机、解析器、排序、规则）放可测试的类，不依赖 WPF 窗口。
+- 官网（GitHub Pages 落地页）源码只放在 `site/`：`index.html` 只写结构，样式进 `site/assets/css/styles.css`，脚本进 `site/assets/js/app.js`，官网图片进 `site/assets/screenshots/`；项目文档与文档截图保留在 `docs/`，不要把官网文件混进 `docs/`。
 - 未公开接口只出现在 `Interop/AudioPolicyConfig.cs` 与 `Interop/PolicyConfigClient.cs`；Routing 通过 `PolicyAdapter` / `DefaultDeviceAdapter` 使用它们。
 - 探针与一次性脚本放 `tools/` 下，不混进 `src/AudioRoute.App`。
 - 测试记录更新到 [testing.md](testing.md)，产品/架构/路线图分别更新对应文档。
