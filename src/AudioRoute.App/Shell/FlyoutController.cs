@@ -25,9 +25,11 @@ public sealed class FlyoutController : IDisposable
     private DateTime _shownAtUtc;
     private DateTime _lastAutoHideAtUtc;
     private string? _lastHideReason;
-    private double _leftDip;
-    private double _bottomAnchorDip;
-    private double _topLimitDip;
+    private NativeMethods.RECT _workAreaPx;
+    private uint _targetDpiX = 96;
+    private uint _targetDpiY = 96;
+    private double _dpiScaleX = 1.0;
+    private double _dpiScaleY = 1.0;
     private bool _disposed;
 
     public FlyoutController(AudioRouteController controller, AppLog log)
@@ -40,6 +42,7 @@ public sealed class FlyoutController : IDisposable
         _window.OverlayChanged += OnOverlayChanged;
         _window.EscapeRequested += OnEscapeRequested;
         _window.SizeChanged += (_, _) => KeepAnchored();
+        _window.DpiChanged += (_, _) => KeepAnchoredAfterDpiChange();
         _window.OpenConsoleRequested += () => OpenConsoleRequested?.Invoke();
         _window.OpenSettingsRequested += () => OpenSettingsRequested?.Invoke();
 
@@ -124,8 +127,6 @@ public sealed class FlyoutController : IDisposable
 
         ComputeGeometry(anchorPx);
         _window.PrepareShowVisuals();
-        _window.Left = _leftDip;
-        _window.Top = _topLimitDip;
 
         if (!_window.IsVisible)
         {
@@ -154,7 +155,14 @@ public sealed class FlyoutController : IDisposable
         _shownAtUtc = DateTime.UtcNow;
         _window.RefreshFromController();
         _showTimer.Start();
-        _log.Info("flyout", $"shown ({reason}) left={_window.Left:0} top={_window.Top:0} width={_window.ActualWidth:0} height={_window.ActualHeight:0}");
+        if (NativeMethods.GetWindowRect(hwnd, out var rect))
+        {
+            _log.Info("flyout", $"shown ({reason}) left={rect.Left} top={rect.Top} width={rect.Right - rect.Left} height={rect.Bottom - rect.Top} dpi={NativeMethods.GetDpiForWindow(hwnd)}");
+        }
+        else
+        {
+            _log.Info("flyout", $"shown ({reason}) left={_window.Left:0} top={_window.Top:0} width={_window.ActualWidth:0} height={_window.ActualHeight:0}");
+        }
     }
 
     private void ComputeGeometry(Point anchorPx)
@@ -162,33 +170,82 @@ public sealed class FlyoutController : IDisposable
         var point = new NativeMethods.POINT((int)Math.Round(anchorPx.X), (int)Math.Round(anchorPx.Y));
         if (!NativeMethods.TryGetMonitorWorkArea(point, out var workPx, out var dpiX, out var dpiY))
         {
-            // Fallback: primary work area in DIPs.
+            // Fallback: primary work area in DIPs, treated as 96-DPI pixels.
             var wa = SystemParameters.WorkArea;
-            _leftDip = wa.Right - WorkAreaMargin - FlyoutWindow.CardWidth - FlyoutWindow.ShadowMargin;
-            _bottomAnchorDip = wa.Bottom - WorkAreaMargin + FlyoutWindow.ShadowMargin;
-            _topLimitDip = wa.Top;
-            return;
+            workPx = new NativeMethods.RECT
+            {
+                Left = (int)Math.Round(wa.Left),
+                Top = (int)Math.Round(wa.Top),
+                Right = (int)Math.Round(wa.Right),
+                Bottom = (int)Math.Round(wa.Bottom)
+            };
+            dpiX = 96;
+            dpiY = 96;
         }
 
-        var sx = 96.0 / Math.Max(1, dpiX);
-        var sy = 96.0 / Math.Max(1, dpiY);
-        var workLeft = workPx.Left * sx;
-        var workRight = workPx.Right * sx;
-        var workTop = workPx.Top * sy;
-        var workBottom = workPx.Bottom * sy;
+        _workAreaPx = workPx;
+        _targetDpiX = dpiX > 0 ? dpiX : 96u;
+        _targetDpiY = dpiY > 0 ? dpiY : 96u;
+        _dpiScaleX = _targetDpiX / 96.0;
+        _dpiScaleY = _targetDpiY / 96.0;
+    }
 
-        _leftDip = Math.Max(workLeft - FlyoutWindow.ShadowMargin, workRight - WorkAreaMargin - FlyoutWindow.CardWidth - FlyoutWindow.ShadowMargin);
-        _bottomAnchorDip = workBottom - WorkAreaMargin + FlyoutWindow.ShadowMargin;
-        _topLimitDip = workTop;
+    private void KeepAnchoredAfterDpiChange()
+    {
+        if (_disposed) return;
+        // WPF applies the new per-monitor DPI and resizes the window after WM_DPICHANGED;
+        // re-anchor once that layout pass has completed.
+        _window.Dispatcher.BeginInvoke(DispatcherPriority.Loaded, new Action(() => KeepAnchored(force: true)));
     }
 
     private void KeepAnchored(bool force = false)
     {
         if (_disposed || !_window.IsVisible) return;
         if (!force && _state.State == FlyoutState.Hiding) return;
-        var top = Math.Max(_topLimitDip, _bottomAnchorDip - _window.ActualHeight);
-        if (Math.Abs(_window.Left - _leftDip) > 0.3) _window.Left = _leftDip;
-        if (Math.Abs(_window.Top - top) > 0.3) _window.Top = top;
+        var hwnd = new WindowInteropHelper(_window).Handle;
+        if (hwnd == IntPtr.Zero) return;
+        if (!NativeMethods.GetWindowRect(hwnd, out var rect)) return;
+
+        // Window.Left/Top are DIPs converted with the window's current DPI, which can be
+        // the wrong monitor's DPI before the window moves on mixed-DPI desktops.
+        // Position in physical pixels with Win32 so the flyout always lands on the
+        // monitor that owns the tray click and stays inside that monitor's work area.
+        var currentDpi = NativeMethods.GetDpiForWindow(hwnd);
+        var dpiMatches = currentDpi == 0
+            || Math.Abs((int)currentDpi - (int)_targetDpiX) <= 1;
+        var widthPx = rect.Right - rect.Left;
+        var heightPx = rect.Bottom - rect.Top;
+        if (heightPx <= 0) heightPx = (int)Math.Ceiling(_window.ActualHeight * _dpiScaleY);
+        if (heightPx <= 0) return;
+
+        if (!dpiMatches)
+        {
+            // The window still carries the previous monitor's DPI. Move it first so it
+            // lies inside the target work area without resizing it (resizing here would
+            // make WPF relayout at the old DPI and can leave the window straddling two
+            // monitors). Windows then sends WM_DPICHANGED; WPF resizes the window and
+            // the queued DpiChanged callback anchors it to the final corner.
+            var safeLeft = Math.Clamp(leftTargetPx(), _workAreaPx.Left, Math.Max(_workAreaPx.Left, _workAreaPx.Right - widthPx));
+            var safeTop = Math.Clamp(topTargetPx(heightPx), _workAreaPx.Top, Math.Max(_workAreaPx.Top, _workAreaPx.Bottom - heightPx));
+            if (rect.Left == safeLeft && rect.Top == safeTop) return;
+            NativeMethods.SetWindowPos(hwnd, IntPtr.Zero, safeLeft, safeTop, 0, 0,
+                NativeMethods.SWP_NOSIZE | NativeMethods.SWP_NOZORDER | NativeMethods.SWP_NOACTIVATE);
+            return;
+        }
+
+        var leftPx = leftTargetPx();
+        var topPx = topTargetPx(heightPx);
+        if (rect.Left == leftPx && rect.Top == topPx) return;
+        NativeMethods.SetWindowPos(hwnd, IntPtr.Zero, leftPx, topPx, 0, 0,
+            NativeMethods.SWP_NOSIZE | NativeMethods.SWP_NOZORDER | NativeMethods.SWP_NOACTIVATE);
+
+        int leftTargetPx() => (int)Math.Round(Math.Max(
+            _workAreaPx.Left - FlyoutWindow.ShadowMargin * _dpiScaleX,
+            _workAreaPx.Right - (WorkAreaMargin + FlyoutWindow.CardWidth + FlyoutWindow.ShadowMargin) * _dpiScaleX));
+
+        int topTargetPx(int height) => (int)Math.Round(Math.Max(
+            _workAreaPx.Top,
+            _workAreaPx.Bottom + (FlyoutWindow.ShadowMargin - WorkAreaMargin) * _dpiScaleY - height));
     }
 
     private void OnShowTimerTick(object? sender, EventArgs e)
